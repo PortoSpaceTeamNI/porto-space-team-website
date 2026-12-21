@@ -1,6 +1,6 @@
 import "server-only";
 import { unstable_cache as cache } from "next/cache";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { DEFAULT_FIELDS, type FormFieldDTO } from "@/lib/form-fields";
 
@@ -72,7 +72,7 @@ export const getTeam = cache(
 
 const cachedCompetitions = cache(
   async () =>
-    db.select().from(schema.competition).where(eq(schema.competition.visible, true)).orderBy(desc(schema.competition.startsAt)),
+    db.select().from(schema.competition).where(and(eq(schema.competition.visible, true), isNull(schema.competition.archivedAt))).orderBy(desc(schema.competition.startsAt)),
   ["competitions", V],
   { tags: [TAGS.competitions], revalidate: HOUR },
 );
@@ -83,7 +83,7 @@ const cachedNextCompetition = cache(
     const [row] = await db
       .select()
       .from(schema.competition)
-      .where(eq(schema.competition.visible, true))
+      .where(and(eq(schema.competition.visible, true), isNull(schema.competition.archivedAt)))
       .orderBy(asc(schema.competition.startsAt))
       .then((rows) => rows.filter((r) => r.startsAt >= new Date()));
     return row ?? null;

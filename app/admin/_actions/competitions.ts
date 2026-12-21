@@ -38,3 +38,14 @@ export async function deleteCompetition(id: string) {
     refresh(TAGS.competitions);
   });
 }
+
+/** Arquiva (some do site, fica guardada) ou repõe uma competição. */
+export async function archiveCompetition(id: string, archived: boolean) {
+  return guarded("content:write", async () => {
+    await db
+      .update(schema.competition)
+      .set({ archivedAt: archived ? new Date() : null })
+      .where(eq(schema.competition.id, idSchema.parse(id)));
+    refresh(TAGS.competitions);
+  });
+}

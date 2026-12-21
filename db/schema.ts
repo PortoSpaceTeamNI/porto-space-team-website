@@ -423,6 +423,8 @@ export const competition = pgTable("competition", {
   coverUrl: text("cover_url"),
   featured: boolean("featured").notNull().default(false),
   visible: boolean("visible").notNull().default(true),
+  /** Arquivada: sai do site público mas não é apagada */
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
 });
 
 export const timelineItem = pgTable("timeline_item", {

@@ -43,6 +43,13 @@
       "when": 1797863522063,
       "tag": "0005_inventarius",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797871403287,
+      "tag": "0006_competition_archive",
+      "breakpoints": true
     }
   ]
 }

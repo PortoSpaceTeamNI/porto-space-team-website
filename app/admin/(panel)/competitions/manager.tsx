@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { deleteCompetition, saveCompetition } from "../../_actions/competitions";
+import { archiveCompetition, deleteCompetition, saveCompetition } from "../../_actions/competitions";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
 import { FormDialog } from "../../_components/form-dialog";
 import { ImageUpload } from "../../_components/image-upload";
@@ -26,8 +26,9 @@ type Item = {
   coverUrl: string | null;
   featured: boolean;
   visible: boolean;
+  archived: boolean;
 };
-type Draft = Omit<Item, "id" | "startsAt" | "endsAt"> & { id?: string; startsAt: string; endsAt: string };
+type Draft = Omit<Item, "id" | "startsAt" | "endsAt" | "archived"> & { id?: string; startsAt: string; endsAt: string };
 
 const toLocal = (iso: string | null) => {
   if (!iso) return "";
@@ -44,6 +45,9 @@ const blank = (): Draft => ({
 export function CompetitionsManager({ items, nextId }: { items: Item[]; nextId?: string }) {
   const { run, pending } = useAction();
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
+  const archivedCount = items.filter((i) => i.archived).length;
+  const shown = items.filter((i) => i.archived === showArchived);
 
   function submit() {
     if (!draft) return;
@@ -61,11 +65,15 @@ export function CompetitionsManager({ items, nextId }: { items: Item[]; nextId?:
 
   return (
     <>
-      <div className="mb-4 flex justify-end">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-1 rounded-lg bg-muted p-1 text-sm">
+          <button type="button" onClick={() => setShowArchived(false)} className={`rounded-md px-3 py-1 ${!showArchived ? "bg-background shadow-sm" : "text-muted-foreground"}`}>Ativas</button>
+          <button type="button" onClick={() => setShowArchived(true)} className={`rounded-md px-3 py-1 ${showArchived ? "bg-background shadow-sm" : "text-muted-foreground"}`}>Arquivadas{archivedCount ? ` (${archivedCount})` : ""}</button>
+        </div>
         <Button onClick={() => setDraft(blank())}><Plus /> Nova competição</Button>
       </div>
       <div className="grid gap-3">
-        {items.map((c) => (
+        {shown.map((c) => (
           <Card key={c.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -83,6 +91,16 @@ export function CompetitionsManager({ items, nextId }: { items: Item[]; nextId?:
               <Button variant="ghost" size="icon-sm" aria-label="Editar" onClick={() => setDraft({ ...c, location: c.location ?? "", url: c.url ?? "", startsAt: toLocal(c.startsAt), endsAt: toLocal(c.endsAt) })}>
                 <Pencil />
               </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={c.archived ? "Repor" : "Arquivar"}
+                title={c.archived ? "Repor no site" : "Arquivar (sai do site, não é apagada)"}
+                disabled={pending}
+                onClick={() => run(() => archiveCompetition(c.id, !c.archived), c.archived ? "Competição reposta" : "Competição arquivada")}
+              >
+                {c.archived ? <ArchiveRestore /> : <Archive />}
+              </Button>
               <ConfirmDialog
                 destructive
                 title={`Apagar "${c.name}"?`}
@@ -94,7 +112,7 @@ export function CompetitionsManager({ items, nextId }: { items: Item[]; nextId?:
             </div>
           </Card>
         ))}
-        {items.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Ainda não há competições.</p>}
+        {shown.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{showArchived ? "Não há competições arquivadas." : "Ainda não há competições."}</p>}
       </div>
 
       <FormDialog open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? "Editar competição" : "Nova competição"} onSubmit={submit} pending={pending}>

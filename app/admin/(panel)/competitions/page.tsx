@@ -17,7 +17,7 @@ export default async function CompetitionsPage() {
       <PageHeader title="Competições" description="A próxima competição visível alimenta a contagem decrescente da home." />
       <ReadOnly enabled={!canEdit}>
       <CompetitionsManager
-        nextId={rows.filter((r) => r.visible && r.startsAt >= new Date()).sort((a, b) => +a.startsAt - +b.startsAt)[0]?.id}
+        nextId={rows.filter((r) => r.visible && !r.archivedAt && r.startsAt >= new Date()).sort((a, b) => +a.startsAt - +b.startsAt)[0]?.id}
         items={rows.map((r) => ({
           id: r.id,
           name: r.name,
@@ -29,6 +29,7 @@ export default async function CompetitionsPage() {
           coverUrl: r.coverUrl,
           featured: r.featured,
           visible: r.visible,
+          archived: !!r.archivedAt,
         }))}
       />
       </ReadOnly>
