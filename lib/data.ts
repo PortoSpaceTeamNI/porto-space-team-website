@@ -18,7 +18,7 @@ export const TAGS = {
 
 const HOUR = 3600;
 /** Muda quando o conteúdo é alterado diretamente na BD (import/seed), para ignorar cache antigo. */
-const V = "v3";
+const V = "v4";
 
 export const getDepartments = cache(
   async () =>
