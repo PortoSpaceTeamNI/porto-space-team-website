@@ -18,7 +18,7 @@ import { emptyLocalized, LocalizedField, type Localized } from "../../_component
 import { useAction } from "../../_components/use-action";
 
 type Sub = { id: string; email: string; name: string; locale: string; subscribedAt: string; active: boolean };
-type Issue = { id: string; title: Localized; pdfUrl: string; sentAt: string | null; sentCount: number };
+type Issue = { id: string; number: number; title: Localized; pdfUrl: string; sentAt: string | null; sentCount: number };
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("pt-PT", { dateStyle: "medium" });
 
@@ -37,7 +37,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
   const router = useRouter();
   const { run, pending } = useAction();
   const [q, setQ] = useState("");
-  const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; fileName: string } | null>(null);
+  const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; fileName: string; notify: boolean } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [progress, setProgress] = useState("");
@@ -64,7 +64,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
     }
   }
 
-  async function send(issue: Issue) {
+  async function send(issue: { id: string }) {
     setSendingId(issue.id);
     const totals = { sent: 0, skipped: 0, failed: 0 };
     let cursor: number | null = 0;
@@ -106,13 +106,13 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
 
         <TabsContent value="issues" className="mt-4 space-y-3">
           <div className="flex justify-end">
-            <Button onClick={() => setDraft({ title: emptyLocalized(), pdfUrl: null, fileName: "" })}><Plus /> Nova edição</Button>
+            <Button onClick={() => setDraft({ title: emptyLocalized(), pdfUrl: null, fileName: "", notify: true })}><Plus /> Nova edição</Button>
           </div>
           {issues.map((i) => (
             <Card key={i.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
               <FileText className="size-8 shrink-0 text-primary" />
               <div className="min-w-0 flex-1">
-                <p className="font-medium">{i.title.pt}</p>
+                <p className="font-medium"><span className="text-primary">#{i.number}</span> {i.title.pt}</p>
                 <p className="text-sm text-muted-foreground">{i.title.en}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                   {i.sentAt ? <Badge variant="secondary">Enviada a {fmt(i.sentAt)} · {i.sentCount} emails</Badge> : <Badge variant="outline">Rascunho</Badge>}
@@ -184,7 +184,16 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
         pending={pending || uploading}
         onSubmit={() => {
           if (!draft?.pdfUrl) return toast.error("Carrega o PDF");
-          run(() => createIssue({ title: draft.title, pdfUrl: draft.pdfUrl! }), "Edição criada", () => setDraft(null));
+          const d = draft;
+          void (async () => {
+            const r = await createIssue({ title: d.title, pdfUrl: d.pdfUrl! });
+            if (!r.ok) return toast.error(r.error);
+            setDraft(null);
+            toast.success(`Edição #${r.number} criada`);
+            router.refresh();
+            // avisa logo todos os subscritores ativos
+            if (d.notify && activeCount > 0) await send({ id: r.id });
+          })();
         }}
       >
         {draft && (
@@ -200,6 +209,13 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
               </div>
               <input ref={fileRef} type="file" hidden accept="application/pdf" onChange={(e) => pickPdf(e.target.files?.[0])} />
             </div>
+            <label className="flex items-start gap-2.5 rounded-lg border p-3 text-sm">
+              <input type="checkbox" className="mt-1" checked={draft.notify} onChange={(e) => setDraft({ ...draft, notify: e.target.checked })} />
+              <span>
+                <strong>Avisar já os {activeCount} subscritores</strong> por email de que saiu a nova newsletter
+                <span className="block text-muted-foreground">Cada um recebe na sua língua. Podes desmarcar e enviar mais tarde.</span>
+              </span>
+            </label>
           </>
         )}
       </FormDialog>

@@ -24,6 +24,7 @@ export default async function NewsletterPage() {
         }))}
         issues={issues.map((i) => ({
           id: i.id,
+          number: i.number,
           title: i.title,
           pdfUrl: i.pdfUrl,
           sentAt: i.sentAt?.toISOString() ?? null,

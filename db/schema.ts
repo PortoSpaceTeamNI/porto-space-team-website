@@ -270,6 +270,8 @@ export const newsletterSubscriber = pgTable("newsletter_subscriber", {
 
 export const newsletter = pgTable("newsletter", {
   id: id(),
+  /** Número da edição (#1, #2…), atribuído ao criar */
+  number: integer("number").notNull().unique(),
   title: jsonb("title").$type<Localized>().notNull(),
   pdfUrl: text("pdf_url").notNull(),
   sentAt: timestamp("sent_at", { withTimezone: true }),

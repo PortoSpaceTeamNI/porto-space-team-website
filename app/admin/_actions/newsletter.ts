@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, count, eq, isNull, like } from "drizzle-orm";
+import { and, asc, count, eq, isNull, like, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { siteUrl } from "@/lib/env";
@@ -17,9 +17,25 @@ export async function removeSubscriber(id: string) {
 
 const issue = z.object({ title: loc, pdfUrl: z.string().url("PDF em falta") });
 
+/** Cria a edição com o próximo número (#X). Repete se houver corrida entre dois admins. */
 export async function createIssue(data: z.input<typeof issue>) {
-  return guarded("newsletter:manage", async () => {
-    await db.insert(schema.newsletter).values(issue.parse(data));
+  return guarded<{ id: string; number: number }>("newsletter:manage", async () => {
+    const values = issue.parse(data);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const [{ max }] = await db
+        .select({ max: sql<number>`coalesce(max(${schema.newsletter.number}), 0)::int` })
+        .from(schema.newsletter);
+      try {
+        const [row] = await db
+          .insert(schema.newsletter)
+          .values({ ...values, number: max + 1 })
+          .returning({ id: schema.newsletter.id, number: schema.newsletter.number });
+        return row;
+      } catch (e) {
+        if (attempt === 2) throw e;
+      }
+    }
+    throw new Error("Não foi possível numerar a edição");
   });
 }
 
@@ -62,7 +78,7 @@ export async function sendIssueChunk(issueId: string, cursor: number) {
       subs.map(async (s) => {
         const locale = s.locale === "en" ? "en" : "pt";
         const unsubscribeUrl = `${base}/pt/newsletter/unsubscribe?token=${s.token}`;
-        const msg = newsletterIssueEmail({ locale, title: nl.title[locale], pdfUrl: nl.pdfUrl, unsubscribeUrl });
+        const msg = newsletterIssueEmail({ locale, number: nl.number, title: nl.title[locale], pdfUrl: nl.pdfUrl, unsubscribeUrl });
         return sendEmail({
           to: s.email,
           template: "newsletter-issue",
