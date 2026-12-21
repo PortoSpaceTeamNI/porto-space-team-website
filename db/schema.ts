@@ -443,6 +443,8 @@ export const competition = pgTable("competition", {
   coverUrl: text("cover_url"),
   featured: boolean("featured").notNull().default(false),
   visible: boolean("visible").notNull().default(true),
+  /** Contador decrescente: só aparece se isto estiver preenchido (data para a qual contar) */
+  countdownAt: timestamp("countdown_at", { withTimezone: true }),
   /** Arquivada: sai do site público mas não é apagada */
   archivedAt: timestamp("archived_at", { withTimezone: true }),
 });
@@ -458,6 +460,8 @@ export const event = pgTable("event", {
   url: text("url"),
   coverUrl: text("cover_url"),
   visible: boolean("visible").notNull().default(true),
+  /** Contador decrescente: só aparece se isto estiver preenchido */
+  countdownAt: timestamp("countdown_at", { withTimezone: true }),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
 });
 

@@ -55,9 +55,9 @@ export default async function CompetitionsPage({ params }: Props) {
               {live ? t("badge.live") : t("badge.upcoming")}
             </span>
           )}
-          {!muted && !live && (
+          {!muted && c.countdownAt && c.countdownAt.getTime() > now && (
             <div className="mb-4">
-              <Countdown compact target={c.startsAt.toISOString()} labels={cdLabels} />
+              <Countdown compact target={c.countdownAt.toISOString()} labels={cdLabels} />
             </div>
           )}
           <h3 className="text-2xl font-semibold tracking-tight">{c.name}</h3>

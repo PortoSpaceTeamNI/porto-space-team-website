@@ -14,6 +14,7 @@ const input = z.object({
   location: optUrl,
   startsAt: z.string().datetime("Data de início inválida"),
   endsAt: z.string().datetime().nullable().optional(),
+  countdownAt: z.string().datetime().nullable().optional(),
   url: optUrl,
   coverUrl: optUrl,
   featured: z.boolean(),
@@ -23,8 +24,8 @@ export type CompetitionInput = z.input<typeof input>;
 
 export async function saveCompetition(data: CompetitionInput) {
   return guarded("competitions:write", async () => {
-    const { id, startsAt, endsAt, ...rest } = input.parse(data);
-    const v = { ...rest, startsAt: new Date(startsAt), endsAt: endsAt ? new Date(endsAt) : null };
+    const { id, startsAt, endsAt, countdownAt, ...rest } = input.parse(data);
+    const v = { ...rest, startsAt: new Date(startsAt), endsAt: endsAt ? new Date(endsAt) : null, countdownAt: countdownAt ? new Date(countdownAt) : null };
     if (v.endsAt && v.endsAt < v.startsAt) throw new z.ZodError([{ code: "custom", path: [], message: "O fim é anterior ao início" }]);
     if (id) await db.update(schema.competition).set(v).where(eq(schema.competition.id, id));
     else await db.insert(schema.competition).values(v);

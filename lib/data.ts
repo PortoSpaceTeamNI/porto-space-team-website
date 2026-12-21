@@ -21,7 +21,7 @@ export const TAGS = {
 
 const HOUR = 3600;
 /** Muda quando o conteúdo é alterado diretamente na BD (import/seed), para ignorar cache antigo. */
-const V = "v14";
+const V = "v15";
 
 export const getDepartments = cache(
   async () =>
@@ -83,7 +83,7 @@ const cachedEvents = cache(
 type EventRow = typeof schema.event.$inferSelect;
 /** A cache serializa as datas como texto: repô-las como Date. */
 export const getEvents = async (): Promise<EventRow[]> =>
-  (await cachedEvents()).map((e) => ({ ...e, startsAt: new Date(e.startsAt), endsAt: e.endsAt ? new Date(e.endsAt) : null, archivedAt: e.archivedAt ? new Date(e.archivedAt) : null }));
+  (await cachedEvents()).map((e) => ({ ...e, startsAt: new Date(e.startsAt), endsAt: e.endsAt ? new Date(e.endsAt) : null, countdownAt: e.countdownAt ? new Date(e.countdownAt) : null, archivedAt: e.archivedAt ? new Date(e.archivedAt) : null }));
 
 const cachedCompetitions = cache(
   async () =>
@@ -92,7 +92,7 @@ const cachedCompetitions = cache(
   { tags: [TAGS.competitions], revalidate: HOUR },
 );
 
-/** Próxima competição (countdown da home). A data é guardada como ISO para serializar na cache. */
+/** Próxima competição COM contador ligado (countdown da home): a de data de contagem mais próxima. A data é guardada como ISO para serializar na cache. */
 const cachedNextCompetition = cache(
   async () => {
     const [row] = await db
@@ -100,7 +100,7 @@ const cachedNextCompetition = cache(
       .from(schema.competition)
       .where(and(eq(schema.competition.visible, true), isNull(schema.competition.archivedAt)))
       .orderBy(asc(schema.competition.startsAt))
-      .then((rows) => rows.filter((r) => r.startsAt >= new Date()));
+      .then((rows) => rows.filter((r) => r.countdownAt && r.countdownAt >= new Date()).sort((a, b) => +a.countdownAt! - +b.countdownAt!));
     return row ?? null;
   },
   ["next-competition", V],
@@ -116,6 +116,7 @@ const revive = (r: Competition): Competition => ({
   ...r,
   startsAt: new Date(r.startsAt),
   endsAt: r.endsAt ? new Date(r.endsAt) : null,
+  countdownAt: r.countdownAt ? new Date(r.countdownAt) : null,
 });
 export const getCompetitions = async () => (await cachedCompetitions()).map(revive);
 export const getNextCompetition = async () => {

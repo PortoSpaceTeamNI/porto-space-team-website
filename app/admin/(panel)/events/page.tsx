@@ -25,6 +25,7 @@ export default async function EventsPage() {
             location: r.location,
             startsAt: r.startsAt.toISOString(),
             endsAt: r.endsAt?.toISOString() ?? null,
+          countdownAt: r.countdownAt?.toISOString() ?? null,
             url: r.url,
             coverUrl: r.coverUrl,
             visible: r.visible,

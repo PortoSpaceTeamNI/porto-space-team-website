@@ -112,7 +112,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
                 <p className="mt-2 text-2xl font-semibold tracking-tight">{next.name}</p>
                 {next.location && <p className="mt-1 text-sm text-muted-foreground">{next.location}</p>}
               </div>
-              <Countdown target={next.startsAt.toISOString()} labels={{
+              <Countdown target={next.countdownAt!.toISOString()} labels={{
                 days: t("countdown.days"), hours: t("countdown.hours"), minutes: t("countdown.minutes"), seconds: t("countdown.seconds"), live: t("countdown.live"),
               }} />
             </div>

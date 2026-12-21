@@ -14,10 +14,10 @@ export default async function CompetitionsPage() {
   const rows = await db.select().from(schema.competition).orderBy(desc(schema.competition.startsAt));
   return (
     <>
-      <PageHeader title="Competições" description="A próxima competição visível alimenta a contagem decrescente da home." />
+      <PageHeader title="Competições" description="O contador decrescente só aparece nas competições em que o ligas (e escolhes a data). A da data mais próxima aparece no topo da home." />
       <ReadOnly enabled={!canEdit}>
       <CompetitionsManager
-        nextId={rows.filter((r) => r.visible && !r.archivedAt && r.startsAt >= new Date()).sort((a, b) => +a.startsAt - +b.startsAt)[0]?.id}
+        nextId={rows.filter((r) => r.visible && !r.archivedAt && r.countdownAt && r.countdownAt >= new Date()).sort((a, b) => +a.countdownAt! - +b.countdownAt!)[0]?.id}
         items={rows.map((r) => ({
           id: r.id,
           name: r.name,
@@ -25,6 +25,7 @@ export default async function CompetitionsPage() {
           location: r.location,
           startsAt: r.startsAt.toISOString(),
           endsAt: r.endsAt?.toISOString() ?? null,
+          countdownAt: r.countdownAt?.toISOString() ?? null,
           url: r.url,
           coverUrl: r.coverUrl,
           featured: r.featured,

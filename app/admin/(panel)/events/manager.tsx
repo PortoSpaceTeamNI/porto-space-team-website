@@ -22,12 +22,13 @@ type Item = {
   location: string | null;
   startsAt: string;
   endsAt: string | null;
+  countdownAt: string | null;
   url: string | null;
   coverUrl: string | null;
   visible: boolean;
   archived: boolean;
 };
-type Draft = Omit<Item, "id" | "startsAt" | "endsAt" | "archived"> & { id?: string; startsAt: string; endsAt: string };
+type Draft = Omit<Item, "id" | "startsAt" | "endsAt" | "countdownAt" | "archived"> & { id?: string; startsAt: string; endsAt: string; countdownAt: string };
 
 const toLocal = (iso: string | null) => {
   if (!iso) return "";
@@ -38,7 +39,7 @@ const toLocal = (iso: string | null) => {
 const toIso = (local: string) => (local ? new Date(local).toISOString() : null);
 
 const blank = (): Draft => ({
-  title: emptyLocalized(), description: emptyLocalized(), location: "", startsAt: "", endsAt: "", url: "", coverUrl: null, visible: true,
+  title: emptyLocalized(), description: emptyLocalized(), location: "", startsAt: "", endsAt: "", countdownAt: "", url: "", coverUrl: null, visible: true,
 });
 
 export function EventsManager({ items }: { items: Item[] }) {
@@ -56,6 +57,7 @@ export function EventsManager({ items }: { items: Item[] }) {
           ...draft,
           startsAt: toIso(draft.startsAt) ?? "",
           endsAt: toIso(draft.endsAt),
+          countdownAt: toIso(draft.countdownAt),
         }),
       "Evento guardado",
       () => setDraft(null),
@@ -85,7 +87,7 @@ export function EventsManager({ items }: { items: Item[] }) {
               </p>
             </div>
             <div className="flex">
-              <Button variant="ghost" size="icon-sm" aria-label="Editar" onClick={() => setDraft({ ...c, location: c.location ?? "", url: c.url ?? "", startsAt: toLocal(c.startsAt), endsAt: toLocal(c.endsAt) })}>
+              <Button variant="ghost" size="icon-sm" aria-label="Editar" onClick={() => setDraft({ ...c, location: c.location ?? "", url: c.url ?? "", startsAt: toLocal(c.startsAt), endsAt: toLocal(c.endsAt), countdownAt: toLocal(c.countdownAt) })}>
                 <Pencil />
               </Button>
               <Button
@@ -136,6 +138,24 @@ export function EventsManager({ items }: { items: Item[] }) {
               </div>
             </div>
             <ImageUpload label="Capa" folder="competitions" value={draft.coverUrl} onChange={(coverUrl) => setDraft({ ...draft, coverUrl })} />
+            <div className="space-y-2 rounded-xl border p-3">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <Switch
+                  checked={!!draft.countdownAt}
+                  onCheckedChange={(on) => setDraft({ ...draft, countdownAt: on ? draft.startsAt : "" })}
+                />
+                Mostrar contador decrescente
+              </label>
+              {draft.countdownAt ? (
+                <div className="space-y-1.5">
+                  <Label>Contar até</Label>
+                  <Input type="datetime-local" value={draft.countdownAt} onChange={(e) => setDraft({ ...draft, countdownAt: e.target.value })} />
+                  <p className="text-xs text-muted-foreground">O contador aparece na página pública até esta data/hora. Sem isto, não há contador.</p>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">Desligado: esta entrada não mostra contador.</p>
+              )}
+            </div>
             <div className="flex gap-6">
               <label className="flex items-center gap-2 text-sm"><Switch checked={draft.visible} onCheckedChange={(visible) => setDraft({ ...draft, visible })} /> Visível</label>
             </div>

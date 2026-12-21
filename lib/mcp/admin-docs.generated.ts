@@ -50,19 +50,19 @@ export const ADMIN_DOCS: Record<string, { signature: string; schemas: string; pe
  },
  "saveCompetition": {
   "signature": "saveCompetition(data: CompetitionInput)",
-  "schemas": "const input = z.object({\n  id: idSchema.optional(),\n  name: z.string().trim().min(1, \"Indica o nome\"),\n  description: loc,\n  location: optUrl,\n  startsAt: z.string().datetime(\"Data de início inválida\"),\n  endsAt: z.string().datetime().nullable().optional(),\n  url: optUrl,\n  coverUrl: optUrl,\n  featured: z.boolean(),\n  visible: z.boolean(),\n});",
+  "schemas": "const input = z.object({\n  id: idSchema.optional(),\n  name: z.string().trim().min(1, \"Indica o nome\"),\n  description: loc,\n  location: optUrl,\n  startsAt: z.string().datetime(\"Data de início inválida\"),\n  endsAt: z.string().datetime().nullable().optional(),\n  countdownAt: z.string().datetime().nullable().optional(),\n  url: optUrl,\n  coverUrl: optUrl,\n  featured: z.boolean(),\n  visible: z.boolean(),\n});",
   "permission": "competitions:write",
   "confirm": false
  },
  "deleteCompetition": {
   "signature": "deleteCompetition(id: string)",
-  "schemas": "const input = z.object({\n  id: idSchema.optional(),\n  name: z.string().trim().min(1, \"Indica o nome\"),\n  description: loc,\n  location: optUrl,\n  startsAt: z.string().datetime(\"Data de início inválida\"),\n  endsAt: z.string().datetime().nullable().optional(),\n  url: optUrl,\n  coverUrl: optUrl,\n  featured: z.boolean(),\n  visible: z.boolean(),\n});",
+  "schemas": "const input = z.object({\n  id: idSchema.optional(),\n  name: z.string().trim().min(1, \"Indica o nome\"),\n  description: loc,\n  location: optUrl,\n  startsAt: z.string().datetime(\"Data de início inválida\"),\n  endsAt: z.string().datetime().nullable().optional(),\n  countdownAt: z.string().datetime().nullable().optional(),\n  url: optUrl,\n  coverUrl: optUrl,\n  featured: z.boolean(),\n  visible: z.boolean(),\n});",
   "permission": "competitions:write",
   "confirm": true
  },
  "archiveCompetition": {
   "signature": "archiveCompetition(id: string, archived: boolean)",
-  "schemas": "const input = z.object({\n  id: idSchema.optional(),\n  name: z.string().trim().min(1, \"Indica o nome\"),\n  description: loc,\n  location: optUrl,\n  startsAt: z.string().datetime(\"Data de início inválida\"),\n  endsAt: z.string().datetime().nullable().optional(),\n  url: optUrl,\n  coverUrl: optUrl,\n  featured: z.boolean(),\n  visible: z.boolean(),\n});",
+  "schemas": "const input = z.object({\n  id: idSchema.optional(),\n  name: z.string().trim().min(1, \"Indica o nome\"),\n  description: loc,\n  location: optUrl,\n  startsAt: z.string().datetime(\"Data de início inválida\"),\n  endsAt: z.string().datetime().nullable().optional(),\n  countdownAt: z.string().datetime().nullable().optional(),\n  url: optUrl,\n  coverUrl: optUrl,\n  featured: z.boolean(),\n  visible: z.boolean(),\n});",
   "permission": "competitions:write",
   "confirm": false
  },
@@ -140,19 +140,19 @@ export const ADMIN_DOCS: Record<string, { signature: string; schemas: string; pe
  },
  "saveEvent": {
   "signature": "saveEvent(data: EventInput)",
-  "schemas": "const input = z.object({\n  id: idSchema.optional(),\n  title: loc,\n  description: loc,\n  location: optUrl,\n  startsAt: z.string().datetime(\"Data de início inválida\"),\n  endsAt: z.string().datetime().nullable().optional(),\n  url: optUrl,\n  coverUrl: optUrl,\n  visible: z.boolean(),\n});",
+  "schemas": "const input = z.object({\n  id: idSchema.optional(),\n  title: loc,\n  description: loc,\n  location: optUrl,\n  startsAt: z.string().datetime(\"Data de início inválida\"),\n  endsAt: z.string().datetime().nullable().optional(),\n  countdownAt: z.string().datetime().nullable().optional(),\n  url: optUrl,\n  coverUrl: optUrl,\n  visible: z.boolean(),\n});",
   "permission": "events:write",
   "confirm": false
  },
  "deleteEvent": {
   "signature": "deleteEvent(id: string)",
-  "schemas": "const input = z.object({\n  id: idSchema.optional(),\n  title: loc,\n  description: loc,\n  location: optUrl,\n  startsAt: z.string().datetime(\"Data de início inválida\"),\n  endsAt: z.string().datetime().nullable().optional(),\n  url: optUrl,\n  coverUrl: optUrl,\n  visible: z.boolean(),\n});",
+  "schemas": "const input = z.object({\n  id: idSchema.optional(),\n  title: loc,\n  description: loc,\n  location: optUrl,\n  startsAt: z.string().datetime(\"Data de início inválida\"),\n  endsAt: z.string().datetime().nullable().optional(),\n  countdownAt: z.string().datetime().nullable().optional(),\n  url: optUrl,\n  coverUrl: optUrl,\n  visible: z.boolean(),\n});",
   "permission": "events:write",
   "confirm": true
  },
  "archiveEvent": {
   "signature": "archiveEvent(id: string, archived: boolean)",
-  "schemas": "const input = z.object({\n  id: idSchema.optional(),\n  title: loc,\n  description: loc,\n  location: optUrl,\n  startsAt: z.string().datetime(\"Data de início inválida\"),\n  endsAt: z.string().datetime().nullable().optional(),\n  url: optUrl,\n  coverUrl: optUrl,\n  visible: z.boolean(),\n});",
+  "schemas": "const input = z.object({\n  id: idSchema.optional(),\n  title: loc,\n  description: loc,\n  location: optUrl,\n  startsAt: z.string().datetime(\"Data de início inválida\"),\n  endsAt: z.string().datetime().nullable().optional(),\n  countdownAt: z.string().datetime().nullable().optional(),\n  url: optUrl,\n  coverUrl: optUrl,\n  visible: z.boolean(),\n});",
   "permission": "events:write",
   "confirm": false
  },
