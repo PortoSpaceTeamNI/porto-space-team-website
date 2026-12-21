@@ -1,4 +1,7 @@
+import Link from "next/link";
+import { FileText } from "lucide-react";
 import { notFound } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { and, asc, count, desc, eq, exists, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getSession } from "@/lib/session";
@@ -97,7 +100,12 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
   return (
     <>
       <PageHeader title="Candidaturas" description="Cada departamento avalia à parte; as escolhas aparecem por ordem de preferência."
-        actions={<RecruitmentSwitch open={recruitmentOpen} canWrite={can(session.role, "applications:write")} />}
+        actions={
+          <>
+            <Button asChild variant="outline"><Link href="/admin/applications/departments"><FileText /> Textos dos departamentos</Link></Button>
+            <RecruitmentSwitch open={recruitmentOpen} canWrite={can(session.role, "applications:write")} />
+          </>
+        }
       />
       <ApplicationsView
         rows={rows}

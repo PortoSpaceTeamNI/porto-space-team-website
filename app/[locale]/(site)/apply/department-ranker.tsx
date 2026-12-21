@@ -106,6 +106,23 @@ export function DepartmentRanker({
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">{d.name}</p>
                   <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{d.description}</p>
+                  {(d.details || d.requirements.length > 0) && (
+                    <details className="group mt-2 text-xs">
+                      <summary className="cursor-pointer font-medium text-primary marker:content-none [&::-webkit-details-marker]:hidden">
+                        <span className="group-open:hidden">{t("learnMore")}</span>
+                        <span className="hidden group-open:inline">{t("showLess")}</span>
+                      </summary>
+                      {d.details && <p className="mt-2 whitespace-pre-line text-muted-foreground">{d.details}</p>}
+                      {d.requirements.length > 0 && (
+                        <div className="mt-2">
+                          <p className="font-medium">{t("lookingFor")}</p>
+                          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted-foreground">
+                            {d.requirements.map((r) => <li key={r}>{r}</li>)}
+                          </ul>
+                        </div>
+                      )}
+                    </details>
+                  )}
                 </div>
                 <Button type="button" variant="outline" size="sm" disabled={full} onClick={() => onChange([...value, d.id])} aria-label={`${t("add")} ${d.name}`}>
                   <Plus /> <span className="hidden min-[400px]:inline">{t("add")}</span>

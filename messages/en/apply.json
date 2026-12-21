@@ -60,7 +60,10 @@
       "title": "No open departments",
       "body": "We're not accepting applications right now. Follow us on social media to know when they open."
     },
-    "counter": "{count} of {max} chosen"
+    "counter": "{count} of {max} chosen",
+    "learnMore": "Learn more",
+    "showLess": "Show less",
+    "lookingFor": "What we look for"
   },
   "files": {
     "title": "Documents",

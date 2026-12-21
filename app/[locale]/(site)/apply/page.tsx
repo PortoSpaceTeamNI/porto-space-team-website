@@ -35,6 +35,8 @@ export default async function ApplyPage({
       code: d.code,
       name: d.name[locale] ?? d.name.pt,
       description: d.description[locale] ?? d.description.pt,
+      details: (d.applyDescription?.[locale] || d.applyDescription?.pt || "").trim(),
+      requirements: d.applyRequirements.map((r) => (r[locale] || r.pt || "").trim()).filter(Boolean),
     }));
 
   return (

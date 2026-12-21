@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { TAGS } from "@/lib/data";
 import { refresh } from "@/lib/refresh";
-import { dirSchema, guarded, idSchema, loc, movePosition, nextPosition } from "../_lib/action";
+import { dirSchema, guarded, idSchema, loc, locOpt, movePosition, nextPosition } from "../_lib/action";
 
 const slugSchema = z.string().trim().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug inválido (minúsculas, números e hífenes)");
 
@@ -68,4 +68,36 @@ export async function deleteDepartment(id: string) {
     refresh(TAGS.departments, TAGS.team);
   });
   return r;
+}
+
+const applyTexts = z.object({
+  id: idSchema,
+  description: locOpt.optional(),
+  requirements: z.array(locOpt).max(12),
+});
+export type ApplyTextsInput = z.input<typeof applyTexts>;
+
+/** Textos longos mostrados aos candidatos (Candidaturas → Textos dos departamentos). */
+export async function saveApplyTexts(data: ApplyTextsInput) {
+  return guarded("applications:write", async () => {
+    const v = applyTexts.parse(data);
+    const hasText = !!(v.description?.pt?.trim() || v.description?.en?.trim());
+    await db
+      .update(schema.department)
+      .set({
+        applyDescription: hasText ? { pt: v.description?.pt?.trim() ?? "", en: v.description?.en?.trim() ?? "" } : null,
+        applyRequirements: v.requirements.filter((r) => r.pt.trim() || r.en.trim()),
+      })
+      .where(eq(schema.department.id, v.id));
+    refresh(TAGS.departments);
+  });
+}
+
+/** Abre/fecha as vagas de um departamento nas candidaturas (não mexe na visibilidade no site). */
+export async function setDepartmentVacancies(input: { id: string; open: boolean }) {
+  return guarded("applications:write", async () => {
+    const v = z.object({ id: idSchema, open: z.boolean() }).parse(input);
+    await db.update(schema.department).set({ open: v.open }).where(eq(schema.department.id, v.id));
+    refresh(TAGS.departments);
+  });
 }

@@ -164,6 +164,10 @@ export const department = pgTable(
     name: jsonb("name").$type<Localized>().notNull(),
     description: jsonb("description").$type<Localized>().notNull(),
     skills: jsonb("skills").$type<Localized[]>().notNull().default([]),
+    /** Texto longo mostrado só no formulário de candidatura (o `description` é o curto do site). Vazio → usa `description`. */
+    applyDescription: jsonb("apply_description").$type<Localized>(),
+    /** «O que procuramos» no formulário de candidatura (uma linha por item). */
+    applyRequirements: jsonb("apply_requirements").$type<Localized[]>().notNull().default([]),
     position: integer("position").notNull().default(0),
     /** Aceita candidaturas neste momento? */
     open: boolean("open").notNull().default(true),

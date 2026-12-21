@@ -60,7 +60,10 @@
       "title": "Sem departamentos abertos",
       "body": "De momento não estamos a receber candidaturas. Segue-nos nas redes sociais para saberes quando abrirem."
     },
-    "counter": "{count} de {max} escolhidos"
+    "counter": "{count} de {max} escolhidos",
+    "learnMore": "Saber mais",
+    "showLess": "Ver menos",
+    "lookingFor": "O que procuramos"
   },
   "files": {
     "title": "Documentos",

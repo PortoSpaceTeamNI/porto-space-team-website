@@ -77,7 +77,17 @@ export type ApplicationView = {
   choices: ChoiceView[];
 };
 
-export type DepartmentOption = { id: string; slug: string; code: string; name: string; description: string };
+export type DepartmentOption = {
+  id: string;
+  slug: string;
+  code: string;
+  name: string;
+  /** Resumo (uma/duas linhas) */
+  description: string;
+  /** Texto completo para candidaturas (se vazio, só o resumo) */
+  details: string;
+  requirements: string[];
+};
 
 /** Códigos de erro devolvidos pelas actions (traduzidos em apply.errors.*). */
 export type ActionError =
