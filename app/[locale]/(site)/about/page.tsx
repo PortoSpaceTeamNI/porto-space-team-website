@@ -1,6 +1,5 @@
-import Image from "next/image";
 import type { Metadata } from "next";
-import { ArrowRight, Linkedin } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -9,9 +8,8 @@ import { Reveal } from "@/components/shared/reveal";
 import { PageHero } from "@/components/site/page-hero";
 import { StoryTimeline } from "@/components/site/story-timeline";
 import { isTimelineTag } from "@/lib/timeline-tags";
-import { getBrand, getSiteStats, getTeam, getTimeline } from "@/lib/data";
+import { getSiteStats, getTimeline } from "@/lib/data";
 import { pageMetadata } from "@/lib/seo";
-import teamPhoto from "@/public/2025-team.webp";
 
 type Props = { params: Promise<{ locale: Locale }> };
 
@@ -21,20 +19,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata({ locale, path: "/about", title: t("meta.title"), description: t("meta.description") });
 }
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("");
-}
-
 export default async function AboutPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("about");
-  const [timeline, team, stats, brand] = await Promise.all([getTimeline(), getTeam(), getSiteStats(), getBrand()]);
+  const [timeline, stats] = await Promise.all([getTimeline(), getSiteStats()]);
 
   return (
     <>
@@ -102,58 +91,6 @@ export default async function AboutPage({ params }: Props) {
             />
           )}
         </div>
-      </section>
-
-      {/* EQUIPA */}
-      <section className="container-pst py-20 sm:py-24">
-        <Reveal>
-          <p className="eyebrow">{t("team.eyebrow")}</p>
-          <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-5xl">{t("team.title")}</h2>
-        </Reveal>
-        <Reveal delay={0.05} className="mt-10">
-          <div className="relative aspect-[16/9] overflow-hidden rounded-[2rem] border bg-muted">
-            <Image src={brand.aboutPhoto ?? teamPhoto} alt={t("team.photoAlt")} fill sizes="(min-width:1152px) 1088px, 94vw" className="object-cover" />
-          </div>
-        </Reveal>
-
-        {team.length === 0 ? (
-          <p className="mt-10 text-muted-foreground">{t("team.empty")}</p>
-        ) : (
-          <ul className="mt-12 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-            {team.map((m, i) => (
-              <li key={m.id}>
-                <Reveal delay={Math.min(i, 7) * 0.03}>
-                  <div className="surface group relative h-full overflow-hidden p-3">
-                    <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
-                      {m.photoUrl ? (
-                        <Image src={m.photoUrl} alt={t("team.memberPhotoAlt", { name: m.name })} fill sizes="(min-width:1152px) 260px, (min-width:640px) 30vw, 45vw" className="object-cover object-top transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" />
-                      ) : (
-                        <span className="grid size-full place-items-center text-4xl font-semibold text-muted-foreground" aria-hidden>
-                          {initials(m.name)}
-                        </span>
-                      )}
-                      {m.linkedin && (
-                        <a
-                          href={m.linkedin}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={t("team.linkedin", { name: m.name })}
-                          className="absolute right-2 bottom-2 grid size-8 place-items-center rounded-full bg-background/90 text-foreground shadow transition hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-primary"
-                        >
-                          <Linkedin className="size-4" />
-                        </a>
-                      )}
-                    </div>
-                    <div className="px-1 pt-3 pb-1">
-                      <p className="truncate font-medium">{m.name}</p>
-                      <p className="line-clamp-2 text-sm text-muted-foreground">{m.role[locale]}</p>
-                    </div>
-                  </div>
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-        )}
       </section>
 
       {/* CTA */}

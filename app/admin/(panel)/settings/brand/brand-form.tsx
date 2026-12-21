@@ -10,7 +10,7 @@ import { saveBrand } from "../../../_actions/content";
 import { ImageUpload } from "../../../_components/image-upload";
 import { useAction } from "../../../_components/use-action";
 
-export function BrandForm({ initial, defaultLogo, defaultTeam }: { initial: Brand; defaultLogo: string; defaultTeam: string }) {
+export function BrandForm({ initial, defaultLogo }: { initial: Brand; defaultLogo: string }) {
   const [v, setV] = useState(initial);
   const { run, pending } = useAction();
   const set = <K extends keyof Brand>(k: K, val: Brand[K]) => setV((s) => ({ ...s, [k]: val }));
@@ -37,14 +37,6 @@ export function BrandForm({ initial, defaultLogo, defaultTeam }: { initial: Bran
           <img src={defaultLogo} alt="Logótipo atual" className="size-16 rounded-lg border bg-white object-contain p-1" />
         )}
         <ImageUpload label={v.logo ? "Logótipo atual (carregado por ti)" : "Substituir logótipo"} folder="brand" value={v.logo} onChange={(x) => set("logo", x)} contain />
-      </Card>
-      <Card className="space-y-4 p-5 sm:p-6">
-        <h2 className="font-semibold">Foto da equipa (página Sobre)</h2>
-        {!v.aboutPhoto && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={defaultTeam} alt="Foto atual da equipa" className="aspect-[16/9] w-full max-w-md rounded-xl border object-cover" />
-        )}
-        <ImageUpload label={v.aboutPhoto ? "Foto atual (carregada por ti)" : "Substituir foto"} folder="brand" value={v.aboutPhoto} onChange={(x) => set("aboutPhoto", x)} />
       </Card>
       <Card className="space-y-4 p-5 sm:p-6">
         <h2 className="font-semibold">Contacto e redes sociais</h2>
