@@ -5,7 +5,8 @@ import type { Locale } from "@/i18n/routing";
 import { Reveal } from "@/components/shared/reveal";
 import { PageHero } from "@/components/site/page-hero";
 import { pageMetadata } from "@/lib/seo";
-import { SOCIAL, SOCIAL_LINKS } from "@/lib/social";
+import { SocialIcons } from "@/components/site/social-icons";
+import { SOCIAL } from "@/lib/social";
 import { ContactForm } from "./contact-form";
 
 type Props = { params: Promise<{ locale: Locale }> };
@@ -51,13 +52,7 @@ export default async function ContactPage({ params }: Props) {
               </li>
               <li className="surface p-5">
                 <p className="text-sm text-muted-foreground">{t("side.follow")}</p>
-                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-medium">
-                  {SOCIAL_LINKS.map((s) => (
-                    <a key={s.key} href={s.href} target="_blank" rel="noopener noreferrer" className="hover:text-primary">
-                      {s.label}
-                    </a>
-                  ))}
-                </div>
+                <SocialIcons className="mt-3" size="lg" />
               </li>
               <li className="surface flex items-start gap-4 p-5">
                 <Clock className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
