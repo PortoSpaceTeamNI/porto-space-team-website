@@ -23,3 +23,15 @@ export async function saveStats(data: StatsInput) {
     refresh(TAGS.settings);
   });
 }
+
+/** Abre/fecha as candidaturas no site (aplica-se já; candidaturas existentes não são afetadas). */
+export async function setRecruitmentOpen(open: boolean) {
+  return guarded("applications:write", async () => {
+    const value = { open: z.boolean().parse(open) };
+    await db
+      .insert(schema.siteSetting)
+      .values({ key: "recruitment", value })
+      .onConflictDoUpdate({ target: schema.siteSetting.key, set: { value } });
+    refresh(TAGS.settings);
+  });
+}

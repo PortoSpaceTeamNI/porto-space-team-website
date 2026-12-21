@@ -4,6 +4,8 @@ import { db, schema } from "@/db";
 import { getSession } from "@/lib/session";
 import { can } from "@/lib/authz";
 import { PageHeader } from "../../_components/page-header";
+import { getRecruitmentOpen } from "@/lib/data";
+import { RecruitmentSwitch } from "./recruitment-switch";
 import { ApplicationsView, type AppRow } from "./applications-view";
 
 export const metadata = { title: "Candidaturas" };
@@ -61,6 +63,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
       .groupBy(schema.application.cycleId),
   ]);
 
+  const recruitmentOpen = await getRecruitmentOpen();
   const choices = apps.length
     ? await db
         .select()
@@ -93,7 +96,9 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader title="Candidaturas" description="Cada departamento avalia à parte; as escolhas aparecem por ordem de preferência." />
+      <PageHeader title="Candidaturas" description="Cada departamento avalia à parte; as escolhas aparecem por ordem de preferência."
+        actions={<RecruitmentSwitch open={recruitmentOpen} canWrite={can(session.role, "applications:write")} />}
+      />
       <ApplicationsView
         rows={rows}
         departments={departments.map((d) => ({ id: d.id, label: d.name.pt }))}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Reveal } from "@/components/shared/reveal";
-import { getDepartments, getFormFields } from "@/lib/data";
+import { getDepartments, getFormFields, getRecruitmentOpen } from "@/lib/data";
 import { MAX_CHOICES } from "@/lib/applications-shared";
 import type { Locale } from "@/i18n/routing";
 import { ApplyShell } from "./apply-shell";
@@ -25,6 +25,7 @@ export default async function ApplyPage({
   const sp = await searchParams;
   const ref = (Array.isArray(sp.ref) ? sp.ref[0] : sp.ref)?.slice(0, 40);
 
+  const recruitmentOpen = await getRecruitmentOpen();
   const fields = (await getFormFields()).filter((f) => f.enabled);
   const departments = (await getDepartments())
     .filter((d) => d.open && d.visible)
@@ -46,7 +47,14 @@ export default async function ApplyPage({
           <h1 className="text-balance mt-3 text-4xl font-semibold tracking-tighter sm:text-5xl">{t("hero.title")}</h1>
           <p className="text-pretty mt-4 text-muted-foreground">{t("hero.subtitle", { max: MAX_CHOICES })}</p>
         </Reveal>
+        {!recruitmentOpen && !ref ? (
+          <div className="surface mx-auto max-w-xl p-8 text-center">
+            <h2 className="text-xl font-semibold tracking-tight">{t("errors.closed")}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{t("closedHint")}</p>
+          </div>
+        ) : (
         <ApplyShell locale={locale} fields={fields} departments={departments} initialRef={ref} />
+        )}
       </div>
     </section>
   );

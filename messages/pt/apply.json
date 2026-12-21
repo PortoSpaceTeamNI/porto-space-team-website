@@ -206,5 +206,6 @@
     "copyLink": "Copiar ligação",
     "copied": "Copiado",
     "currentBooking": "Marcação atual: {when}. Só é substituída quando confirmares um novo horário."
-  }
+  },
+  "closedHint": "Volta a visitar esta página mais tarde ou segue-nos nas redes sociais para saberes quando reabrem."
 }

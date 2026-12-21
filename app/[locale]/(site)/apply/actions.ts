@@ -71,6 +71,9 @@ export async function submitApplication(formData: FormData): Promise<SubmitResul
     return { ok: true, ref: generateRef(), view: null };
   }
 
+  const [flag] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "recruitment")).limit(1);
+  if ((flag?.value as { open?: boolean } | undefined)?.open === false) return { ok: false, code: "closed" };
+
   const rl = await rateLimit(`apply:${await ip()}`, 3, HOUR);
   if (!rl.ok) return { ok: false, code: "rateLimited", retryAfterSec: rl.retryAfterSec };
 

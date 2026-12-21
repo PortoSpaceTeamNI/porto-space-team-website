@@ -119,6 +119,16 @@ export const getSiteStats = cache(
 );
 
 
+/** Interruptor geral das candidaturas (site_setting "recruitment"). Por omissão: abertas. */
+export const getRecruitmentOpen = cache(
+  async (): Promise<boolean> => {
+    const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "recruitment")).limit(1);
+    return (row?.value as { open?: boolean } | undefined)?.open !== false;
+  },
+  ["recruitment-open", V],
+  { tags: [TAGS.settings], revalidate: HOUR },
+);
+
 /** Campos do formulário de candidatura (inclui desativados; o público filtra com `activeFields`). */
 export const getFormFields = cache(
   async (): Promise<FormFieldDTO[]> => {
