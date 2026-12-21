@@ -4,12 +4,27 @@ import { can } from "@/lib/authz";
 import { requirePage } from "../../_lib/guard";
 import { PageHeader } from "../../_components/page-header";
 import { InventoryAccess } from "./inventory-access";
+import { McpAccess } from "./mcp-access";
+import { siteUrl } from "@/lib/env";
+import { mcpEnabled } from "@/lib/mcp/tokens";
 import { StatsForm } from "./stats-form";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
   const session = await requirePage("content:write");
+  const canMcp = can(session.role, "mcp:manage");
+  const mcp = canMcp
+    ? await Promise.all([
+        mcpEnabled(),
+        db
+          .select({ id: schema.mcpToken.id, name: schema.mcpToken.name, prefix: schema.mcpToken.prefix, userId: schema.mcpToken.userId, owner: schema.user.name, createdAt: schema.mcpToken.createdAt, lastUsedAt: schema.mcpToken.lastUsedAt })
+          .from(schema.mcpToken)
+          .innerJoin(schema.user, eq(schema.user.id, schema.mcpToken.userId))
+          .where(isNull(schema.mcpToken.revokedAt))
+          .orderBy(asc(schema.mcpToken.createdAt)),
+      ])
+    : null;
   const canInv = can(session.role, "inventory:access");
   const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "stats")).limit(1);
   const stats = (row?.value as { founded: number; members: number; projects: number } | undefined) ?? {
@@ -27,6 +42,14 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Definições do site" description="Números mostrados na página inicial." />
       <StatsForm initial={stats} />
+      {mcp && (
+        <McpAccess
+          enabled={mcp[0]}
+          endpoint={`${siteUrl()}/api/mcp`}
+          isOwner={session.role === "owner"}
+          tokens={mcp[1].map((t) => ({ id: t.id, name: t.name, prefix: t.prefix, owner: t.owner, mine: t.userId === session.user.id, createdAt: t.createdAt.toISOString(), lastUsedAt: t.lastUsedAt?.toISOString() ?? null }))}
+        />
+      )}
       {canInv && (
         <InventoryAccess
           users={invUsers.map((u) => ({ ...u, verified: !!u.verified }))}

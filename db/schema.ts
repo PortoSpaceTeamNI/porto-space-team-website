@@ -76,6 +76,18 @@ export const user = pgTable("user", {
   approvedAt: timestamp("approved_at", { withTimezone: true }),
 });
 
+/** Tokens pessoais para ligar o Claude (MCP) ao site. Guarda-se só o hash SHA-256. */
+export const mcpToken = pgTable("mcp_token", {
+  id: id(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  prefix: text("prefix").notNull(),
+  hash: text("hash").notNull().unique(),
+  createdAt: createdAt(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
+
 /** Convites para o painel. O registo só é possível com um convite ativo para o email. */
 export const adminInvite = pgTable(
   "admin_invite",
