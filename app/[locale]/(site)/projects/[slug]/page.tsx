@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/shared/reveal";
-import { getProject, getProjects } from "@/lib/data";
+import { getProject, getProjectSections, getProjects } from "@/lib/data";
 import { pageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: Locale; slug: string }> };
@@ -43,8 +43,9 @@ const isVideo = (u: string) => /\.(mp4|webm|mov)(\?|$)/i.test(u);
 export default async function ProjectPage({ params }: Props) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
-  const [project, t, all] = await Promise.all([getProject(slug), getTranslations("projects"), getProjects()]);
+  const [project, t, all, allSections] = await Promise.all([getProject(slug), getTranslations("projects"), getProjects(), getProjectSections()]);
   if (!project) notFound();
+  const sections = allSections[slug];
   const others = all.filter((p) => p.id !== project.id).slice(0, 2);
 
   return (
@@ -105,6 +106,56 @@ export default async function ProjectPage({ params }: Props) {
         </div>
       </section>
 
+      {/* EQUIPAS / DEPARTAMENTOS */}
+      {sections && sections.teams.length > 0 && (
+        <section className="container-pst py-16 sm:py-20">
+          <Reveal>
+            <p className="eyebrow">{t("detail.teams")}</p>
+            <h2 className="text-balance mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{t("detail.teamsTitle")}</h2>
+          </Reveal>
+          <div className="mt-10 grid gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
+            {sections.hero && (
+              <Reveal>
+                <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border bg-muted lg:sticky lg:top-24">
+                  <Image src={sections.hero.url} alt={sections.hero.alt[locale]} fill sizes="(min-width:1024px) 400px, 94vw" className="object-contain p-4" />
+                </div>
+              </Reveal>
+            )}
+            <ul className={sections.hero ? "space-y-5" : "space-y-5 lg:col-span-2"}>
+              {sections.teams.map((team, i) => (
+                <li key={i}>
+                  <Reveal delay={Math.min(i, 4) * 0.04}>
+                    <article className="surface p-6 sm:p-8">
+                      <h3 className="text-xl font-semibold tracking-tight">{team.name[locale]}</h3>
+                      <p className="mt-3 text-muted-foreground">{team.text[locale]}</p>
+                      {team.bullets.length > 0 && (
+                        <ul className="mt-4 space-y-2 text-sm">
+                          {team.bullets.map((b, k) => (
+                            <li key={k} className="flex gap-2.5">
+                              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" aria-hidden />
+                              <span>{b[locale]}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {team.images.length > 0 && (
+                        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                          {team.images.map((src, k) => (
+                            <div key={k} className="relative aspect-[4/3] overflow-hidden rounded-xl border bg-muted">
+                              <Image src={src} alt={t("detail.teamImageAlt", { name: team.name[locale], n: k + 1 })} fill sizes="(min-width:1024px) 220px, 46vw" className="object-cover" />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </article>
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
       {/* GALERIA */}
       {project.gallery.length > 0 && (
         <section className="border-y bg-muted/40 py-16 sm:py-20">
@@ -128,12 +179,38 @@ export default async function ProjectPage({ params }: Props) {
                           className="object-cover"
                         />
                       )}
+                      {(g.caption?.[locale] || g.subcaption?.[locale]) && (
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-4 text-white">
+                          {g.caption?.[locale] && <p className="text-sm font-semibold">{g.caption[locale]}</p>}
+                          {g.subcaption?.[locale] && <p className="text-xs text-white/80">{g.subcaption[locale]}</p>}
+                        </div>
+                      )}
                     </div>
                   </Reveal>
                 </li>
               ))}
             </ul>
           </div>
+        </section>
+      )}
+
+      {/* PRÓXIMA VERSÃO (ex.: INVICTUS III) */}
+      {sections?.upcoming && (
+        <section className="container-pst py-16 sm:py-20">
+          <Reveal>
+            <div className="surface grid items-center gap-8 p-6 sm:p-10 md:grid-cols-[0.6fr_1.4fr]">
+              {sections.upcoming.image && (
+                <div className="relative aspect-[3/4] max-h-80 overflow-hidden rounded-2xl bg-muted">
+                  <Image src={sections.upcoming.image} alt={sections.upcoming.alt?.[locale] ?? ""} fill sizes="(min-width:768px) 260px, 94vw" className="object-contain p-3" />
+                </div>
+              )}
+              <div>
+                <h2 className="text-3xl font-semibold tracking-tight">{sections.upcoming.title[locale]}</h2>
+                <p className="eyebrow mt-4">{sections.upcoming.eyebrow[locale]}</p>
+                <p className="mt-3 text-lg text-muted-foreground">{sections.upcoming.body[locale]}</p>
+              </div>
+            </div>
+          </Reveal>
         </section>
       )}
 

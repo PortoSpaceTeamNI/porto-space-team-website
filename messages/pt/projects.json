@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Projetos",
-    "description": "Foguetes híbridos, nanossatélites e outros projetos da Porto Space Team.",
+    "description": "Explore os projetos aeroespaciais desenvolvidos pela Porto Space Team, desde foguetes híbridos a nanossatélites.",
     "notFoundTitle": "Projeto não encontrado"
   },
   "hero": {
@@ -26,6 +26,9 @@
     "cta": "Queres ajudar a construir o próximo?",
     "ctaBody": "Candidata-te e faz parte da equipa.",
     "ctaButton": "Candidata-te",
-    "more": "Outros projetos"
+    "more": "Outros projetos",
+    "teams": "As nossas equipas",
+    "teamsTitle": "Trabalho dos departamentos",
+    "teamImageAlt": "{name} — imagem {n}"
   }
 }

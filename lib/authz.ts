@@ -26,6 +26,7 @@ export const PERMISSIONS = [
   "content:read", // ver (sem editar) projetos, competições e história
   "form:read", // ver (sem editar) o formulário de candidatura
   "notifications:manage", // quem recebe os avisos internos (só owner/admin)
+  "inventory:access", // convidar/remover contas só-inventário (owner/admin)
   "form:manage", // editar o formulário de candidatura (só owner/admin)
 ] as const;
 

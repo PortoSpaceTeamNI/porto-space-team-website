@@ -10,6 +10,8 @@ import { pathLabel } from "@/lib/inventory/tree";
 import { InventoryProvider } from "./_components/inventory-context";
 import { InventoryShell } from "./_components/shell/shell";
 
+const PUBLIC_PATHS = ["/inventory/sign-in", "/inventory/register", "/inventory/verify-email"];
+
 export const metadata: Metadata = {
   title: { default: "INVENTARIUS · Porto Space Team", template: "%s · INVENTARIUS" },
   description: "Inventário da Porto Space Team",
@@ -32,7 +34,7 @@ export const viewport: Viewport = {
 export default async function InventoryLayout({ children }: { children: React.ReactNode }) {
   const h = await headers();
   const path = h.get("x-pathname") ?? "/inventory";
-  if (path === "/inventory/sign-in" || path.startsWith("/inventory/sign-in?")) return children;
+  if (PUBLIC_PATHS.some((x) => path === x || path.startsWith(`${x}?`))) return children;
 
   const session = await auth.api.getSession({ headers: h });
   if (!session) redirect(`/inventory/sign-in?next=${encodeURIComponent(path)}`);

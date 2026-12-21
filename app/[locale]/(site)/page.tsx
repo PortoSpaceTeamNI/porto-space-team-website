@@ -6,8 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/shared/reveal";
 import { Countdown } from "@/components/site/countdown";
 import { getDepartments, getNextCompetition, getProjects, getSiteStats, getSponsors } from "@/lib/data";
+import type { Metadata } from "next";
 import type { Locale } from "@/i18n/routing";
 import hero from "@/public/hero-team.png";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "home" });
+  return { title: { absolute: t("meta.title") }, description: t("meta.description") };
+}
 
 export default async function HomePage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;
@@ -109,7 +116,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
             <h2 className="text-balance mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{t("about.title")}</h2>
           </Reveal>
           <Reveal delay={0.08}>
-            <p className="text-lg text-muted-foreground">{t("about.body")}</p>
+            <div className="space-y-4 text-lg text-muted-foreground">
+              {t("about.body")
+                .split(/\n{2,}/)
+                .map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
+            </div>
             <Button asChild variant="outline" className="mt-6">
               <Link href="/about">
                 {t("about.cta")} <ArrowUpRight />

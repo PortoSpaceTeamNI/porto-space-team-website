@@ -11,7 +11,7 @@ const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://portospaceteam.pt"),
-  title: { default: "Porto Space Team", template: "%s · Porto Space Team" },
+  title: { default: "Porto Space Team", template: "%s | Porto Space Team" },
   description: "Equipa estudantil de engenharia aeroespacial da Universidade do Porto.",
 };
 

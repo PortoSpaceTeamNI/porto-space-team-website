@@ -16,11 +16,15 @@
     "seconds": "seg",
     "live": "A decorrer agora"
   },
-  "stats": { "founded": "Fundada em", "members": "Membros", "projects": "Projetos" },
+  "stats": {
+    "founded": "Fundada em",
+    "members": "Membros",
+    "projects": "Projetos"
+  },
   "about": {
     "eyebrow": "Quem somos",
     "title": "Engenharia a sério, feita por estudantes.",
-    "body": "Juntamos alunos da FEUP e da FCUP para desenvolver foguetes híbridos e nanossatélites, e para formar profissionais de excelência. É no desafio que nasce a verdadeira inovação.",
+    "body": "Somos uma associação composta por estudantes universitários, da FEUP (Faculdade de Engenharia da Universidade do Porto) e da FCUP (Faculdade de Ciências da Universidade do Porto).\n\nA nossa missão é produzir investigação significativa, enquanto ensinamos engenheiros aspirantes a tornarem-se profissionais ainda melhores.\n\nTodos os dias na Porto Space Team são um novo dia onde tentamos superar-nos, porque acreditamos que o desafio é a única forma de criar algo inovador, seja um foguete de propulsão híbrida, um nanossatélite ou a próxima geração de pioneiros espaciais.",
     "cta": "A nossa história"
   },
   "departments": {
@@ -29,12 +33,24 @@
     "body": "Da aviónica à gestão, cada departamento é essencial para pôr um foguete no ar.",
     "cta": "Candidatar-me"
   },
-  "projects": { "eyebrow": "Projetos", "title": "O que estamos a construir", "viewProject": "Ver projeto" },
-  "sponsors": { "eyebrow": "Apoios", "title": "Quem acredita em nós", "cta": "Todos os patrocinadores" },
+  "projects": {
+    "eyebrow": "Projetos",
+    "title": "O que estamos a construir",
+    "viewProject": "Ver projeto"
+  },
+  "sponsors": {
+    "eyebrow": "Apoios",
+    "title": "Quem acredita em nós",
+    "cta": "Todos os patrocinadores"
+  },
   "cta": {
     "title": "Pronto para a missão?",
     "body": "As candidaturas estão abertas. Conta-nos o que sabes fazer e escolhe os departamentos que mais te entusiasmam.",
     "primary": "Candidata-te agora",
     "secondary": "Fala connosco"
+  },
+  "meta": {
+    "title": "Porto Space Team | Prontos para Lançar",
+    "description": "O Porto Space Team é uma iniciativa aeroespacial liderada por estudantes na Universidade do Porto, projetando e construindo foguetes para o European Rocketry Challenge."
   }
 }

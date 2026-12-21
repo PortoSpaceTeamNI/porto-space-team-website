@@ -36,7 +36,7 @@ export default async function InventorySignInPage({ searchParams }: { searchPara
         <SignInForm next={target} />
         <p className="text-center text-sm text-muted-foreground">
           Recebeste um convite?{" "}
-          <Link href="/admin/register" className="font-medium text-foreground underline-offset-4 hover:underline">
+          <Link href="/inventory/register" className="font-medium text-foreground underline-offset-4 hover:underline">
             Criar conta
           </Link>
         </p>

@@ -133,7 +133,8 @@ export const auth = betterAuth({
     sendOnSignIn: true, // tentar entrar sem verificar reenvia o email automaticamente
     autoSignInAfterVerification: false,
     sendVerificationEmail: async ({ user, token }) => {
-      const url = `${siteUrl()}/admin/verify-email?token=${token}`;
+      const inventoryOnly = (user as { role?: string }).role === "inventory";
+      const url = `${siteUrl()}${inventoryOnly ? "/inventory" : "/admin"}/verify-email?token=${token}`;
       const msg = verificationEmail({ name: user.name, url });
       await sendEmail({
         to: user.email,

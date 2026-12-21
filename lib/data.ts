@@ -2,6 +2,7 @@ import "server-only";
 import { unstable_cache as cache } from "next/cache";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
+import type { Localized } from "@/db/schema";
 import { DEFAULT_FIELDS, type FormFieldDTO } from "@/lib/form-fields";
 
 /** Tags de cache. As server actions do admin invalidam-nas (ver lib/refresh.ts). */
@@ -18,7 +19,7 @@ export const TAGS = {
 
 const HOUR = 3600;
 /** Muda quando o conteúdo é alterado diretamente na BD (import/seed), para ignorar cache antigo. */
-const V = "v4";
+const V = "v5";
 
 export const getDepartments = cache(
   async () =>
@@ -107,6 +108,21 @@ export const getNextCompetition = async () => {
   const row = await cachedNextCompetition();
   return row ? revive(row) : null;
 };
+
+export type ProjectSection = {
+  hero?: { url: string; alt: Localized };
+  teams: { name: Localized; text: Localized; bullets: Localized[]; images: string[] }[];
+  upcoming?: { title: Localized; eyebrow: Localized; body: Localized; image?: string; alt?: Localized };
+};
+/** Equipas/departamentos de cada projeto (site_setting "project_sections", por slug). */
+export const getProjectSections = cache(
+  async (): Promise<Record<string, ProjectSection>> => {
+    const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "project_sections")).limit(1);
+    return (row?.value as Record<string, ProjectSection>) ?? {};
+  },
+  ["project-sections", V],
+  { tags: [TAGS.projects], revalidate: HOUR },
+);
 
 export type SiteStats = { founded: number; members: number; projects: number };
 export const getSiteStats = cache(

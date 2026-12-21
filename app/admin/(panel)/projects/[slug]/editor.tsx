@@ -23,7 +23,7 @@ export type ProjectDraft = {
   coverUrl: string | null;
   logoUrl: string | null;
   stats: { value: string; label: Localized }[];
-  gallery: { url: string; type: "image" | "video"; alt: Localized }[];
+  gallery: { url: string; type: "image" | "video"; alt: Localized; caption?: Localized; subcaption?: Localized }[];
   visible: boolean;
 };
 
@@ -113,6 +113,8 @@ export function ProjectEditor({ initial }: { initial: ProjectDraft | null }) {
                   <Button type="button" variant="ghost" size="icon-sm" aria-label="Remover" onClick={() => setP({ ...p, gallery: p.gallery.filter((_, j) => j !== i) })}><Trash2 /></Button>
                 </div>
                 <LocalizedField label="Texto alternativo" value={g.alt} onChange={(alt) => set({ alt })} />
+                <LocalizedField label="Legenda (título)" value={g.caption ?? emptyLocalized()} onChange={(caption) => set({ caption })} />
+                <LocalizedField label="Legenda (subtítulo)" value={g.subcaption ?? emptyLocalized()} onChange={(subcaption) => set({ subcaption })} />
               </div>
             );
           })}

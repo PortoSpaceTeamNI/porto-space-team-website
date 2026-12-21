@@ -10,9 +10,11 @@
   },
   "side": {
     "location": "Localização",
-    "locationValue": "FEUP · Universidade do Porto, Porto",
+    "locationValue": "Laboratório de I&D da Porto Space Team",
     "email": "Email",
-    "response": "Respondemos normalmente em 2–3 dias úteis."
+    "response": "Respondemos normalmente em 2–3 dias úteis.",
+    "follow": "Segue-nos",
+    "map": "Ver no Google Maps"
   },
   "form": {
     "name": "Nome",

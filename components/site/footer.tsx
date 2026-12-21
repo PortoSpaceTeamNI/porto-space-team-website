@@ -2,6 +2,7 @@ import NextLink from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Logo } from "@/components/shared/logo";
+import { SOCIAL_LINKS } from "@/lib/social";
 import { NAV } from "./header";
 
 export async function Footer() {
@@ -13,6 +14,16 @@ export async function Footer() {
         <div className="space-y-4">
           <Logo />
           <p className="max-w-xs text-sm text-muted-foreground">{t("footer.tagline")}</p>
+          <p className="max-w-xs font-mono text-xs uppercase tracking-wider text-muted-foreground/80">{t("footer.slogan")}</p>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={t("footer.follow")}>
+            {SOCIAL_LINKS.map((s) => (
+              <li key={s.key}>
+                <a href={s.href} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground">
+                  {s.label}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
         <div>
           <p className="eyebrow mb-4">{t("footer.explore")}</p>

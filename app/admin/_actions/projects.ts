@@ -16,7 +16,7 @@ const input = z.object({
   coverUrl: optUrl,
   logoUrl: optUrl,
   stats: z.array(z.object({ value: z.string().trim().min(1, "Estatística sem valor"), label: loc })),
-  gallery: z.array(z.object({ url: z.string().trim().min(1, "Item da galeria sem URL"), type: z.enum(["image", "video"]), alt: locOpt })),
+  gallery: z.array(z.object({ url: z.string().trim().min(1, "Item da galeria sem URL"), type: z.enum(["image", "video"]), alt: locOpt, caption: locOpt.optional(), subcaption: locOpt.optional() })),
   visible: z.boolean(),
 });
 export type ProjectInput = z.input<typeof input>;

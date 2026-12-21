@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Competitions",
-    "description": "The international aerospace competitions Porto Space Team takes part in."
+    "description": "Discover the competitions Porto Space Team participates in, from the European Rocketry Challenge to CanSat. See our achievements and upcoming events."
   },
   "hero": {
     "eyebrow": "Competitions & events",
@@ -23,5 +23,21 @@
   "empty": {
     "title": "Coming soon",
     "body": "We're preparing content about our competitions. Check back soon for updates!"
+  },
+  "programs": {
+    "euroc": {
+      "eyebrow": "EuRoC",
+      "p1": "The European Rocketry Challenge (EuRoC) is the first rocket launch competition exclusively dedicated to European university teams. Organized by the Portuguese Space Agency since 2020, the competition brings together student teams from across Europe in the Alentejo region of Portugal.",
+      "p2": "Building on consistent growth and increasing recognition, the 2025 edition is held with the support of the Portuguese Army and the Municipality of Constância.",
+      "cta": "Visit EuRoC's website",
+      "url": "https://euroc.pt/"
+    },
+    "cubesat": {
+      "eyebrow": "CubeSat Portugal",
+      "p1": "CubeSat Portugal is a competitive educational initiative promoted by the Portuguese Space Agency, designed to empower higher education students through the practical development of a complete space mission.",
+      "p2": "The program challenges academic teams to go through the entire engineering cycle of a nanosatellite. From critical design and validation testing to launch and in-orbit operations, with the dual objective of validating national technology in space and training a new generation of qualified engineers for the \"New Space\" industry, with the help and evaluation of several companies in the field.",
+      "cta": "Visit CubeSat Portugal's website",
+      "url": "https://ptspace.pt/pt/cubesat-portugal"
+    }
   }
 }

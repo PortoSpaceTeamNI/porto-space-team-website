@@ -8,6 +8,13 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
   },
+  async redirects() {
+    // atalhos fáceis de escrever no telemóvel
+    return [
+      { source: "/inventarius", destination: "/inventory", permanent: false },
+      { source: "/inventarius/:path*", destination: "/inventory/:path*", permanent: false },
+    ];
+  },
   experimental: {
     // permite forbidden()/unauthorized() no admin
     authInterrupts: true,

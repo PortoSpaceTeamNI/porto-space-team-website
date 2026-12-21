@@ -42,6 +42,23 @@ export function adminInviteEmail({ inviter, roleLabel, url }: { inviter: string;
   };
 }
 
+export function inventoryInviteEmail({ inviter, url }: { inviter: string; url: string }): Message {
+  return {
+    subject: "Foste convidado para o inventário · Porto Space Team",
+    react: (
+      <Notice
+        preview="Convite para o inventário da equipa"
+        title="Foste convidado para o inventário"
+        paragraphs={[
+          `${inviter} deu-te acesso ao INVENTARIUS, o inventário da Porto Space Team (funciona no telemóvel).`,
+          "Cria a tua conta com este email e confirma-o. O convite expira em 7 dias.",
+        ]}
+        cta={{ label: "Criar conta", url }}
+      />
+    ),
+  };
+}
+
 export function accessApprovedEmail({ name }: { name: string }): Message {
   return {
     subject: "O teu acesso foi aprovado · Porto Space Team",

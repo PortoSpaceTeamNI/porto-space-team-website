@@ -402,7 +402,7 @@ export const project = pgTable("project", {
   logoUrl: text("logo_url"),
   stats: jsonb("stats").$type<{ value: string; label: Localized }[]>().notNull().default([]),
   gallery: jsonb("gallery")
-    .$type<{ url: string; type: "image" | "video"; alt: Localized }[]>()
+    .$type<{ url: string; type: "image" | "video"; alt: Localized; caption?: Localized; subcaption?: Localized }[]>()
     .notNull()
     .default([]),
   position: integer("position").notNull().default(0),

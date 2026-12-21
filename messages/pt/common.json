@@ -15,8 +15,21 @@
     "legal": "Legal",
     "privacy": "Privacidade",
     "terms": "Termos",
-    "teamArea": "Área da equipa"
+    "teamArea": "Área da equipa",
+    "slogan": "PODER ESTUDANTIL. Engenharia Aeroespacial. IMPACTO REAL.",
+    "follow": "Segue-nos"
   },
-  "actions": { "learnMore": "Saber mais", "viewAll": "Ver tudo", "back": "Voltar", "send": "Enviar", "next": "Seguinte", "submit": "Submeter" },
-  "notFound": { "title": "Página não encontrada", "body": "A página que procuras não existe ou foi movida.", "cta": "Voltar ao início" }
+  "actions": {
+    "learnMore": "Saber mais",
+    "viewAll": "Ver tudo",
+    "back": "Voltar",
+    "send": "Enviar",
+    "next": "Seguinte",
+    "submit": "Submeter"
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "body": "A página que procuras não existe ou foi movida.",
+    "cta": "Voltar ao início"
+  }
 }

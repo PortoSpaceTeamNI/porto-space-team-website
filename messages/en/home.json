@@ -16,11 +16,15 @@
     "seconds": "sec",
     "live": "Happening now"
   },
-  "stats": { "founded": "Founded", "members": "Members", "projects": "Projects" },
+  "stats": {
+    "founded": "Founded",
+    "members": "Members",
+    "projects": "Projects"
+  },
   "about": {
     "eyebrow": "Who we are",
     "title": "Real engineering, built by students.",
-    "body": "We bring together students from FEUP and FCUP to develop hybrid rockets and nanosatellites, and to train outstanding professionals. True innovation is born from challenge.",
+    "body": "We are an association made up of university students, from FEUP (Faculty of Engineering of the University of Porto) and FCUP (Faculty of Sciences of the University of Porto).\n\nOur mission is to produce meaningful research, while teaching aspiring engineers to become even better professionals.\n\nEvery day at Space Team is a new day where we try to push ourselves further, because we believe that challenge is the only way to create something groundbreaking, let it be a hybrid-propellant rocket, a nano satellite or the next generation of space pioneers.",
     "cta": "Our story"
   },
   "departments": {
@@ -29,12 +33,24 @@
     "body": "From avionics to management, every department is essential to getting a rocket off the ground.",
     "cta": "Apply"
   },
-  "projects": { "eyebrow": "Projects", "title": "What we're building", "viewProject": "View project" },
-  "sponsors": { "eyebrow": "Supporters", "title": "Who believes in us", "cta": "All sponsors" },
+  "projects": {
+    "eyebrow": "Projects",
+    "title": "What we're building",
+    "viewProject": "View project"
+  },
+  "sponsors": {
+    "eyebrow": "Supporters",
+    "title": "Who believes in us",
+    "cta": "All sponsors"
+  },
   "cta": {
     "title": "Ready for the mission?",
     "body": "Applications are open. Tell us what you can do and pick the departments that excite you most.",
     "primary": "Apply now",
     "secondary": "Get in touch"
+  },
+  "meta": {
+    "title": "Porto Space Team | Ready for Launch",
+    "description": "Porto Space Team is a student-led aerospace initiative at the University of Porto, designing and building rockets for the European Rocketry Challenge."
   }
 }

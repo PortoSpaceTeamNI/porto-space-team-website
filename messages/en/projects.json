@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Projects",
-    "description": "Hybrid rockets, nanosatellites and other Porto Space Team projects.",
+    "description": "Explore the aerospace projects developed by Porto Space Team, from hybrid rockets to nanosatellites.",
     "notFoundTitle": "Project not found"
   },
   "hero": {
@@ -26,6 +26,9 @@
     "cta": "Want to help build the next one?",
     "ctaBody": "Apply and join the team.",
     "ctaButton": "Apply now",
-    "more": "More projects"
+    "more": "More projects",
+    "teams": "Our teams",
+    "teamsTitle": "Department work",
+    "teamImageAlt": "{name} — image {n}"
   }
 }
