@@ -5,6 +5,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { allowedEmailDomains, env, siteUrl } from "@/lib/env";
+import { ANY_DOMAIN_ROLES } from "@/lib/authz";
 import { sendEmail } from "@/lib/email/send";
 import { verificationEmail } from "@/lib/email/messages";
 
@@ -48,14 +49,17 @@ export const auth = betterAuth({
       if (ctx.path === "/sign-up/email") {
         const email = String(ctx.body?.email ?? "").toLowerCase();
         const domain = email.split("@")[1];
-        if (!domain || !allowedEmailDomains().includes(domain)) {
+        const invite = await activeInvite(email);
+        // O role «inventory» (convidado só pelo owner) pode ter qualquer domínio; os outros não.
+        const anyDomain = !!invite && ANY_DOMAIN_ROLES.includes(invite.role);
+        if (!domain || (!anyDomain && !allowedEmailDomains().includes(domain))) {
           throw new APIError("BAD_REQUEST", {
             message: `EMAIL_DOMAIN_NOT_ALLOWED:${allowedEmailDomains().join(",")}`,
           });
         }
         // Registo só por convite (exceto o owner inicial)
         const isOwner = email === env().OWNER_EMAIL?.toLowerCase();
-        if (!isOwner && !(await activeInvite(email))) {
+        if (!isOwner && !invite) {
           throw new APIError("FORBIDDEN", { message: "INVITE_REQUIRED" });
         }
       }

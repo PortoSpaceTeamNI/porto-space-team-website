@@ -16,6 +16,7 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind v4, shadcn/ui). Plano e d
 - `app/[locale]/(site)/` site público (pt/en)
 - `app/admin/` painel (só PT, fora do routing de locale): `(auth)` sign-in/register…, `(panel)` páginas, `_actions` server actions
 - `components/ui` shadcn (restilizado), `components/site` site, `components/shared`
+- `lib/inventory/` domínio do inventário INVENTARIUS (tabelas `inv_*`; README no topo de `lib/inventory/index.ts`), actions em `app/inventory/_actions`, role `inventory` só vê `/inventory`
 - `docs/REBUILD.md` plano, problemas→soluções, checklist de DNS/entregabilidade
 
 ## Regras

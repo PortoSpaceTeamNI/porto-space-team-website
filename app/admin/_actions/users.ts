@@ -8,10 +8,10 @@ import { requirePermission } from "@/lib/session";
 import { sendEmail } from "@/lib/email/send";
 import { accessApprovedEmail, adminInviteEmail } from "@/lib/email/messages";
 import { allowedEmailDomains, siteUrl } from "@/lib/env";
-import { ROLE_LABELS } from "@/lib/authz";
+import { ANY_DOMAIN_ROLES, ROLE_LABELS } from "@/lib/authz";
 import { fail, run, type ActionResult } from "../_lib/result";
 
-const roleSchema = z.enum(["owner", "admin", "recruiter", "editor", "viewer", "member"]);
+const roleSchema = z.enum(["owner", "admin", "recruiter", "editor", "viewer", "member", "inventory"]);
 const idSchema = z.string().min(1);
 
 async function ownerCount() {
@@ -103,7 +103,7 @@ export async function inviteUser(input: { email: string; role: z.infer<typeof ro
     const session = await requirePermission("users:manage");
     const data = z.object({ email: z.string().trim().toLowerCase().email("Email inválido"), role: roleSchema }).parse(input);
     const domain = data.email.split("@")[1];
-    if (!allowedEmailDomains().includes(domain)) {
+    if (!ANY_DOMAIN_ROLES.includes(data.role) && !allowedEmailDomains().includes(domain)) {
       fail(`Só é possível convidar emails @${allowedEmailDomains().join(" ou @")}.`);
     }
     const [existing] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, data.email)).limit(1);

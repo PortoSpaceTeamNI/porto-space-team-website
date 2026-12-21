@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { and, count, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { auth } from "@/lib/auth";
-import { can } from "@/lib/authz";
+import { can, canUseAdminPanel } from "@/lib/authz";
 import type { Role } from "@/db/schema";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AdminSidebar } from "../_components/sidebar";
@@ -17,6 +17,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   if (session.user.approvalStatus !== "APPROVED") redirect("/admin/pending");
 
   const role = session.user.role as Role;
+  // quem só tem acesso ao inventário nunca vê o painel
+  if (!canUseAdminPanel(role)) redirect("/inventory");
   const defaultOpen = (await cookies()).get("sidebar_state")?.value !== "false";
 
   const [apps, contacts] = await Promise.all([

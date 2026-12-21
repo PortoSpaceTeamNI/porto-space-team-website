@@ -18,6 +18,7 @@ export const PERMISSIONS = [
   "emails:read",
   "inventory:read",
   "inventory:write",
+  "inventory:admin", // INVENTARIUS: editar/contar/abater tudo, gerir categorias, sítios, plantas e importações
   "partnerships:read",
   "partnerships:write",
   "sponsors:write",
@@ -46,6 +47,8 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   editor: ["content:read", "content:write", "newsletter:manage", "files:manage", "contacts:read", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
   member: ["sponsors:read", "content:read", "form:read", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
   viewer: ["applications:read", "contacts:read", "inventory:read", "partnerships:read"],
+  // só a área autónoma /inventory; nada do /admin
+  inventory: ["inventory:read", "inventory:write"],
 };
 
 export const ROLE_LABELS: Record<Role, { label: string; description: string }> = {
@@ -61,10 +64,22 @@ export const ROLE_LABELS: Record<Role, { label: string; description: string }> =
     description: "Conteúdo do site, newsletter e ficheiros. Sem acesso a candidaturas.",
   },
   viewer: { label: "Leitor", description: "Só leitura de candidaturas e contactos." },
+  inventory: {
+    label: "Só inventário",
+    description: "Só usa a área de inventário (/inventory). Não entra no painel de administração; pode ter qualquer email.",
+  },
 };
 
 /** Roles oferecidos ao convidar/alterar utilizadores (os restantes são antigos). */
-export const ASSIGNABLE_ROLES: Role[] = ["owner", "admin", "member"];
+export const ASSIGNABLE_ROLES: Role[] = ["owner", "admin", "member", "inventory"];
+
+/** Roles que podem entrar no painel /admin (o role `inventory` só vê /inventory). */
+export function canUseAdminPanel(role: Role | undefined | null): boolean {
+  return !!role && role !== "inventory";
+}
+
+/** Roles que podem ser convidados com qualquer domínio de email (só o owner convida). */
+export const ANY_DOMAIN_ROLES: Role[] = ["inventory"];
 
 export function can(role: Role | undefined | null, permission: Permission): boolean {
   return !!role && ROLE_PERMISSIONS[role].includes(permission);

@@ -1,9 +1,12 @@
 import { relations, sql } from "drizzle-orm";
 import {
   boolean,
+  check,
+  date,
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -11,6 +14,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 /* ------------------------------------------------------------------ */
@@ -31,7 +35,7 @@ const updatedAt = () =>
 /* Enums                                                               */
 /* ------------------------------------------------------------------ */
 
-export const roleEnum = pgEnum("role", ["owner", "admin", "recruiter", "editor", "viewer", "member"]);
+export const roleEnum = pgEnum("role", ["owner", "admin", "recruiter", "editor", "viewer", "member", "inventory"]);
 export const approvalEnum = pgEnum("approval_status", ["PENDING", "APPROVED", "REJECTED"]);
 
 /** Estado de uma candidatura NUM departamento (cada departamento avalia à parte). */
@@ -661,3 +665,284 @@ export const partnerNeed = pgTable("partner_need", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+/* ------------------------------------------------------------------ */
+/* INVENTARIUS (inv_*): inventário autónomo em /inventory               */
+/* Domínio em lib/inventory. Utilizadores = tabela `user`; departamentos */
+/* = tabela `department` (o projeto deriva do prefixo do slug).         */
+/* ------------------------------------------------------------------ */
+
+const invId = () => integer("id").primaryKey().generatedByDefaultAsIdentity();
+/** Quantidades com 3 casas decimais (metros, gramas…). */
+const qty = (name: string) => numeric(name, { precision: 14, scale: 3, mode: "number" });
+
+export const invKindEnum = pgEnum("inv_kind", ["consumable", "tool", "hazmat", "flight_hw"]);
+export const invCountStateEnum = pgEnum("inv_count_state", ["exact", "approx", "uncounted"]);
+export const invAssetStatusEnum = pgEnum("inv_asset_status", ["available", "on_loan", "broken", "in_repair", "retired"]);
+export const invMovementKindEnum = pgEnum("inv_movement_kind", [
+  "receive",
+  "take",
+  "return",
+  "move",
+  "adjust",
+  "write_off",
+  "borrow",
+  "give_back",
+  "asset_create",
+  "asset_update",
+  "reserve",
+  "unreserve",
+]);
+export const invSymbologyEnum = pgEnum("inv_symbology", ["datamatrix", "qr", "code128"]);
+export const invPrintStatusEnum = pgEnum("inv_print_status", ["queued", "printing", "done", "failed", "cancelled"]);
+
+/** Projetos (INVICTUS, ICARUS). Os departamentos são os da tabela `department`. */
+export const invProject = pgTable("inv_project", {
+  id: invId(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+});
+
+/** Departamentos a que cada pessoa diz pertencer (perfil); define quem edita o quê. */
+export const invUserDepartment = pgTable(
+  "inv_user_department",
+  {
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    departmentId: uuid("department_id").notNull().references(() => department.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.departmentId] })],
+);
+
+/** Código L<id>. Árvore de qualquer profundidade. */
+export const invLocation = pgTable(
+  "inv_location",
+  {
+    id: invId(),
+    parentId: integer("parent_id").references((): AnyPgColumn => invLocation.id),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    version: integer("version").notNull().default(1),
+    createdAt: createdAt(),
+  },
+  (t) => [index("inv_location_parent_idx").on(t.parentId)],
+);
+
+export const invCategory = pgTable(
+  "inv_category",
+  {
+    id: invId(),
+    parentId: integer("parent_id").references((): AnyPgColumn => invCategory.id),
+    name: text("name").notNull(),
+    version: integer("version").notNull().default(1),
+  },
+  (t) => [index("inv_category_parent_idx").on(t.parentId)],
+);
+
+/** Código I<id>. Equipa = ambos os donos NULL. */
+export const invItem = pgTable(
+  "inv_item",
+  {
+    id: invId(),
+    name: text("name").notNull(),
+    kind: invKindEnum("kind").notNull(),
+    categoryId: integer("category_id").references(() => invCategory.id),
+    description: text("description").notNull().default(""),
+    manufacturer: text("manufacturer").notNull().default(""),
+    mpn: text("mpn").notNull().default(""),
+    package: text("package").notNull().default(""),
+    supplierUrl: text("supplier_url").notNull().default(""),
+    datasheetUrl: text("datasheet_url").notNull().default(""),
+    unit: text("unit").notNull().default("pcs"),
+    minStock: qty("min_stock"),
+    photoUrl: text("photo_url").notNull().default(""),
+    hazardClass: text("hazard_class").notNull().default(""),
+    storageNotes: text("storage_notes").notNull().default(""),
+    /** Texto curto nas etiquetas, em vez do nome. */
+    labelText: text("label_text").notNull().default(""),
+    ownerProjectId: integer("owner_project_id").references(() => invProject.id),
+    ownerDepartmentId: uuid("owner_department_id").references(() => department.id),
+    version: integer("version").notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("inv_item_category_idx").on(t.categoryId),
+    index("inv_item_name_idx").on(t.name),
+    check("inv_item_one_owner", sql`${t.ownerProjectId} IS NULL OR ${t.ownerDepartmentId} IS NULL`),
+  ],
+);
+
+/** Código S<id>. Quantidade de um item num sítio (opcionalmente lote + validade). */
+export const invStock = pgTable(
+  "inv_stock",
+  {
+    id: invId(),
+    itemId: integer("item_id").notNull().references(() => invItem.id, { onDelete: "cascade" }),
+    locationId: integer("location_id").notNull().references(() => invLocation.id),
+    quantity: qty("quantity").notNull().default(0),
+    countState: invCountStateEnum("count_state").notNull().default("exact"),
+    lot: text("lot").notNull().default(""),
+    expiresOn: date("expires_on", { mode: "string" }),
+    ownerProjectId: integer("owner_project_id").references(() => invProject.id),
+    ownerDepartmentId: uuid("owner_department_id").references(() => department.id),
+    version: integer("version").notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("inv_stock_item_idx").on(t.itemId),
+    index("inv_stock_location_idx").on(t.locationId),
+    check("inv_stock_qty_nonneg", sql`${t.quantity} >= 0`),
+    check("inv_stock_one_owner", sql`${t.ownerProjectId} IS NULL OR ${t.ownerDepartmentId} IS NULL`),
+  ],
+);
+
+/** Código A<id>. Uma unidade física (ferramenta, hardware de voo), emprestável. */
+export const invAsset = pgTable(
+  "inv_asset",
+  {
+    id: invId(),
+    itemId: integer("item_id").notNull().references(() => invItem.id, { onDelete: "cascade" }),
+    serial: text("serial").notNull().default(""),
+    locationId: integer("location_id").references(() => invLocation.id),
+    condition: text("condition").notNull().default(""),
+    status: invAssetStatusEnum("status").notNull().default("available"),
+    notes: text("notes").notNull().default(""),
+    ownerProjectId: integer("owner_project_id").references(() => invProject.id),
+    ownerDepartmentId: uuid("owner_department_id").references(() => department.id),
+    version: integer("version").notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("inv_asset_item_idx").on(t.itemId),
+    index("inv_asset_location_idx").on(t.locationId),
+    check("inv_asset_one_owner", sql`${t.ownerProjectId} IS NULL OR ${t.ownerDepartmentId} IS NULL`),
+  ],
+);
+
+export const invLoan = pgTable(
+  "inv_loan",
+  {
+    id: invId(),
+    assetId: integer("asset_id").notNull().references(() => invAsset.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    projectId: integer("project_id").references(() => invProject.id),
+    departmentId: uuid("department_id").references(() => department.id),
+    takenAt: timestamp("taken_at", { withTimezone: true }).notNull().defaultNow(),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    returnedAt: timestamp("returned_at", { withTimezone: true }),
+    note: text("note").notNull().default(""),
+  },
+  (t) => [
+    // um empréstimo aberto por unidade
+    uniqueIndex("inv_loan_one_open_per_asset").on(t.assetId).where(sql`${t.returnedAt} IS NULL`),
+    index("inv_loan_user_idx").on(t.userId),
+  ],
+);
+
+/** "Isto já está destinado a algo": parte de um lote ou uma unidade inteira. Ativa até libertada/gasta/expirada. */
+export const invReservation = pgTable(
+  "inv_reservation",
+  {
+    id: invId(),
+    itemId: integer("item_id").notNull().references(() => invItem.id, { onDelete: "cascade" }),
+    stockId: integer("stock_id").references(() => invStock.id, { onDelete: "cascade" }),
+    assetId: integer("asset_id").references(() => invAsset.id, { onDelete: "cascade" }),
+    quantity: qty("quantity").notNull(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    projectId: integer("project_id").references(() => invProject.id),
+    departmentId: uuid("department_id").references(() => department.id),
+    note: text("note").notNull(),
+    until: date("until", { mode: "string" }),
+    createdAt: createdAt(),
+    releasedAt: timestamp("released_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("inv_reservation_stock_idx").on(t.stockId).where(sql`${t.releasedAt} IS NULL`),
+    index("inv_reservation_asset_idx").on(t.assetId).where(sql`${t.releasedAt} IS NULL`),
+    index("inv_reservation_item_idx").on(t.itemId).where(sql`${t.releasedAt} IS NULL`),
+    check("inv_reservation_qty_nonneg", sql`${t.quantity} >= 0`),
+    check("inv_reservation_stock_xor_asset", sql`(${t.stockId} IS NULL) <> (${t.assetId} IS NULL)`),
+  ],
+);
+
+/** Registo de auditoria (só acrescenta). `quantity` com sinal. */
+export const invMovement = pgTable(
+  "inv_movement",
+  {
+    id: invId(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    kind: invMovementKindEnum("kind").notNull(),
+    itemId: integer("item_id").notNull().references(() => invItem.id, { onDelete: "cascade" }),
+    stockId: integer("stock_id").references(() => invStock.id, { onDelete: "set null" }),
+    assetId: integer("asset_id").references(() => invAsset.id, { onDelete: "set null" }),
+    fromLocationId: integer("from_location_id").references(() => invLocation.id, { onDelete: "set null" }),
+    toLocationId: integer("to_location_id").references(() => invLocation.id, { onDelete: "set null" }),
+    quantity: qty("quantity").notNull().default(0),
+    projectId: integer("project_id").references(() => invProject.id),
+    departmentId: uuid("department_id").references(() => department.id),
+    note: text("note").notNull().default(""),
+    reservationId: integer("reservation_id").references(() => invReservation.id, { onDelete: "set null" }),
+  },
+  (t) => [index("inv_movement_item_idx").on(t.itemId, t.at), index("inv_movement_at_idx").on(t.at)],
+);
+
+export type InvMapShape = {
+  id: string;
+  label: string;
+  kind: "storage" | "furniture" | "fixture";
+  color: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Código que a forma representa: L12, I5, S40, A7 ou C3 (categoria). "" = nada. */
+  link: string;
+};
+
+/** Plantas de salas, em centímetros. As formas são dados editados na app. */
+export const invRoomMap = pgTable("inv_room_map", {
+  id: invId(),
+  name: text("name").notNull(),
+  locationId: integer("location_id").references(() => invLocation.id, { onDelete: "set null" }),
+  width: qty("width").notNull(),
+  height: qty("height").notNull(),
+  shapes: jsonb("shapes").$type<InvMapShape[]>().notNull().default([]),
+  version: integer("version").notNull().default(1),
+  updatedAt: updatedAt(),
+});
+
+export const invPrintJob = pgTable(
+  "inv_print_job",
+  {
+    id: invId(),
+    createdAt: createdAt(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    code: text("code").notNull(),
+    symbology: invSymbologyEnum("symbology").notNull().default("qr"),
+    caption: text("caption").notNull().default(""),
+    status: invPrintStatusEnum("status").notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    error: text("error").notNull().default(""),
+    printedAt: timestamp("printed_at", { withTimezone: true }),
+  },
+  (t) => [index("inv_print_job_status_idx").on(t.status, t.id)],
+);
+
+export type InvProject = typeof invProject.$inferSelect;
+export type InvLocation = typeof invLocation.$inferSelect;
+export type InvCategory = typeof invCategory.$inferSelect;
+export type InvItem = typeof invItem.$inferSelect;
+export type InvStock = typeof invStock.$inferSelect;
+export type InvAsset = typeof invAsset.$inferSelect;
+export type InvLoan = typeof invLoan.$inferSelect;
+export type InvReservation = typeof invReservation.$inferSelect;
+export type InvMovement = typeof invMovement.$inferSelect;
+export type InvRoomMap = typeof invRoomMap.$inferSelect;
+export type InvPrintJob = typeof invPrintJob.$inferSelect;
+export type InvKind = (typeof invKindEnum.enumValues)[number];
+export type InvCountState = (typeof invCountStateEnum.enumValues)[number];
+export type InvAssetStatus = (typeof invAssetStatusEnum.enumValues)[number];
+export type InvMovementKind = (typeof invMovementKindEnum.enumValues)[number];
