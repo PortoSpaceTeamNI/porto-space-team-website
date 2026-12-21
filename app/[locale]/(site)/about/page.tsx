@@ -29,9 +29,9 @@ export default async function AboutPage({ params }: Props) {
 
   return (
     <>
-      <PageHero eyebrow={t("hero.eyebrow")} title={t("hero.title")} description={t("hero.description")} />
+      <PageHero tight eyebrow={t("hero.eyebrow")} title={t("hero.title")} description={t("hero.description")} />
 
-      <section className="container-pst pt-12 sm:pt-16">
+      <section className="container-pst pt-4 sm:pt-6">
         <Reveal>
           {brand.aboutBanner ? (
             <div className="relative aspect-[16/9] overflow-hidden rounded-[2rem] border bg-muted shadow-2xl shadow-primary/10 sm:aspect-[21/9]">
@@ -39,17 +39,13 @@ export default async function AboutPage({ params }: Props) {
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
             </div>
           ) : (
-            <div className="relative flex items-center justify-center overflow-hidden rounded-[2rem] bg-foreground px-6 py-10 sm:py-14">
-              <div className="pointer-events-none absolute -left-24 top-1/2 size-96 -translate-y-1/2 rounded-full bg-primary/50 blur-[110px]" />
-              <div className="pointer-events-none absolute -right-24 top-1/2 size-80 -translate-y-1/2 rounded-full bg-primary/25 blur-[110px]" />
-              <Image src={rocket} alt={t("banner.alt")} priority sizes="(min-width:1152px) 1000px, 90vw" className="relative h-auto w-full max-w-4xl drop-shadow-[0_12px_30px_rgba(0,0,0,0.45)]" />
-            </div>
+            <Image src={rocket} alt={t("banner.alt")} priority sizes="(min-width:1152px) 1000px, 90vw" className="mx-auto h-auto w-full max-w-5xl drop-shadow-[0_14px_24px_rgba(0,0,0,0.22)]" />
           )}
         </Reveal>
       </section>
 
       {/* MISSÃO */}
-      <section className="container-pst py-20 sm:py-24">
+      <section className="container-pst pb-20 pt-8 sm:pb-24 sm:pt-10">
         <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
           <Reveal>
             <p className="eyebrow">{t("mission.eyebrow")}</p>

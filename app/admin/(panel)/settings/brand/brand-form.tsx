@@ -40,7 +40,7 @@ export function BrandForm({ initial, defaultLogo }: { initial: Brand; defaultLog
       </Card>
       <Card className="space-y-4 p-5 sm:p-6">
         <h2 className="font-semibold">Imagem larga do Sobre</h2>
-        <p className="text-sm text-muted-foreground">Faixa de imagem entre o topo e a missão da página Sobre (ex.: o foguete deitado). Sem imagem, aparece o foguete Invictus II deitado sobre fundo escuro. Uma foto panorâmica (21:9) funciona melhor. O texto alternativo edita-se em Textos → Sobre.</p>
+        <p className="text-sm text-muted-foreground">Faixa de imagem entre o topo e a missão da página Sobre (ex.: o foguete deitado). Sem imagem, aparece o foguete Invictus II deitado, sem fundo. Uma foto panorâmica (21:9) funciona melhor. O texto alternativo edita-se em Textos → Sobre.</p>
         <ImageUpload label={v.aboutBanner ? "Imagem atual" : "Carregar imagem"} folder="brand" value={v.aboutBanner} onChange={(x) => set("aboutBanner", x)} />
       </Card>
       <Card className="space-y-4 p-5 sm:p-6">

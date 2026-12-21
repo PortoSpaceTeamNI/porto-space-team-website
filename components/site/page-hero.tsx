@@ -6,17 +6,20 @@ export function PageHero({
   title,
   description,
   children,
+  tight,
 }: {
   eyebrow: string;
   title: string;
   description?: string;
   children?: React.ReactNode;
+  /** Menos espaço por baixo e sem linha de separação (para colar o conteúdo seguinte ao topo). */
+  tight?: boolean;
 }) {
   return (
-    <section className="relative overflow-hidden border-b">
+    <section className={tight ? "relative overflow-hidden" : "relative overflow-hidden border-b"}>
       <div className="bg-grid pointer-events-none absolute inset-0 -z-10" />
       <div className="bg-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px]" />
-      <div className="container-pst pb-14 pt-16 sm:pb-20 sm:pt-24">
+      <div className={tight ? "container-pst pb-2 pt-16 sm:pb-4 sm:pt-24" : "container-pst pb-14 pt-16 sm:pb-20 sm:pt-24"}>
         <Reveal>
           <p className="eyebrow">{eyebrow}</p>
         </Reveal>
