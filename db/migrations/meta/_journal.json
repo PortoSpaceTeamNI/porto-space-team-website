@@ -64,6 +64,13 @@
       "when": 1797873241064,
       "tag": "0008_department_apply_texts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797874068841,
+      "tag": "0009_newsletter_source",
+      "breakpoints": true
     }
   ]
 }

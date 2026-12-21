@@ -1,7 +1,7 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
-import { Download, FileText, Loader2, Plus, Search, Send, Trash2 } from "lucide-react";
+import { Download, FileText, Loader2, Plus, Search, Send, Trash2, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -10,21 +10,23 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { createIssue, deleteIssue, removeSubscriber, sendIssueChunk } from "../../_actions/newsletter";
+import { addSubscribers, createIssue, deleteIssue, removeSubscriber, sendIssueChunk } from "../../_actions/newsletter";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
 import { FormDialog } from "../../_components/form-dialog";
 import { emptyLocalized, LocalizedField, type Localized } from "../../_components/localized-field";
 import { useAction } from "../../_components/use-action";
 
-type Sub = { id: string; email: string; name: string; locale: string; subscribedAt: string; active: boolean };
+type Sub = { id: string; email: string; name: string; locale: string; source: string; subscribedAt: string; active: boolean };
 type Issue = { id: string; number: number; title: Localized; pdfUrl: string; sentAt: string | null; sentCount: number };
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("pt-PT", { dateStyle: "medium", timeZone: "Europe/Lisbon" });
 
 function exportCsv(subs: Sub[]) {
   const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
-  const rows = [["email", "nome", "lingua", "subscrito_em", "ativo"], ...subs.map((s) => [s.email, s.name, s.locale, s.subscribedAt, String(s.active)])];
+  const rows = [["email", "nome", "lingua", "origem", "subscrito_em", "ativo"], ...subs.map((s) => [s.email, s.name, s.locale, s.source, s.subscribedAt, String(s.active)])];
   const blob = new Blob(["\uFEFF" + rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -43,6 +45,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [progress, setProgress] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [adding, setAdding] = useState<{ text: string; locale: "pt" | "en" } | null>(null);
 
   const filtered = subscribers.filter((s) => `${s.email} ${s.name}`.toLowerCase().includes(q.toLowerCase()));
   const activeCount = subscribers.filter((s) => s.active).length;
@@ -152,6 +155,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
               <Search className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
               <Input className="pl-9" placeholder="Pesquisar por nome ou email" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
+            <Button onClick={() => setAdding({ text: "", locale: "pt" })}><UserPlus /> Adicionar emails</Button>
             <Button variant="outline" onClick={() => exportCsv(filtered)} disabled={filtered.length === 0}><Download /> Exportar CSV</Button>
           </div>
           <Card className="divide-y p-0">
@@ -161,6 +165,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
                   <p className="truncate font-medium">{s.name}</p>
                   <p className="truncate text-muted-foreground">{s.email}</p>
                 </div>
+                <Badge variant={s.source === "admin" ? "secondary" : "outline"}>{s.source === "admin" ? "Adicionado por admin" : "Site"}</Badge>
                 <Badge variant="outline" className="uppercase">{s.locale}</Badge>
                 <span className="hidden text-muted-foreground sm:block">{fmt(s.subscribedAt)}</span>
                 {!s.active && <Badge variant="secondary">Cancelou</Badge>}
@@ -177,6 +182,57 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
           </Card>
         </TabsContent>
       </Tabs>
+
+      <FormDialog
+        open={!!adding}
+        onClose={() => setAdding(null)}
+        title="Adicionar emails à newsletter"
+        pending={pending}
+        onSubmit={() =>
+          adding &&
+          run(
+            () => addSubscribers(adding),
+            undefined,
+            (r) => {
+              const x = r as unknown as { added: number; existing: number; unsubscribed: number; invalid: string[] };
+              toast.success(
+                `${x.added} adicionados` +
+                  (x.existing ? ` · ${x.existing} já subscritos` : "") +
+                  (x.unsubscribed ? ` · ${x.unsubscribed} tinham cancelado (não reativados)` : "") +
+                  (x.invalid.length ? ` · ${x.invalid.length} inválidos` : ""),
+              );
+              setAdding(null);
+            },
+          )
+        }
+      >
+        {adding && (
+          <>
+            <div className="space-y-1.5">
+              <Label>Emails</Label>
+              <Textarea
+                rows={9}
+                placeholder={"ana@exemplo.com\nRui Costa, rui@exemplo.com\n(ou cola o CSV exportado do Substack)"}
+                value={adding.text}
+                onChange={(e) => setAdding({ ...adding, text: e.target.value })}
+              />
+              <p className="text-xs text-muted-foreground">
+                Um por linha, ou «Nome, email». Quem já subscreveu é ignorado e quem cancelou não é reativado. Só adiciones pessoas que pediram para receber a newsletter: cada email inclui sempre o link para cancelar.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Língua dos emails</Label>
+              <Select value={adding.locale} onValueChange={(v) => setAdding({ ...adding, locale: v as "pt" | "en" })}>
+                <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pt">Português</SelectItem>
+                  <SelectItem value="en">English</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </>
+        )}
+      </FormDialog>
 
       <FormDialog
         open={!!draft}

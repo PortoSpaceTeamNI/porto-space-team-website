@@ -23,6 +23,7 @@ export default async function NewsletterPage() {
           email: s.email,
           name: s.name,
           locale: s.locale,
+          source: s.source,
           subscribedAt: s.subscribedAt.toISOString(),
           active: !s.unsubscribedAt,
         }))}

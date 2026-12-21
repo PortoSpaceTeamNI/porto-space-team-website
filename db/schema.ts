@@ -359,6 +359,8 @@ export const newsletterSubscriber = pgTable("newsletter_subscriber", {
   name: text("name").notNull(),
   locale: text("locale").notNull().default("pt"),
   token: text("token").notNull().unique(),
+  /** Origem: "site" (formulário público) ou "admin" (adicionado no painel) */
+  source: text("source").notNull().default("site"),
   subscribedAt: timestamp("subscribed_at", { withTimezone: true }).notNull().defaultNow(),
   unsubscribedAt: timestamp("unsubscribed_at", { withTimezone: true }),
 });

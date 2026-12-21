@@ -1,6 +1,7 @@
 "use server";
 
 import { and, asc, count, eq, isNull, like, sql } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { siteUrl } from "@/lib/env";
@@ -125,5 +126,53 @@ export async function sendIssueChunk(issueId: string, cursor: number) {
       await db.update(schema.newsletter).set({ sentAt: new Date(), sentCount: n }).where(eq(schema.newsletter.id, nl.id));
     }
     return { sent, skipped, failed, next, total };
+  });
+}
+
+export type AddSubscribersResult = { added: number; existing: number; unsubscribed: number; invalid: string[] };
+
+const addInput = z.object({ text: z.string().max(200_000), locale: z.enum(["pt", "en"]) });
+const EMAIL = z.string().email().max(200);
+
+/**
+ * Adiciona subscritores à mão. `text` aceita um email por linha, «Nome, email», ou o CSV exportado
+ * (ex.: do Substack): em cada linha procura o campo com «@». Quem já subscreveu é ignorado; quem
+ * cancelou a subscrição NÃO é reativado (respeita a vontade da pessoa).
+ */
+export async function addSubscribers(data: z.input<typeof addInput>) {
+  return guarded<AddSubscribersResult>("newsletter:manage", async () => {
+    const { text, locale } = addInput.parse(data);
+    const found = new Map<string, string>();
+    const invalid: string[] = [];
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) continue;
+      const cells = line.split(/[,;\t]/).map((c) => c.trim().replace(/^"|"$/g, ""));
+      const emailCell = cells.find((c) => c.includes("@")) ?? (line.includes("@") ? line : "");
+      if (!emailCell) {
+        if (!/^(email|e-mail|nome|name)\b/i.test(line)) invalid.push(line.slice(0, 60));
+        continue;
+      }
+      const m = emailCell.match(/<([^>]+)>/);
+      const email = (m?.[1] ?? emailCell).trim().toLowerCase();
+      if (!EMAIL.safeParse(email).success) {
+        invalid.push(email.slice(0, 60));
+        continue;
+      }
+      const name = cells.find((c) => c && !c.includes("@")) ?? email.split("@")[0];
+      if (!found.has(email)) found.set(email, name.slice(0, 100));
+    }
+    if (found.size > 1000) throw new z.ZodError([{ code: "custom", path: [], message: "Máximo de 1000 emails de cada vez" }]);
+
+    const existing = await db.select({ email: schema.newsletterSubscriber.email, off: schema.newsletterSubscriber.unsubscribedAt }).from(schema.newsletterSubscriber);
+    const known = new Map(existing.map((e) => [e.email, !!e.off]));
+    const fresh = [...found].filter(([e]) => !known.has(e));
+    for (let i = 0; i < fresh.length; i += 100) {
+      await db.insert(schema.newsletterSubscriber).values(
+        fresh.slice(i, i + 100).map(([email, name]) => ({ email, name, locale, source: "admin", token: randomBytes(24).toString("base64url") })),
+      );
+    }
+    const dup = [...found.keys()].filter((e) => known.has(e));
+    return { added: fresh.length, existing: dup.filter((e) => !known.get(e)).length, unsubscribed: dup.filter((e) => known.get(e)).length, invalid: invalid.slice(0, 10) };
   });
 }

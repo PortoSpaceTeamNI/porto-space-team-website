@@ -1,0 +1,1 @@
+ALTER TABLE "newsletter_subscriber" ADD COLUMN "source" text DEFAULT 'site' NOT NULL;
