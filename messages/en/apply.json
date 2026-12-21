@@ -63,7 +63,12 @@
     "counter": "{count} of {max} chosen",
     "learnMore": "Learn more",
     "showLess": "Show less",
-    "lookingFor": "What we look for"
+    "lookingFor": "What we look for",
+    "groups": {
+      "invictus": "INVICTUS",
+      "icarus": "ICARUS",
+      "team": "Operations & Marketing"
+    }
   },
   "files": {
     "title": "Documents",

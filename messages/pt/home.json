@@ -31,7 +31,12 @@
     "eyebrow": "Departamentos",
     "title": "Há lugar para ti.",
     "body": "Da aviónica à gestão, cada departamento é essencial para pôr um foguete no ar.",
-    "cta": "Candidatar-me"
+    "cta": "Candidatar-me",
+    "groups": {
+      "invictus": "INVICTUS",
+      "icarus": "ICARUS",
+      "team": "Operações e Marketing"
+    }
   },
   "projects": {
     "eyebrow": "Projetos",

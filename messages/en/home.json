@@ -31,7 +31,12 @@
     "eyebrow": "Departments",
     "title": "There's a place for you.",
     "body": "From avionics to management, every department is essential to getting a rocket off the ground.",
-    "cta": "Apply"
+    "cta": "Apply",
+    "groups": {
+      "invictus": "INVICTUS",
+      "icarus": "ICARUS",
+      "team": "Operations & Marketing"
+    }
   },
   "projects": {
     "eyebrow": "Projects",

@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/shared/reveal";
 import { Countdown } from "@/components/site/countdown";
+import { groupDepartments } from "@/lib/department-groups";
 import { getDepartments, getNextCompetition, getProjects, getSiteStats, getSponsors } from "@/lib/data";
 import type { Metadata } from "next";
 import type { Locale } from "@/i18n/routing";
@@ -146,15 +147,25 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
                 <Link href="/apply">{t("departments.cta")}</Link>
               </Button>
             </Reveal>
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {departments.map((d, i) => (
-                <Reveal key={d.id} delay={Math.min(i, 5) * 0.04}>
-                  <div className="surface h-full p-6 transition-colors hover:border-primary/40">
-                    <span className="font-mono text-xs text-primary">{d.code}</span>
-                    <h3 className="mt-3 text-xl font-semibold tracking-tight">{d.name[locale]}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">{d.description[locale]}</p>
+            <div className="mt-12 space-y-12">
+              {groupDepartments(departments).map((g) => (
+                <div key={g.key}>
+                  <div className="flex items-center gap-4">
+                    <h3 className="eyebrow shrink-0">{t(`departments.groups.${g.key}`)}</h3>
+                    <span className="h-px flex-1 bg-border" aria-hidden />
                   </div>
-                </Reveal>
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {g.items.map((d, i) => (
+                      <Reveal key={d.id} delay={Math.min(i, 5) * 0.04}>
+                        <div className="surface h-full p-6 transition-colors hover:border-primary/40">
+                          <span className="font-mono text-xs text-primary">{d.code}</span>
+                          <h3 className="mt-3 text-xl font-semibold tracking-tight">{d.name[locale]}</h3>
+                          <p className="mt-2 text-sm text-muted-foreground">{d.description[locale]}</p>
+                        </div>
+                      </Reveal>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           </div>

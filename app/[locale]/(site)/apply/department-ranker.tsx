@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { MAX_CHOICES, type DepartmentOption } from "@/lib/applications-shared";
+import { groupDepartments } from "@/lib/department-groups";
 import { cn } from "@/lib/utils";
 
 /**
@@ -100,8 +101,11 @@ export function DepartmentRanker({
             {t("available")}
           </h3>
           {full && <p className="mt-1 text-xs text-muted-foreground">{t("maxReached", { max: MAX_CHOICES })}</p>}
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {available.map((d) => (
+          {groupDepartments(available).map((g) => (
+          <div key={g.key} className="mt-4">
+          <h4 className="eyebrow">{t(`groups.${g.key}`)}</h4>
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+            {g.items.map((d) => (
               <li key={d.id} className={cn("flex min-w-0 items-start gap-3 rounded-2xl border p-4", full && "opacity-60")}>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">{d.name}</p>
@@ -130,6 +134,8 @@ export function DepartmentRanker({
               </li>
             ))}
           </ul>
+          </div>
+          ))}
         </section>
       )}
     </div>
