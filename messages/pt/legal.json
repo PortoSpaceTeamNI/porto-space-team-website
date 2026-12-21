@@ -1,0 +1,162 @@
+{
+  "common": {
+    "onThisPage": "Nesta página",
+    "contactCta": "Fala connosco",
+    "back": "Voltar ao início"
+  },
+  "privacy": {
+    "meta": {
+      "title": "Política de privacidade",
+      "description": "Como a Porto Space Team trata os teus dados pessoais."
+    },
+    "eyebrow": "Legal",
+    "title": "Política de privacidade",
+    "description": "A tua privacidade é importante para nós. Esta política explica como tratamos os teus dados.",
+    "updated": "Última atualização: janeiro de 2025",
+    "sections": [
+      {
+        "title": "O nosso compromisso com a privacidade",
+        "paragraphs": [
+          "A Porto Space Team está comprometida em proteger a tua privacidade. Recolhemos dados mínimos e apenas quando necessário para fornecer os nossos serviços.",
+          "Por defeito, navegar no nosso website não requer qualquer recolha de dados pessoais. Não utilizamos cookies de tracking nem analíticas que identifiquem utilizadores individuais."
+        ]
+      },
+      {
+        "title": "Que dados recolhemos",
+        "intro": "Apenas recolhemos dados pessoais quando os forneces voluntariamente através de serviços específicos:",
+        "subs": [
+          {
+            "title": "Subscrição da newsletter",
+            "paragraphs": [
+              "Quando subscreves a nossa newsletter, recolhemos o teu nome e o teu endereço de email. Esta informação é utilizada exclusivamente para te enviar atualizações sobre atividades, eventos e notícias da Porto Space Team."
+            ]
+          },
+          {
+            "title": "Formulário de contacto",
+            "paragraphs": [
+              "Quando envias uma mensagem através do nosso formulário de contacto, armazenamos a tua mensagem e dados de contacto para responder ao teu pedido."
+            ]
+          },
+          {
+            "title": "Candidaturas de membro",
+            "paragraphs": [
+              "Quando te candidatas a membro da Porto Space Team, recolhemos e armazenamos as informações da tua candidatura (incluindo CV e carta de motivação) para processar o teu pedido de adesão."
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Cookies que utilizamos",
+        "intro": "Utilizamos apenas cookies essenciais, necessários para o funcionamento correto do website:",
+        "items": [
+          "Preferência de tema: guarda o teu modo claro/escuro para uma experiência consistente.",
+          "Sessão (apenas para a equipa): mantém a sessão iniciada no painel de administração."
+        ],
+        "after": "Não utilizamos cookies de publicidade, de tracking ou de analítica de terceiros."
+      },
+      {
+        "title": "Os teus direitos",
+        "intro": "Ao abrigo do RGPD e das leis de proteção de dados aplicáveis, tens o direito de:",
+        "items": [
+          "Aceder aos dados pessoais que temos sobre ti",
+          "Solicitar a correção de dados incorretos",
+          "Solicitar a eliminação dos teus dados pessoais",
+          "Solicitar a restrição do tratamento",
+          "Solicitar a portabilidade dos dados",
+          "Opor-te ao tratamento dos teus dados"
+        ],
+        "after": "Podes cancelar a subscrição da newsletter a qualquer momento através do link presente em qualquer email ou da página de cancelamento no nosso website."
+      },
+      {
+        "title": "Questões sobre privacidade",
+        "paragraphs": [
+          "Se tiveres alguma questão sobre esta política ou sobre como tratamos os teus dados, por favor contacta-nos."
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "meta": {
+      "title": "Termos de serviço",
+      "description": "Os termos de utilização do website da Porto Space Team."
+    },
+    "eyebrow": "Legal",
+    "title": "Termos de serviço",
+    "description": "Por favor lê estes termos atentamente antes de utilizares o nosso website e serviços.",
+    "updated": "Última atualização: janeiro de 2025",
+    "sections": [
+      {
+        "title": "Aceitação dos termos",
+        "paragraphs": [
+          "Ao acederes e utilizares o website da Porto Space Team, aceitas e concordas em ficar vinculado a estes Termos de Serviço. Se não concordares com estes termos, por favor não utilizes o nosso website.",
+          "Reservamo-nos o direito de modificar estes termos a qualquer momento. A utilização continuada do website após alterações constitui aceitação dos novos termos."
+        ]
+      },
+      {
+        "title": "Utilização permitida",
+        "intro": "Concordas em utilizar este website apenas para fins legais e de forma que não:",
+        "items": [
+          "Infrinja os direitos de terceiros",
+          "Restrinja ou iniba a utilização do website por terceiros",
+          "Tente prejudicar, perturbar ou danificar o website ou a sua infraestrutura",
+          "Viole quaisquer leis ou regulamentos aplicáveis"
+        ]
+      },
+      {
+        "title": "Conteúdo e propriedade",
+        "paragraphs": [
+          "Todo o conteúdo deste website, incluindo texto, gráficos, logótipos, imagens e software, é propriedade da Porto Space Team ou dos seus fornecedores de conteúdo e está protegido por leis de propriedade intelectual.",
+          "Não podes reproduzir, distribuir, modificar ou criar obras derivadas de qualquer conteúdo sem o nosso consentimento prévio por escrito."
+        ]
+      },
+      {
+        "title": "Os nossos serviços",
+        "subs": [
+          {
+            "title": "Newsletter",
+            "paragraphs": [
+              "Ao subscreveres a nossa newsletter, consentes em receber emails periódicos sobre atividades, eventos e notícias da Porto Space Team. Podes cancelar a subscrição a qualquer momento."
+            ]
+          },
+          {
+            "title": "Formulário de contacto",
+            "paragraphs": [
+              "Ao submeteres pedidos através do nosso formulário de contacto, concordas em fornecer informações verdadeiras e compreendes que podemos utilizá-las para responder ao teu pedido."
+            ]
+          },
+          {
+            "title": "Candidaturas de membro",
+            "paragraphs": [
+              "As candidaturas à Porto Space Team estão sujeitas a avaliação e aprovação. A submissão de uma candidatura não garante a adesão."
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Limitação de responsabilidade",
+        "paragraphs": [
+          "A informação neste website é fornecida «tal como está». A Porto Space Team não oferece garantias, expressas ou implícitas, e renuncia a todas as outras garantias, incluindo garantias implícitas de comercialização ou adequação a um fim específico.",
+          "Em caso algum a Porto Space Team será responsável por quaisquer danos decorrentes da utilização ou da impossibilidade de utilizar o website ou o seu conteúdo."
+        ]
+      },
+      {
+        "title": "Links de terceiros",
+        "paragraphs": [
+          "O nosso website pode conter links para websites de terceiros, fornecidos apenas por conveniência. A Porto Space Team não tem controlo sobre o conteúdo destes sites e não é responsável pelo seu conteúdo ou práticas de privacidade."
+        ]
+      },
+      {
+        "title": "Lei aplicável",
+        "paragraphs": [
+          "Estes termos são regidos e interpretados de acordo com as leis de Portugal. Quaisquer disputas relativas a estes termos estarão sujeitas à jurisdição exclusiva dos tribunais de Portugal."
+        ]
+      },
+      {
+        "title": "Questões sobre os termos",
+        "paragraphs": [
+          "Se tiveres alguma questão sobre estes Termos de Serviço, por favor contacta-nos."
+        ]
+      }
+    ]
+  }
+}

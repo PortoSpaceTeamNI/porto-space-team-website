@@ -1,0 +1,142 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Building2,
+  CalendarClock,
+  FileText,
+  FolderKanban,
+  History,
+  Inbox,
+  LayoutDashboard,
+  Handshake,
+  Mail,
+  MailCheck,
+  Newspaper,
+  Settings,
+  Trophy,
+  UserCog,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+  useSidebar,
+} from "@/components/ui/sidebar";
+import { Logo } from "@/components/shared/logo";
+import { can, type Permission } from "@/lib/authz";
+import type { Role } from "@/db/schema";
+
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  permission?: Permission;
+  badge?: "applications" | "contacts";
+};
+
+const GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Geral",
+    items: [{ href: "/admin", label: "Painel", icon: LayoutDashboard }],
+  },
+  {
+    label: "Recrutamento",
+    items: [
+      { href: "/admin/applications", label: "Candidaturas", icon: Inbox, permission: "applications:read", badge: "applications" },
+      { href: "/admin/interviews", label: "Entrevistas", icon: CalendarClock, permission: "interviews:manage" },
+      { href: "/admin/contacts", label: "Contactos", icon: Mail, permission: "contacts:read", badge: "contacts" },
+    ],
+  },
+  {
+    label: "Conteúdo",
+    items: [
+      { href: "/admin/departments", label: "Departamentos", icon: Building2, permission: "content:write" },
+      { href: "/admin/projects", label: "Projetos", icon: FolderKanban, permission: "content:write" },
+      { href: "/admin/competitions", label: "Competições", icon: Trophy, permission: "content:write" },
+      { href: "/admin/sponsors", label: "Patrocinadores", icon: Handshake, permission: "content:write" },
+      { href: "/admin/timeline", label: "História", icon: History, permission: "content:write" },
+      { href: "/admin/team", label: "Equipa", icon: Users, permission: "content:write" },
+      { href: "/admin/newsletter", label: "Newsletter", icon: Newspaper, permission: "newsletter:manage" },
+      { href: "/admin/files", label: "Ficheiros", icon: FileText, permission: "files:manage" },
+    ],
+  },
+  {
+    label: "Sistema",
+    items: [
+      { href: "/admin/emails", label: "Emails", icon: MailCheck, permission: "emails:read" },
+      { href: "/admin/users", label: "Utilizadores", icon: UserCog, permission: "users:manage" },
+      { href: "/admin/settings", label: "Definições", icon: Settings, permission: "content:write" },
+    ],
+  },
+];
+
+export function AdminSidebar({
+  role,
+  counts,
+}: {
+  role: Role;
+  counts: { applications: number; contacts: number };
+}) {
+  const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
+
+  const isActive = (href: string) =>
+    href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`);
+
+  return (
+    <Sidebar>
+      <SidebarHeader className="h-14 justify-center border-b px-4">
+        <Link href="/admin" onClick={() => setOpenMobile(false)} aria-label="Painel">
+          <Logo />
+        </Link>
+      </SidebarHeader>
+      <SidebarContent className="gap-0 py-2">
+        {GROUPS.map((group) => {
+          const items = group.items.filter((i) => !i.permission || can(role, i.permission));
+          if (items.length === 0) return null;
+          return (
+            <SidebarGroup key={group.label}>
+              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {items.map((item) => {
+                    const count = item.badge ? counts[item.badge] : 0;
+                    return (
+                      <SidebarMenuItem key={item.href}>
+                        <SidebarMenuButton
+                          asChild
+                          isActive={isActive(item.href)}
+                          className="h-9 text-[13px]"
+                          onClick={() => setOpenMobile(false)}
+                        >
+                          <Link href={item.href}>
+                            <item.icon />
+                            <span>{item.label}</span>
+                          </Link>
+                        </SidebarMenuButton>
+                        {count > 0 && <SidebarMenuBadge>{count > 99 ? "99+" : count}</SidebarMenuBadge>}
+                      </SidebarMenuItem>
+                    );
+                  })}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          );
+        })}
+      </SidebarContent>
+      <SidebarRail />
+    </Sidebar>
+  );
+}

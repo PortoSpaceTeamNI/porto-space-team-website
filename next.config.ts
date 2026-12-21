@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   experimental: {
     // permite forbidden()/unauthorized() no admin
     authInterrupts: true,
+    // CV + carta (limite combinado ~4.2 MB; o Vercel limita pedidos a 4.5 MB)
+    serverActions: { bodySizeLimit: "5mb" },
   },
 };
 

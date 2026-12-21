@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "Newsletter",
+    "description": "Mission updates, delivered to your inbox.",
+    "archiveTitle": "Newsletter archive",
+    "archiveDescription": "Browse every past edition of the Porto Space Team newsletter.",
+    "unsubscribeTitle": "Unsubscribe"
+  },
+  "hero": {
+    "eyebrow": "Mission dispatches",
+    "title": "Our newsletter",
+    "description": "Updates from mission control: behind the scenes, technical progress and building hybrid rockets at the University of Porto. No spam, just rockets."
+  },
+  "form": {
+    "name": "Name",
+    "namePh": "Your name",
+    "email": "Email",
+    "emailPh": "you@email.com",
+    "submit": "Subscribe",
+    "submitting": "Subscribing…",
+    "consent": "By subscribing you agree to receive emails from Porto Space Team and to our",
+    "privacy": "privacy policy",
+    "website": "Website (leave blank)"
+  },
+  "errors": {
+    "name": "Enter your name.",
+    "email": "Invalid email address.",
+    "generic": "Something went wrong. Please try again.",
+    "rate": "Too many requests. Please try again in a few minutes."
+  },
+  "success": {
+    "title": "You're subscribed!",
+    "body": "We've sent you a welcome email.",
+    "already": "This email is already subscribed. Thank you!"
+  },
+  "latest": {
+    "eyebrow": "Read now",
+    "title": "Latest edition",
+    "read": "Read newsletter"
+  },
+  "past": {
+    "title": "Past editions",
+    "viewAll": "View all newsletters"
+  },
+  "published": "Published on {date}",
+  "empty": "No newsletters published yet. Subscribe to be notified when our first edition is out!",
+  "archive": {
+    "eyebrow": "Complete archive",
+    "title": "Newsletter archive",
+    "description": "Each edition captures the team's journey, technical achievements and mission updates.",
+    "back": "Back to newsletter"
+  },
+  "unsubscribe": {
+    "eyebrow": "Newsletter",
+    "confirmTitle": "Unsubscribe?",
+    "confirmBody": "You will stop receiving emails from Porto Space Team.",
+    "confirm": "Yes, unsubscribe",
+    "working": "Unsubscribing…",
+    "doneTitle": "You've been unsubscribed",
+    "doneBody": "You have been unsubscribed. You will no longer receive emails from us.",
+    "failTitle": "Unsubscribe failed",
+    "invalid": "The unsubscribe link is invalid or has expired.",
+    "missing": "No unsubscribe token was provided.",
+    "error": "An error occurred. Please try again later.",
+    "home": "Back to home",
+    "resubscribe": "Changed your mind? Subscribe again"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "meta": {
+    "title": "Projects",
+    "description": "Hybrid rockets, nanosatellites and other Porto Space Team projects.",
+    "notFoundTitle": "Project not found"
+  },
+  "hero": {
+    "eyebrow": "What we build",
+    "title": "Projects",
+    "description": "Every project is a real engineering challenge, from concept to launch."
+  },
+  "empty": {
+    "title": "Projects coming soon",
+    "body": "We are preparing this section. Check back soon!"
+  },
+  "card": {
+    "open": "View project"
+  },
+  "detail": {
+    "back": "All projects",
+    "about": "About the project",
+    "stats": "By the numbers",
+    "gallery": "Gallery",
+    "video": "Project video",
+    "imageAlt": "{name} — image {n}",
+    "cta": "Want to help build the next one?",
+    "ctaBody": "Apply and join the team.",
+    "ctaButton": "Apply now",
+    "more": "More projects"
+  }
+}

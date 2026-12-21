@@ -1,0 +1,41 @@
+{
+  "meta": {
+    "title": "Sobre nós",
+    "description": "Conhece a Porto Space Team: estudantes da FEUP e da FCUP a construir foguetes híbridos e nanossatélites."
+  },
+  "hero": {
+    "eyebrow": "A nossa história",
+    "title": "Sobre a Porto Space Team",
+    "description": "Uma iniciativa aeroespacial liderada por estudantes que expande os limites da tecnologia espacial na Universidade do Porto."
+  },
+  "mission": {
+    "eyebrow": "A nossa missão",
+    "title": "Inspirar a próxima geração",
+    "p1": "Unindo estudantes da Faculdade de Engenharia (FEUP) e da Faculdade de Ciências (FCUP) da Universidade do Porto, a nossa missão é produzir investigação de alto impacto na área aeroespacial, enquanto formamos profissionais de excelência.",
+    "p2": "Na Porto Space Team, encaramos cada dia como uma oportunidade para nos superarmos. Acreditamos que é no desafio que nasce a verdadeira inovação: desde o desenvolvimento de foguetes híbridos e nanossatélites, até à formação da próxima vaga de pioneiros do espaço.",
+    "p3": "Todos os dias na Porto Space Team são um novo dia onde tentamos superar-nos, porque acreditamos que o desafio é a única forma de criar algo inovador."
+  },
+  "stats": {
+    "founded": "Fundada em",
+    "members": "Membros",
+    "projects": "Projetos"
+  },
+  "timeline": {
+    "eyebrow": "A nossa jornada",
+    "title": "A Porto Space Team ao longo dos anos",
+    "empty": "A nossa jornada está apenas a começar. Volta em breve para novidades!"
+  },
+  "team": {
+    "eyebrow": "A nossa equipa",
+    "title": "Conhece a equipa",
+    "photoAlt": "Fotografia de grupo da Porto Space Team",
+    "empty": "Em breve vais poder conhecer a equipa por aqui.",
+    "memberPhotoAlt": "Fotografia de {name}",
+    "linkedin": "LinkedIn de {name}"
+  },
+  "cta": {
+    "title": "Queres fazer parte da história?",
+    "body": "Estamos sempre à procura de pessoas curiosas, persistentes e com vontade de construir.",
+    "button": "Candidata-te"
+  }
+}

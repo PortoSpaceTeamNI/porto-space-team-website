@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "title": "Patrocinadores",
+    "description": "As empresas e instituições que tornam possível a Porto Space Team."
+  },
+  "hero": {
+    "eyebrow": "Parceiros",
+    "title": "Quem nos faz voar",
+    "description": "Os nossos patrocinadores e parceiros tornam possível construir, testar e lançar. Obrigado."
+  },
+  "empty": {
+    "title": "Patrocinadores em breve",
+    "body": "Estamos a atualizar esta página com os nossos parceiros."
+  },
+  "visit": "Visitar o website de {name}",
+  "cta": {
+    "title": "A tua empresa pode voar connosco",
+    "body": "Descobre como podes apoiar a próxima geração de engenheiros aeroespaciais.",
+    "button": "Fala connosco"
+  }
+}

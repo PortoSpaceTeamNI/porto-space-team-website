@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "title": "Contact",
+    "description": "Get in touch with Porto Space Team: sponsorship, partnerships, press or anything else."
+  },
+  "hero": {
+    "eyebrow": "Contact",
+    "title": "Let's talk",
+    "description": "Sponsorship, academic collaboration, press or just curiosity: write to us and we'll reply as soon as we can."
+  },
+  "side": {
+    "location": "Location",
+    "locationValue": "FEUP · University of Porto, Porto",
+    "email": "Email",
+    "response": "We usually reply within 2–3 working days."
+  },
+  "form": {
+    "name": "Name",
+    "namePh": "Your name",
+    "email": "Email",
+    "emailPh": "you@email.com",
+    "subject": "Subject",
+    "subjectPh": "Select a subject",
+    "message": "Message",
+    "messagePh": "Tell us more…",
+    "characters": "characters",
+    "send": "Send message",
+    "sending": "Sending…",
+    "website": "Website (leave blank)"
+  },
+  "subjects": {
+    "sponsorship": "Sponsorship inquiry",
+    "partnership": "Academic collaboration",
+    "media": "Media & press",
+    "other": "Other"
+  },
+  "errors": {
+    "name": "Enter your name (2 to 100 characters).",
+    "email": "Invalid email address.",
+    "subject": "Please select a subject.",
+    "messageShort": "Message must be at least 10 characters.",
+    "messageLong": "Message must be at most 5000 characters."
+  },
+  "success": {
+    "title": "Message sent!",
+    "body": "Thank you for reaching out. We have received your message and will get back to you soon.",
+    "ticket": "Your ticket:",
+    "email": "A confirmation email has been sent to your inbox.",
+    "again": "Send another message"
+  },
+  "failure": {
+    "generic": "We could not send your message. Please try again later.",
+    "rate": "Too many requests. Please try again in a few minutes."
+  }
+}

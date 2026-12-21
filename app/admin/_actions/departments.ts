@@ -1,0 +1,71 @@
+"use server";
+
+import { count, eq } from "drizzle-orm";
+import { z } from "zod";
+import { db, schema } from "@/db";
+import { TAGS } from "@/lib/data";
+import { refresh } from "@/lib/refresh";
+import { dirSchema, guarded, idSchema, loc, movePosition, nextPosition } from "../_lib/action";
+
+const slugSchema = z.string().trim().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Slug inválido (minúsculas, números e hífenes)");
+
+const input = z.object({
+  id: idSchema.optional(),
+  slug: slugSchema,
+  code: z.string().trim().min(1, "Indica o código").max(8).transform((v) => v.toUpperCase()),
+  name: loc,
+  description: loc,
+  skills: z.array(z.object({ en: z.string().trim().min(1), pt: z.string().trim().min(1) })),
+  open: z.boolean(),
+  visible: z.boolean(),
+});
+export type DepartmentInput = z.input<typeof input>;
+
+export async function saveDepartment(data: DepartmentInput) {
+  return guarded("content:write", async () => {
+    const { id, ...v } = input.parse(data);
+    if (id) await db.update(schema.department).set(v).where(eq(schema.department.id, id));
+    else await db.insert(schema.department).values({ ...v, position: await nextPosition(schema.department) });
+    refresh(TAGS.departments, TAGS.team);
+  });
+}
+
+export async function setDepartmentFlag(id: string, flag: "open" | "visible", value: boolean) {
+  return guarded("content:write", async () => {
+    idSchema.parse(id);
+    await db
+      .update(schema.department)
+      .set(flag === "open" ? { open: value } : { visible: value })
+      .where(eq(schema.department.id, id));
+    refresh(TAGS.departments);
+  });
+}
+
+export async function moveDepartment(id: string, dir: "up" | "down") {
+  return guarded("content:write", async () => {
+    await movePosition(schema.department, idSchema.parse(id), dirSchema.parse(dir));
+    refresh(TAGS.departments);
+  });
+}
+
+export async function deleteDepartment(id: string) {
+  const r = await guarded("content:write", async () => {
+    idSchema.parse(id);
+    const [{ n }] = await db
+      .select({ n: count() })
+      .from(schema.applicationChoice)
+      .where(eq(schema.applicationChoice.departmentId, id));
+    if (n > 0) {
+      throw new z.ZodError([
+        {
+          code: "custom",
+          path: [],
+          message: `Este departamento tem ${n} candidatura(s) associada(s) e não pode ser apagado. Esconde-o ou fecha as candidaturas.`,
+        },
+      ]);
+    }
+    await db.delete(schema.department).where(eq(schema.department.id, id));
+    refresh(TAGS.departments, TAGS.team);
+  });
+  return r;
+}

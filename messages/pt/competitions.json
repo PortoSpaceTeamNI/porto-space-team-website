@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "title": "Competições",
+    "description": "As competições aeroespaciais internacionais em que a Porto Space Team participa."
+  },
+  "hero": {
+    "eyebrow": "Competições e eventos",
+    "title": "Ultrapassar limites",
+    "description": "A Porto Space Team participa em prestigiadas competições aeroespaciais em todo o mundo, testando os nossos designs contra as melhores equipas universitárias."
+  },
+  "upcoming": {
+    "title": "Próximas",
+    "empty": "Não há competições agendadas para já. Volta em breve!"
+  },
+  "past": {
+    "title": "Anteriores"
+  },
+  "badge": {
+    "live": "A decorrer",
+    "upcoming": "Em breve"
+  },
+  "visit": "Website oficial",
+  "empty": {
+    "title": "Em breve",
+    "body": "Estamos a preparar conteúdo sobre as nossas competições. Volta em breve para novidades!"
+  }
+}

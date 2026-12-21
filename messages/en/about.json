@@ -1,0 +1,41 @@
+{
+  "meta": {
+    "title": "About us",
+    "description": "Meet Porto Space Team: students from FEUP and FCUP building hybrid rockets and nanosatellites."
+  },
+  "hero": {
+    "eyebrow": "Our story",
+    "title": "About Porto Space Team",
+    "description": "A student-led aerospace initiative pushing the boundaries of space technology at the University of Porto."
+  },
+  "mission": {
+    "eyebrow": "Our mission",
+    "title": "Inspiring the next generation",
+    "p1": "Bringing together students from the Faculty of Engineering (FEUP) and the Faculty of Sciences (FCUP) of the University of Porto, our mission is to produce high-impact aerospace research while training professionals of excellence.",
+    "p2": "At Porto Space Team, we see each day as an opportunity to push ourselves further. We believe that true innovation is born from challenge: from developing hybrid rockets and nanosatellites, to training the next wave of space pioneers.",
+    "p3": "Every day at Porto Space Team is a new day where we try to push ourselves further, because we believe that challenge is the only way to create something groundbreaking."
+  },
+  "stats": {
+    "founded": "Founded",
+    "members": "Members",
+    "projects": "Projects"
+  },
+  "timeline": {
+    "eyebrow": "Our journey",
+    "title": "Porto Space Team through the years",
+    "empty": "Our journey is just beginning. Check back soon for updates!"
+  },
+  "team": {
+    "eyebrow": "Our team",
+    "title": "Meet the team",
+    "photoAlt": "Porto Space Team group photo",
+    "empty": "Soon you'll be able to meet the team here.",
+    "memberPhotoAlt": "Photo of {name}",
+    "linkedin": "{name} on LinkedIn"
+  },
+  "cta": {
+    "title": "Want to be part of the story?",
+    "body": "We are always looking for curious, persistent people who love to build.",
+    "button": "Apply now"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "title": "Contacto",
+    "description": "Fala com a Porto Space Team: patrocínios, parcerias, imprensa ou outros assuntos."
+  },
+  "hero": {
+    "eyebrow": "Contacto",
+    "title": "Vamos falar",
+    "description": "Patrocínios, colaborações académicas, imprensa ou apenas curiosidade: escreve-nos e respondemos o mais depressa possível."
+  },
+  "side": {
+    "location": "Localização",
+    "locationValue": "FEUP · Universidade do Porto, Porto",
+    "email": "Email",
+    "response": "Respondemos normalmente em 2–3 dias úteis."
+  },
+  "form": {
+    "name": "Nome",
+    "namePh": "O teu nome",
+    "email": "Email",
+    "emailPh": "o.teu@email.pt",
+    "subject": "Assunto",
+    "subjectPh": "Seleciona um assunto",
+    "message": "Mensagem",
+    "messagePh": "Conta-nos mais…",
+    "characters": "caracteres",
+    "send": "Enviar mensagem",
+    "sending": "A enviar…",
+    "website": "Website (deixa em branco)"
+  },
+  "subjects": {
+    "sponsorship": "Pedido de patrocínio",
+    "partnership": "Colaboração académica",
+    "media": "Media e imprensa",
+    "other": "Outro"
+  },
+  "errors": {
+    "name": "Indica o teu nome (2 a 100 caracteres).",
+    "email": "Endereço de email inválido.",
+    "subject": "Seleciona um assunto.",
+    "messageShort": "A mensagem deve ter pelo menos 10 caracteres.",
+    "messageLong": "A mensagem deve ter no máximo 5000 caracteres."
+  },
+  "success": {
+    "title": "Mensagem enviada!",
+    "body": "Obrigado por nos contactares. Recebemos a tua mensagem e responderemos em breve.",
+    "ticket": "O teu ticket:",
+    "email": "Enviámos um email de confirmação para a tua caixa de entrada.",
+    "again": "Enviar outra mensagem"
+  },
+  "failure": {
+    "generic": "Não foi possível enviar a tua mensagem. Por favor tenta mais tarde.",
+    "rate": "Demasiados pedidos. Tenta novamente dentro de alguns minutos."
+  }
+}

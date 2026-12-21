@@ -1,0 +1,162 @@
+{
+  "common": {
+    "onThisPage": "On this page",
+    "contactCta": "Get in touch",
+    "back": "Back to home"
+  },
+  "privacy": {
+    "meta": {
+      "title": "Privacy policy",
+      "description": "How Porto Space Team handles your personal data."
+    },
+    "eyebrow": "Legal",
+    "title": "Privacy policy",
+    "description": "Your privacy matters to us. This policy explains how we handle your data.",
+    "updated": "Last updated: January 2025",
+    "sections": [
+      {
+        "title": "Our commitment to privacy",
+        "paragraphs": [
+          "Porto Space Team is committed to protecting your privacy. We collect minimal data and only when necessary to provide our services.",
+          "By default, browsing our website does not require any personal data collection. We do not use tracking cookies or analytics that identify individual users."
+        ]
+      },
+      {
+        "title": "What data we collect",
+        "intro": "We only collect personal data when you voluntarily provide it through specific services:",
+        "subs": [
+          {
+            "title": "Newsletter subscription",
+            "paragraphs": [
+              "When you subscribe to our newsletter, we collect your name and email address. This information is used solely to send you updates about Porto Space Team activities, events and news."
+            ]
+          },
+          {
+            "title": "Contact form",
+            "paragraphs": [
+              "When you submit a message through our contact form, we store your message and contact details to respond to your inquiry."
+            ]
+          },
+          {
+            "title": "Membership applications",
+            "paragraphs": [
+              "When you apply to join Porto Space Team, we collect and store your application information (including CV and cover letter) to process your membership request."
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Cookies we use",
+        "intro": "We use only essential cookies that are necessary for the website to function properly:",
+        "items": [
+          "Theme preference: stores your light/dark mode choice for a consistent experience.",
+          "Session (team members only): keeps you signed in to the admin panel."
+        ],
+        "after": "We do not use advertising cookies, tracking cookies or third-party analytics cookies."
+      },
+      {
+        "title": "Your rights",
+        "intro": "Under the GDPR and applicable data protection laws, you have the right to:",
+        "items": [
+          "Access the personal data we hold about you",
+          "Request correction of inaccurate data",
+          "Request deletion of your personal data",
+          "Request restriction of processing",
+          "Request data portability",
+          "Object to processing of your data"
+        ],
+        "after": "You can unsubscribe from our newsletter at any time using the link in any email or through the unsubscribe page on our website."
+      },
+      {
+        "title": "Questions about privacy",
+        "paragraphs": [
+          "If you have any questions about this policy or how we handle your data, please contact us."
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "meta": {
+      "title": "Terms of service",
+      "description": "The terms of use for the Porto Space Team website."
+    },
+    "eyebrow": "Legal",
+    "title": "Terms of service",
+    "description": "Please read these terms carefully before using our website and services.",
+    "updated": "Last updated: January 2025",
+    "sections": [
+      {
+        "title": "Acceptance of terms",
+        "paragraphs": [
+          "By accessing and using the Porto Space Team website, you accept and agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use our website.",
+          "We reserve the right to modify these terms at any time. Continued use of the website after changes constitutes acceptance of the new terms."
+        ]
+      },
+      {
+        "title": "Permitted use",
+        "intro": "You agree to use this website only for lawful purposes and in a way that does not:",
+        "items": [
+          "Infringe the rights of others",
+          "Restrict or inhibit anyone else's use of the website",
+          "Attempt to harm, disrupt or damage the website or its infrastructure",
+          "Violate any applicable laws or regulations"
+        ]
+      },
+      {
+        "title": "Content and ownership",
+        "paragraphs": [
+          "All content on this website, including text, graphics, logos, images and software, is the property of Porto Space Team or its content suppliers and is protected by intellectual property laws.",
+          "You may not reproduce, distribute, modify or create derivative works from any content without our prior written consent."
+        ]
+      },
+      {
+        "title": "Our services",
+        "subs": [
+          {
+            "title": "Newsletter",
+            "paragraphs": [
+              "By subscribing to our newsletter, you consent to receive periodic emails about Porto Space Team activities, events and news. You can unsubscribe at any time."
+            ]
+          },
+          {
+            "title": "Contact form",
+            "paragraphs": [
+              "When submitting inquiries through our contact form, you agree to provide accurate information and understand that we may use it to respond to your inquiry."
+            ]
+          },
+          {
+            "title": "Membership applications",
+            "paragraphs": [
+              "Applications to join Porto Space Team are subject to review and approval. Submitting an application does not guarantee membership."
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Limitation of liability",
+        "paragraphs": [
+          "The information on this website is provided on an \"as is\" basis. Porto Space Team makes no warranties, expressed or implied, and disclaims all other warranties including implied warranties of merchantability or fitness for a particular purpose.",
+          "In no event shall Porto Space Team be liable for any damages arising out of the use or inability to use the website or its content."
+        ]
+      },
+      {
+        "title": "Third-party links",
+        "paragraphs": [
+          "Our website may contain links to third-party websites, provided for convenience only. Porto Space Team has no control over the content of these sites and is not responsible for their content or privacy practices."
+        ]
+      },
+      {
+        "title": "Governing law",
+        "paragraphs": [
+          "These terms shall be governed by and construed in accordance with the laws of Portugal. Any disputes relating to these terms shall be subject to the exclusive jurisdiction of the courts of Portugal."
+        ]
+      },
+      {
+        "title": "Questions about the terms",
+        "paragraphs": [
+          "If you have any questions about these Terms of Service, please contact us."
+        ]
+      }
+    ]
+  }
+}

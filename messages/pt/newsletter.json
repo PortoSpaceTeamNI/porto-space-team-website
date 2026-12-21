@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "Newsletter",
+    "description": "Atualizações da missão, diretamente na tua caixa de entrada.",
+    "archiveTitle": "Arquivo de newsletters",
+    "archiveDescription": "Navega por todas as edições anteriores da newsletter da Porto Space Team.",
+    "unsubscribeTitle": "Cancelar subscrição"
+  },
+  "hero": {
+    "eyebrow": "Atualizações da missão",
+    "title": "A nossa newsletter",
+    "description": "Novidades do centro de comando: bastidores, progresso técnico e a construção de foguetes híbridos na Universidade do Porto. Sem spam, só foguetes."
+  },
+  "form": {
+    "name": "Nome",
+    "namePh": "O teu nome",
+    "email": "Email",
+    "emailPh": "o.teu@email.pt",
+    "submit": "Subscrever",
+    "submitting": "A subscrever…",
+    "consent": "Ao subscreveres aceitas receber emails da Porto Space Team e a nossa",
+    "privacy": "política de privacidade",
+    "website": "Website (deixa em branco)"
+  },
+  "errors": {
+    "name": "Indica o teu nome.",
+    "email": "Endereço de email inválido.",
+    "generic": "Algo correu mal. Por favor tenta novamente.",
+    "rate": "Demasiados pedidos. Tenta novamente dentro de alguns minutos."
+  },
+  "success": {
+    "title": "Subscrição confirmada!",
+    "body": "Enviámos-te um email de boas-vindas.",
+    "already": "Este email já está subscrito. Obrigado!"
+  },
+  "latest": {
+    "eyebrow": "Ler agora",
+    "title": "Última edição",
+    "read": "Ler newsletter"
+  },
+  "past": {
+    "title": "Edições anteriores",
+    "viewAll": "Ver todas as newsletters"
+  },
+  "published": "Publicado a {date}",
+  "empty": "Ainda não foram publicadas newsletters. Subscreve para seres avisado quando a primeira edição sair!",
+  "archive": {
+    "eyebrow": "Arquivo completo",
+    "title": "Arquivo de newsletters",
+    "description": "Cada edição reúne a jornada da equipa, conquistas técnicas e atualizações da missão.",
+    "back": "Voltar à newsletter"
+  },
+  "unsubscribe": {
+    "eyebrow": "Newsletter",
+    "confirmTitle": "Cancelar subscrição?",
+    "confirmBody": "Deixarás de receber emails da Porto Space Team.",
+    "confirm": "Sim, cancelar subscrição",
+    "working": "A cancelar…",
+    "doneTitle": "Subscrição cancelada",
+    "doneBody": "A tua subscrição foi cancelada. Não receberás mais emails nossos.",
+    "failTitle": "Falha ao cancelar",
+    "invalid": "O link de cancelamento é inválido ou expirou.",
+    "missing": "Nenhum token de cancelamento foi fornecido.",
+    "error": "Ocorreu um erro. Por favor tenta novamente mais tarde.",
+    "home": "Voltar ao início",
+    "resubscribe": "Foi engano? Voltar a subscrever"
+  }
+}

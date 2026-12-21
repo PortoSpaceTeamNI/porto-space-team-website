@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "title": "Competitions",
+    "description": "The international aerospace competitions Porto Space Team takes part in."
+  },
+  "hero": {
+    "eyebrow": "Competitions & events",
+    "title": "Pushing boundaries",
+    "description": "Porto Space Team takes part in prestigious aerospace competitions worldwide, testing our designs against the best university teams."
+  },
+  "upcoming": {
+    "title": "Upcoming",
+    "empty": "No competitions scheduled for now. Check back soon!"
+  },
+  "past": {
+    "title": "Past"
+  },
+  "badge": {
+    "live": "Happening now",
+    "upcoming": "Coming soon"
+  },
+  "visit": "Official website",
+  "empty": {
+    "title": "Coming soon",
+    "body": "We're preparing content about our competitions. Check back soon for updates!"
+  }
+}

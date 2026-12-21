@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "title": "Sponsors",
+    "description": "The companies and institutions that make Porto Space Team possible."
+  },
+  "hero": {
+    "eyebrow": "Partners",
+    "title": "Who makes us fly",
+    "description": "Our sponsors and partners make it possible to build, test and launch. Thank you."
+  },
+  "empty": {
+    "title": "Sponsors coming soon",
+    "body": "We are updating this page with our partners."
+  },
+  "visit": "Visit {name}'s website",
+  "cta": {
+    "title": "Your company can fly with us",
+    "body": "Find out how you can support the next generation of aerospace engineers.",
+    "button": "Get in touch"
+  }
+}

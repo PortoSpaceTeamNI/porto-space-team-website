@@ -1,0 +1,30 @@
+import { desc } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { PageHeader } from "../../_components/page-header";
+import { CompetitionsManager } from "./manager";
+
+export const dynamic = "force-dynamic";
+
+export default async function CompetitionsPage() {
+  const rows = await db.select().from(schema.competition).orderBy(desc(schema.competition.startsAt));
+  return (
+    <>
+      <PageHeader title="Competições" description="A próxima competição visível alimenta a contagem decrescente da home." />
+      <CompetitionsManager
+        nextId={rows.filter((r) => r.visible && r.startsAt >= new Date()).sort((a, b) => +a.startsAt - +b.startsAt)[0]?.id}
+        items={rows.map((r) => ({
+          id: r.id,
+          name: r.name,
+          description: r.description,
+          location: r.location,
+          startsAt: r.startsAt.toISOString(),
+          endsAt: r.endsAt?.toISOString() ?? null,
+          url: r.url,
+          coverUrl: r.coverUrl,
+          featured: r.featured,
+          visible: r.visible,
+        }))}
+      />
+    </>
+  );
+}
