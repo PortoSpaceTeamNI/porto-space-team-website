@@ -151,7 +151,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
               {groupDepartments(departments).map((g) => (
                 <div key={g.key}>
                   <div className="flex items-center gap-4">
-                    <h3 className="eyebrow shrink-0">{t(`departments.groups.${g.key}`)}</h3>
+                    <h3 className="shrink-0 text-3xl font-semibold tracking-tight sm:text-4xl">{t(`departments.groups.${g.key}`)}</h3>
                     <span className="h-px flex-1 bg-border" aria-hidden />
                   </div>
                   <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
