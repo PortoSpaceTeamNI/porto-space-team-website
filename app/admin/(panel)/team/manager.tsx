@@ -32,7 +32,17 @@ type Item = {
 type Draft = Omit<Item, "id"> & { id?: string };
 const blank = (): Draft => ({ name: "", role: emptyLocalized(), departmentId: null, photoUrl: null, linkedin: "", year: "", visible: true });
 
-export function TeamManager({ items, departments }: { items: Item[]; departments: { id: string; name: string }[] }) {
+const GROUPS = [
+  { key: "all", label: "Todos" },
+  { key: "direcao", label: "Direção" },
+  { key: "operacoes", label: "Operações" },
+  { key: "marketing", label: "Marketing" },
+  { key: "icarus", label: "Icarus" },
+  { key: "invictus", label: "Invictus" },
+] as const;
+type GroupKey = (typeof GROUPS)[number]["key"];
+
+export function TeamManager({ items, departments }: { items: Item[]; departments: { id: string; slug: string; name: string }[] }) {
   const { run, pending } = useAction();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [local, setLocal] = useState(items);
@@ -42,13 +52,24 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
     setLocal(items);
   }
   const [dept, setDept] = useState("all");
+  const [group, setGroup] = useState<GroupKey>("all");
+  const slugOf = new Map(departments.map((d) => [d.id, d.slug]));
+  // Direção = sem departamento ou com cargo de direção (presidente, tesoureiro, líder do INVICTUS/ICARUS)
+  const inGroup = (m: Item, g: GroupKey) => {
+    if (g === "all") return true;
+    const slug = m.departmentId ? (slugOf.get(m.departmentId) ?? "") : "";
+    if (g === "direcao") return !m.departmentId || /presidente|tesoureir|l[ií]der do (invictus|icarus)/i.test(m.role.pt);
+    if (g === "operacoes") return slug === "operations";
+    if (g === "marketing") return slug === "marketing";
+    return slug.startsWith(`${g}-`);
+  };
   const [year, setYear] = useState("all");
   const [selected, setSelected] = useState<string[]>([]);
   const deptName = (id: string | null) => departments.find((d) => d.id === id)?.name;
 
   const years = Array.from(new Set(local.map((m) => m.year).filter((y): y is string => !!y))).sort().reverse();
-  const filtered = local.filter((m) => (dept === "all" || (dept === "none" ? !m.departmentId : m.departmentId === dept)) && (year === "all" || m.year === year));
-  const filtering = dept !== "all" || year !== "all";
+  const filtered = local.filter((m) => inGroup(m, group) && (dept === "all" || (dept === "none" ? !m.departmentId : m.departmentId === dept)) && (year === "all" || m.year === year));
+  const filtering = dept !== "all" || year !== "all" || group !== "all";
   const selectedVisible = selected.filter((id) => local.some((m) => m.id === id));
 
   function reorder(ids: string[]) {
@@ -72,6 +93,28 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
 
   return (
     <>
+      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por área">
+        {GROUPS.map((g) => {
+          const n = local.filter((m) => inGroup(m, g.key) && (year === "all" || m.year === year)).length;
+          const on = group === g.key;
+          return (
+            <button
+              key={g.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setGroup(g.key)}
+              className={cn("inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition-colors", on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-primary/50 hover:text-foreground")}
+            >
+              {g.label}
+              <span className={cn("rounded-full px-1.5 text-xs tabular-nums", on ? "bg-primary-foreground/20" : "bg-muted")}>{n}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mb-3 text-sm font-medium" aria-live="polite">
+        {filtered.length} {filtered.length === 1 ? "pessoa" : "pessoas"}
+        {filtering && <span className="font-normal text-muted-foreground"> de {local.length} no total</span>}
+      </p>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <select aria-label="Filtrar por departamento" className="h-10 max-w-full min-w-0 rounded-md border bg-background px-2.5 text-sm sm:h-9" value={dept} onChange={(e) => setDept(e.target.value)}>
           <option value="all">Todos os departamentos</option>

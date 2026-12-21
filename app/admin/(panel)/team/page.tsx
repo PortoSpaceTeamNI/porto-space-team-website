@@ -10,12 +10,12 @@ export default async function TeamPage() {
   await requirePage("content:write");
   const [members, departments] = await Promise.all([
     db.select().from(schema.teamMember).orderBy(asc(schema.teamMember.position)),
-    db.select({ id: schema.department.id, name: schema.department.name }).from(schema.department).orderBy(asc(schema.department.position)),
+    db.select({ id: schema.department.id, slug: schema.department.slug, name: schema.department.name }).from(schema.department).orderBy(asc(schema.department.position)),
   ]);
   return (
     <>
       <PageHeader title="Equipa" description="Membros e fotografias mostrados na página Sobre." />
-      <TeamManager items={members} departments={departments.map((d) => ({ id: d.id, name: d.name.pt }))} />
+      <TeamManager items={members} departments={departments.map((d) => ({ id: d.id, slug: d.slug, name: d.name.pt }))} />
     </>
   );
 }
