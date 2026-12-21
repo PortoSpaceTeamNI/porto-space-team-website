@@ -29,11 +29,6 @@ export async function Footer() {
                 </Link>
               </li>
             ))}
-            <li>
-              <Link href="/newsletter" className="text-muted-foreground hover:text-foreground">
-                {t("nav.newsletter")}
-              </Link>
-            </li>
           </ul>
         </div>
         <div>
