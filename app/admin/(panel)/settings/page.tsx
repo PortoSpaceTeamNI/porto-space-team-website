@@ -10,6 +10,7 @@ import { mcpEnabled } from "@/lib/mcp/tokens";
 import { getHomeSettings } from "@/lib/data";
 import ptHome from "@/messages/pt/home.json";
 import enHome from "@/messages/en/home.json";
+import hero from "@/public/hero-team.png";
 import { HomeForm } from "./home-form";
 import { StatsForm } from "./stats-form";
 
@@ -46,7 +47,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Definições do site" description="Números mostrados na página inicial." />
       <StatsForm initial={stats} />
-      <HomeForm initial={await getHomeSettings()} defaultBadge={{ pt: ptHome.hero.badge, en: enHome.hero.badge }} />
+      <HomeForm initial={await getHomeSettings()} defaultBadge={{ pt: ptHome.hero.badge, en: enHome.hero.badge }} defaultImage={hero.src} />
       {mcp && (
         <McpAccess
           enabled={mcp[0]}
