@@ -1,5 +1,7 @@
 import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
+import { applyOverrides } from "@/lib/site-content-pages";
+import { getContentOverrides } from "@/lib/site-content";
 import { routing } from "./routing";
 
 /**
@@ -23,5 +25,8 @@ export default getRequestConfig(async ({ requestLocale }) => {
     }),
   );
 
-  return { locale, messages: Object.fromEntries(entries) };
+  const messages = Object.fromEntries(entries);
+  // Textos editados no admin (Definições → Textos). Se a BD falhar, usa os textos originais.
+  const overrides = await getContentOverrides().catch(() => ({ pt: {}, en: {} }));
+  return { locale, messages: applyOverrides(messages, overrides[locale]) };
 });

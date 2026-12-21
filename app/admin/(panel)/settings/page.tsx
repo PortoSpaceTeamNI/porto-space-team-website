@@ -45,7 +45,7 @@ export default async function SettingsPage() {
     : [[], []];
   return (
     <>
-      <PageHeader title="Definições do site" description="Números mostrados na página inicial." />
+      <PageHeader title="Definições do site" description="Números e foto da página inicial, acessos e integrações. Os textos, o logótipo e os contactos estão nos separadores acima." />
       <StatsForm initial={stats} />
       <HomeForm initial={await getHomeSettings()} defaultBadge={{ pt: ptHome.hero.badge, en: enHome.hero.badge }} defaultImage={hero.src} />
       {mcp && (

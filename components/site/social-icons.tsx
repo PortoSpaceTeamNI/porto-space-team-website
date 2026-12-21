@@ -1,14 +1,20 @@
 import { Facebook, Instagram, Linkedin } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { SOCIAL_LINKS } from "@/lib/social";
+import { getBrand } from "@/lib/data";
 
 const ICONS = { instagram: Instagram, facebook: Facebook, linkedin: Linkedin } as const;
 
 /** Redes sociais da equipa como botões redondos só com ícone (o nome fica no aria-label/tooltip). */
-export function SocialIcons({ label, className, size = "md" }: { label?: string; className?: string; size?: "md" | "lg" }) {
+export async function SocialIcons({ label, className, size = "md" }: { label?: string; className?: string; size?: "md" | "lg" }) {
+  const brand = await getBrand();
+  const links = [
+    { key: "instagram", label: "Instagram", href: brand.instagram },
+    { key: "facebook", label: "Facebook", href: brand.facebook },
+    { key: "linkedin", label: "LinkedIn", href: brand.linkedin },
+  ] as const;
   return (
     <ul className={cn("flex flex-wrap items-center gap-2.5", className)} aria-label={label}>
-      {SOCIAL_LINKS.map((s) => {
+      {links.map((s) => {
         const Icon = ICONS[s.key];
         return (
           <li key={s.key}>

@@ -1,18 +1,20 @@
 import NextLink from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { getBrand } from "@/lib/data";
 import { Logo } from "@/components/shared/logo";
 import { SocialIcons } from "./social-icons";
 import { NAV } from "./header";
 
 export async function Footer() {
   const t = await getTranslations("common");
+  const brand = await getBrand();
   const year = new Date().getFullYear();
   return (
     <footer className="mt-24 border-t">
       <div className="container-pst grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
         <div className="space-y-4">
-          <Logo />
+          <Logo src={brand.logo} />
           <p className="max-w-xs text-sm text-muted-foreground">{t("footer.tagline")}</p>
           <p className="max-w-xs font-mono text-xs uppercase tracking-wider text-muted-foreground/80">{t("footer.slogan")}</p>
           <SocialIcons label={t("footer.follow")} />

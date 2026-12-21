@@ -6,12 +6,11 @@ import { Reveal } from "@/components/shared/reveal";
 import { PageHero } from "@/components/site/page-hero";
 import { pageMetadata } from "@/lib/seo";
 import { SocialIcons } from "@/components/site/social-icons";
-import { SOCIAL } from "@/lib/social";
+import { getBrand } from "@/lib/data";
 import { ContactForm } from "./contact-form";
 
 type Props = { params: Promise<{ locale: Locale }> };
 
-const CONTACT_EMAIL = "geral@portospaceteam.pt";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
@@ -23,6 +22,7 @@ export default async function ContactPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("contact");
+  const brand = await getBrand();
 
   return (
     <>
@@ -35,8 +35,8 @@ export default async function ContactPage({ params }: Props) {
                 <Mail className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
                 <div className="min-w-0">
                   <p className="text-sm text-muted-foreground">{t("side.email")}</p>
-                  <a href={`mailto:${CONTACT_EMAIL}`} className="break-all font-medium hover:text-primary">
-                    {CONTACT_EMAIL}
+                  <a href={`mailto:${brand.email}`} className="break-all font-medium hover:text-primary">
+                    {brand.email}
                   </a>
                 </div>
               </li>
@@ -44,7 +44,7 @@ export default async function ContactPage({ params }: Props) {
                 <MapPin className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
                 <div>
                   <p className="text-sm text-muted-foreground">{t("side.location")}</p>
-                  <a href={SOCIAL.maps} target="_blank" rel="noopener noreferrer" className="font-medium hover:text-primary">
+                  <a href={brand.maps} target="_blank" rel="noopener noreferrer" className="font-medium hover:text-primary">
                     {t("side.locationValue")}
                   </a>
                   <p className="text-xs text-muted-foreground">FEUP · Universidade do Porto</p>

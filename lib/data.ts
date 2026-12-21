@@ -3,6 +3,7 @@ import { unstable_cache as cache } from "next/cache";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Localized } from "@/db/schema";
+import { DEFAULT_CONTACT_EMAIL, SOCIAL } from "@/lib/social";
 import { DEFAULT_FIELDS, type FormFieldDTO } from "@/lib/form-fields";
 
 /** Tags de cache. As server actions do admin invalidam-nas (ver lib/refresh.ts). */
@@ -20,7 +21,7 @@ export const TAGS = {
 
 const HOUR = 3600;
 /** Muda quando o conteúdo é alterado diretamente na BD (import/seed), para ignorar cache antigo. */
-const V = "v13";
+const V = "v14";
 
 export const getDepartments = cache(
   async () =>
@@ -147,6 +148,34 @@ export const getSiteStats = cache(
   { tags: [TAGS.settings], revalidate: HOUR },
 );
 
+
+export type Brand = {
+  logo: string | null;
+  aboutPhoto: string | null;
+  email: string;
+  instagram: string;
+  facebook: string;
+  linkedin: string;
+  maps: string;
+};
+/** Logótipo, foto da equipa, email de contacto e ligações (site_setting "brand"), com os valores atuais por omissão. */
+export const getBrand = cache(
+  async (): Promise<Brand> => {
+    const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "brand")).limit(1);
+    const v = (row?.value ?? {}) as Partial<Brand>;
+    return {
+      logo: v.logo ?? null,
+      aboutPhoto: v.aboutPhoto ?? null,
+      email: v.email || DEFAULT_CONTACT_EMAIL,
+      instagram: v.instagram || SOCIAL.instagram,
+      facebook: v.facebook || SOCIAL.facebook,
+      linkedin: v.linkedin || SOCIAL.linkedin,
+      maps: v.maps || SOCIAL.maps,
+    };
+  },
+  ["brand", V],
+  { tags: [TAGS.settings], revalidate: HOUR },
+);
 
 export type HomeSettings = { heroImage: string | null; heroBadge: { pt: string; en: string } | null };
 /** Foto e etiqueta do topo da home (site_setting "home"). Vazio → usa a foto/etiqueta por omissão. */

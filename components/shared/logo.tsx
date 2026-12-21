@@ -2,10 +2,10 @@ import Image from "next/image";
 import mark from "@/public/logo-black.png";
 import { cn } from "@/lib/utils";
 
-export function Logo({ className, compact }: { className?: string; compact?: boolean }) {
+export function Logo({ className, compact, src }: { className?: string; compact?: boolean; src?: string | null }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <Image src={mark} alt="" className="size-9 object-contain" priority />
+      <Image src={src ?? mark} alt="" width={36} height={36} className="size-9 object-contain" priority unoptimized={!!src} />
       {!compact && (
         <span className="flex flex-col leading-none">
           <span className="text-[15px] font-semibold tracking-tight">Porto Space Team</span>

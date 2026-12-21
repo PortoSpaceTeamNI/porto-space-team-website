@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { getBrand } from "@/lib/data";
 import { Logo } from "@/components/shared/logo";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./theme-toggle";
@@ -19,12 +20,13 @@ export const NAV = [
 
 export async function Header() {
   const t = await getTranslations("common");
+  const brand = await getBrand();
   const items = NAV.map((n) => ({ href: n.href, label: t(`nav.${n.key}`) }));
   return (
     <header className="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl">
       <div className="container-pst flex h-16 items-center justify-between gap-4">
         <Link href="/" aria-label="Porto Space Team">
-          <Logo />
+          <Logo src={brand.logo} />
         </Link>
         <NavLinks items={items} />
         <div className="flex items-center gap-2">

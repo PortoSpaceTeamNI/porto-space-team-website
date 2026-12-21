@@ -9,7 +9,7 @@ import { Reveal } from "@/components/shared/reveal";
 import { PageHero } from "@/components/site/page-hero";
 import { StoryTimeline } from "@/components/site/story-timeline";
 import { isTimelineTag } from "@/lib/timeline-tags";
-import { getSiteStats, getTeam, getTimeline } from "@/lib/data";
+import { getBrand, getSiteStats, getTeam, getTimeline } from "@/lib/data";
 import { pageMetadata } from "@/lib/seo";
 import teamPhoto from "@/public/2025-team.webp";
 
@@ -34,7 +34,7 @@ export default async function AboutPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("about");
-  const [timeline, team, stats] = await Promise.all([getTimeline(), getTeam(), getSiteStats()]);
+  const [timeline, team, stats, brand] = await Promise.all([getTimeline(), getTeam(), getSiteStats(), getBrand()]);
 
   return (
     <>
@@ -112,7 +112,7 @@ export default async function AboutPage({ params }: Props) {
         </Reveal>
         <Reveal delay={0.05} className="mt-10">
           <div className="relative aspect-[16/9] overflow-hidden rounded-[2rem] border bg-muted">
-            <Image src={teamPhoto} alt={t("team.photoAlt")} fill sizes="(min-width:1152px) 1088px, 94vw" className="object-cover" />
+            <Image src={brand.aboutPhoto ?? teamPhoto} alt={t("team.photoAlt")} fill sizes="(min-width:1152px) 1088px, 94vw" className="object-cover" />
           </div>
         </Reveal>
 
