@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Briefcase,
+  ExternalLink,
   Building2,
   CalendarClock,
   ClipboardList,
@@ -48,6 +49,8 @@ type NavItem = {
   icon: LucideIcon;
   permission?: Permission;
   badge?: "applications" | "contacts";
+  /** Abre noutra janela (área autónoma fora do painel). */
+  external?: boolean;
 };
 
 const GROUPS: { label: string; items: NavItem[] }[] = [
@@ -68,7 +71,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Operações",
     items: [
       { href: "/admin/partnerships", label: "Dashboard", icon: Briefcase, permission: "partnerships:read" },
-      { href: "/admin/inventory", label: "Inventário", icon: Package, permission: "inventory:read" },
+      { href: "/inventory", label: "Inventário", icon: Package, permission: "inventory:read", external: true },
     ],
   },
   {
@@ -130,14 +133,23 @@ export function AdminSidebar({
                       <SidebarMenuItem key={item.href}>
                         <SidebarMenuButton
                           asChild
-                          isActive={isActive(item.href)}
+                          isActive={!item.external && isActive(item.href)}
                           className="h-9 text-[13px]"
                           onClick={() => setOpenMobile(false)}
                         >
-                          <Link href={item.href}>
-                            <item.icon />
-                            <span>{item.label}</span>
-                          </Link>
+                          {item.external ? (
+                            <a href={item.href} target="_blank" rel="noopener noreferrer">
+                              <item.icon />
+                              <span>{item.label}</span>
+                              <ExternalLink className="ml-auto size-3.5 opacity-60" aria-hidden />
+                              <span className="sr-only">(abre noutra janela)</span>
+                            </a>
+                          ) : (
+                            <Link href={item.href}>
+                              <item.icon />
+                              <span>{item.label}</span>
+                            </Link>
+                          )}
                         </SidebarMenuButton>
                         {count > 0 && <SidebarMenuBadge>{count > 99 ? "99+" : count}</SidebarMenuBadge>}
                       </SidebarMenuItem>

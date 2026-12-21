@@ -1,0 +1,62 @@
+import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+import { can } from "@/lib/authz";
+import type { Role } from "@/db/schema";
+import { loadActor, loadRefs } from "@/lib/inventory/context";
+import { listCategories, listLocations } from "@/lib/inventory/queries";
+import { pathLabel } from "@/lib/inventory/tree";
+import { InventoryProvider } from "./_components/inventory-context";
+import { InventoryShell } from "./_components/shell/shell";
+
+export const metadata: Metadata = {
+  title: { default: "INVENTARIUS · Porto Space Team", template: "%s · INVENTARIUS" },
+  description: "Inventário da Porto Space Team",
+  manifest: "/inventory/manifest.webmanifest",
+  robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "INVENTARIUS", statusBarStyle: "default" },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#8C2D19",
+};
+
+/**
+ * Área autónoma /inventory (independente do painel /admin). Sem sessão → /inventory/sign-in;
+ * a página de entrada passa sem moldura. O caminho pedido vem do header `x-pathname` (proxy.ts).
+ */
+export default async function InventoryLayout({ children }: { children: React.ReactNode }) {
+  const h = await headers();
+  const path = h.get("x-pathname") ?? "/inventory";
+  if (path === "/inventory/sign-in" || path.startsWith("/inventory/sign-in?")) return children;
+
+  const session = await auth.api.getSession({ headers: h });
+  if (!session) redirect(`/inventory/sign-in?next=${encodeURIComponent(path)}`);
+  if (session.user.approvalStatus !== "APPROVED") redirect("/admin/pending");
+  const role = session.user.role as Role;
+  if (!can(role, "inventory:read")) redirect("/admin");
+
+  const refs = await loadRefs();
+  const [actor, locs, cats] = await Promise.all([loadActor(session.user.id, can(role, "inventory:admin"), refs), listLocations(), listCategories()]);
+  const opt = (n: { id: number; parentId: number | null; name: string }[]) =>
+    n.map((x) => ({ id: x.id, parentId: x.parentId, name: x.name, path: pathLabel(n, x.id) })).sort((a, b) => a.path.localeCompare(b.path, "pt"));
+
+  return (
+    <InventoryProvider
+      value={{
+        user: { id: session.user.id, name: session.user.name, email: session.user.email, role },
+        actor,
+        projects: refs.projects,
+        departments: refs.departments,
+        locations: opt(locs),
+        categories: opt(cats),
+      }}
+    >
+      <InventoryShell>{children}</InventoryShell>
+    </InventoryProvider>
+  );
+}
