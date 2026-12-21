@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText } from "lucide-react";
+import { FileText, KanbanSquare } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { and, asc, count, desc, eq, exists, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
@@ -102,6 +102,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
       <PageHeader title="Candidaturas" description="Cada departamento avalia à parte; as escolhas aparecem por ordem de preferência."
         actions={
           <>
+            <Button asChild variant="outline"><Link href="/admin/applications/board"><KanbanSquare /> Quadro por fases</Link></Button>
             <Button asChild variant="outline"><Link href="/admin/applications/departments"><FileText /> Textos dos departamentos</Link></Button>
             <RecruitmentSwitch open={recruitmentOpen} canWrite={can(session.role, "applications:write")} />
           </>
