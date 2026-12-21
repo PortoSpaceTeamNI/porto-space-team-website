@@ -25,6 +25,23 @@ export function verificationEmail({ name, url }: { name: string; url: string }):
   };
 }
 
+export function adminInviteEmail({ inviter, roleLabel, url }: { inviter: string; roleLabel: string; url: string }): Message {
+  return {
+    subject: "Foste convidado para o painel · Porto Space Team",
+    react: (
+      <Notice
+        preview="Convite para o painel de administração"
+        title="Foste convidado para o painel"
+        paragraphs={[
+          `${inviter} convidou-te para o painel de administração da Porto Space Team com o perfil "${roleLabel}".`,
+          "Cria a tua conta com este email e confirma-o. O convite expira em 7 dias.",
+        ]}
+        cta={{ label: "Criar conta", url }}
+      />
+    ),
+  };
+}
+
 export function accessApprovedEmail({ name }: { name: string }): Message {
   return {
     subject: "O teu acesso foi aprovado · Porto Space Team",

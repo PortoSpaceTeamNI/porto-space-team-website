@@ -2,13 +2,30 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { eq } from "drizzle-orm";
+import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { allowedEmailDomains, env, siteUrl } from "@/lib/env";
 import { sendEmail } from "@/lib/email/send";
 import { verificationEmail } from "@/lib/email/messages";
 
 export const COOKIE_PREFIX = "pst";
+
+/** Convite ativo (não aceite, não expirado) para este email, se existir. */
+async function activeInvite(email: string) {
+  const [inv] = await db
+    .select()
+    .from(schema.adminInvite)
+    .where(
+      and(
+        eq(schema.adminInvite.email, email.toLowerCase()),
+        isNull(schema.adminInvite.acceptedAt),
+        gt(schema.adminInvite.expiresAt, new Date()),
+      ),
+    )
+    .orderBy(desc(schema.adminInvite.createdAt))
+    .limit(1);
+  return inv ?? null;
+}
 
 export const auth = betterAuth({
   baseURL: siteUrl(),
@@ -36,6 +53,11 @@ export const auth = betterAuth({
             message: `EMAIL_DOMAIN_NOT_ALLOWED:${allowedEmailDomains().join(",")}`,
           });
         }
+        // Registo só por convite (exceto o owner inicial)
+        const isOwner = email === env().OWNER_EMAIL?.toLowerCase();
+        if (!isOwner && !(await activeInvite(email))) {
+          throw new APIError("FORBIDDEN", { message: "INVITE_REQUIRED" });
+        }
       }
       if (ctx.path === "/sign-in/email") {
         const email = String(ctx.body?.email ?? "").toLowerCase();
@@ -55,14 +77,29 @@ export const auth = betterAuth({
     user: {
       create: {
         after: async (u) => {
-          // diagnóstico (só ids, sem dados pessoais)
-          console.log("[auth] utilizador criado", u.id);
+          console.log("[auth] utilizador criado", u.id); // diagnóstico (só ids)
+          await db
+            .update(schema.adminInvite)
+            .set({ acceptedAt: new Date() })
+            .where(and(eq(schema.adminInvite.email, u.email.toLowerCase()), isNull(schema.adminInvite.acceptedAt)));
         },
         before: async (u) => {
           const owner = env().OWNER_EMAIL?.toLowerCase();
           if (owner && u.email.toLowerCase() === owner) {
             return {
               data: { ...u, role: "owner", approvalStatus: "APPROVED", approvedAt: new Date() },
+            };
+          }
+          const inv = await activeInvite(u.email);
+          if (inv) {
+            return {
+              data: {
+                ...u,
+                role: inv.role,
+                approvalStatus: "APPROVED",
+                approvedBy: inv.invitedBy,
+                approvedAt: new Date(),
+              },
             };
           }
           return { data: u };

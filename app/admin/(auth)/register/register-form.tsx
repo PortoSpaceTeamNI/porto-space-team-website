@@ -12,9 +12,9 @@ import { ResendVerificationButton } from "../_components/resend-verification";
 
 const NONE = "__none";
 
-export function RegisterForm({ departments }: { departments: { id: string; name: string }[] }) {
+export function RegisterForm({ departments, initialEmail = "" }: { departments: { id: string; name: string }[]; initialEmail?: string }) {
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [departmentId, setDepartmentId] = useState(NONE);
   const [loading, setLoading] = useState(false);
@@ -42,6 +42,8 @@ export function RegisterForm({ departments }: { departments: { id: string; name:
       const msg = error.message ?? "";
       if (msg.includes("EMAIL_DOMAIN_NOT_ALLOWED")) {
         setDomains(msg.split(":")[1]?.split(",").filter(Boolean) ?? []);
+      } else if (msg.includes("INVITE_REQUIRED")) {
+        setError("Não existe um convite ativo para este email. Pede a um owner para te convidar.");
       } else if (/exist/i.test(msg) || /USER_ALREADY_EXISTS/.test(error.code ?? "")) {
         setError("Já existe uma conta com este email. Tenta entrar ou reenviar o email de verificação.");
       } else {

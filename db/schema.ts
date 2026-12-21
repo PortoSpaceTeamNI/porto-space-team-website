@@ -72,6 +72,21 @@ export const user = pgTable("user", {
   approvedAt: timestamp("approved_at", { withTimezone: true }),
 });
 
+/** Convites para o painel. O registo só é possível com um convite ativo para o email. */
+export const adminInvite = pgTable(
+  "admin_invite",
+  {
+    id: id(),
+    email: text("email").notNull(),
+    role: roleEnum("role").notNull().default("viewer"),
+    invitedBy: text("invited_by").references(() => user.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("admin_invite_email_idx").on(t.email)],
+);
+
 export const session = pgTable(
   "session",
   {

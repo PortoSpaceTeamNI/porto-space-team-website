@@ -1,12 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { requirePermission } from "@/lib/session";
 import { sendEmail } from "@/lib/email/send";
-import { accessApprovedEmail } from "@/lib/email/messages";
+import { accessApprovedEmail, adminInviteEmail } from "@/lib/email/messages";
+import { allowedEmailDomains, siteUrl } from "@/lib/env";
+import { ROLE_LABELS } from "@/lib/authz";
 import { fail, run, type ActionResult } from "../_lib/result";
 
 const roleSchema = z.enum(["owner", "admin", "recruiter", "editor", "viewer"]);
@@ -82,6 +84,62 @@ export async function removeUser(input: { userId: string }): Promise<ActionResul
     if (target.role === "owner" && target.approvalStatus === "APPROVED" && (await ownerCount()) <= 1)
       fail("Não é possível remover o último owner.");
     await db.delete(schema.user).where(eq(schema.user.id, userId));
+    revalidatePath("/admin/users");
+    return {};
+  });
+}
+
+const INVITE_TTL_MS = 7 * 24 * 3600 * 1000;
+
+async function sendInvite(inv: { email: string; role: z.infer<typeof roleSchema> }, inviterName: string) {
+  const url = `${siteUrl()}/admin/register?email=${encodeURIComponent(inv.email)}`;
+  const msg = adminInviteEmail({ inviter: inviterName, roleLabel: ROLE_LABELS[inv.role].label, url });
+  return sendEmail({ to: inv.email, template: "admin-invite", ...msg });
+}
+
+/** Convida alguém para o painel. Só quem tem `users:manage` (owner). */
+export async function inviteUser(input: { email: string; role: z.infer<typeof roleSchema> }): Promise<ActionResult> {
+  return run(async () => {
+    const session = await requirePermission("users:manage");
+    const data = z.object({ email: z.string().trim().toLowerCase().email("Email inválido"), role: roleSchema }).parse(input);
+    const domain = data.email.split("@")[1];
+    if (!allowedEmailDomains().includes(domain)) {
+      fail(`Só é possível convidar emails @${allowedEmailDomains().join(" ou @")}.`);
+    }
+    const [existing] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, data.email)).limit(1);
+    if (existing) fail("Já existe uma conta com este email.");
+
+    await db.delete(schema.adminInvite).where(and(eq(schema.adminInvite.email, data.email), isNull(schema.adminInvite.acceptedAt)));
+    await db.insert(schema.adminInvite).values({
+      email: data.email,
+      role: data.role,
+      invitedBy: session.user.id,
+      expiresAt: new Date(Date.now() + INVITE_TTL_MS),
+    });
+    const sent = await sendInvite(data, session.user.name);
+    if (!sent.ok) fail("Convite criado, mas o email falhou: " + sent.error);
+    revalidatePath("/admin/users");
+    return {};
+  });
+}
+
+export async function resendInvite(input: { id: string }): Promise<ActionResult> {
+  return run(async () => {
+    const session = await requirePermission("users:manage");
+    const [inv] = await db.select().from(schema.adminInvite).where(eq(schema.adminInvite.id, idSchema.parse(input.id))).limit(1);
+    if (!inv || inv.acceptedAt) fail("Convite não encontrado.");
+    await db.update(schema.adminInvite).set({ expiresAt: new Date(Date.now() + INVITE_TTL_MS) }).where(eq(schema.adminInvite.id, inv.id));
+    const sent = await sendInvite(inv, session.user.name);
+    if (!sent.ok) fail("O email falhou: " + sent.error);
+    revalidatePath("/admin/users");
+    return {};
+  });
+}
+
+export async function revokeInvite(input: { id: string }): Promise<ActionResult> {
+  return run(async () => {
+    await requirePermission("users:manage");
+    await db.delete(schema.adminInvite).where(eq(schema.adminInvite.id, idSchema.parse(input.id)));
     revalidatePath("/admin/users");
     return {};
   });

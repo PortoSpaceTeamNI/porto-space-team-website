@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getSession } from "@/lib/session";
 import { can } from "@/lib/authz";
 import { PageHeader } from "../../_components/page-header";
 import { UsersList, type UserRow } from "./users-list";
+import { Invites, type InviteRow } from "./invites";
 
 export const metadata = { title: "Utilizadores" };
 
@@ -38,10 +39,20 @@ export default async function UsersPage() {
     department: r.department?.pt ?? null,
   }));
 
+  const inviteRows = await db
+    .select()
+    .from(schema.adminInvite)
+    .where(and(isNull(schema.adminInvite.acceptedAt), gt(schema.adminInvite.expiresAt, new Date())))
+    .orderBy(asc(schema.adminInvite.createdAt));
+  const invites: InviteRow[] = inviteRows.map((i) => ({ id: i.id, email: i.email, role: i.role, expiresAt: i.expiresAt.toISOString() }));
+
   return (
     <>
       <PageHeader title="Utilizadores" description="Aprova pedidos de acesso e define o que cada pessoa pode fazer no painel." />
-      <UsersList users={users} meId={session.user.id} />
+      <div className="space-y-10">
+        <Invites invites={invites} />
+        <UsersList users={users} meId={session.user.id} />
+      </div>
     </>
   );
 }

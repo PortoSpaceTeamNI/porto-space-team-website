@@ -5,11 +5,12 @@ import { RegisterForm } from "./register-form";
 
 export const metadata = { title: "Criar conta" };
 
-export default async function RegisterPage() {
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
+  const { email } = await searchParams;
   const departments = await getDepartments().catch(() => []);
   return (
-    <AuthCard title="Criar conta" description="Depois de confirmares o email, um administrador terá de aprovar o teu acesso.">
-      <RegisterForm departments={departments.map((d) => ({ id: d.id, name: d.name.pt }))} />
+    <AuthCard title="Criar conta" description="O acesso ao painel é só por convite. Usa o email para o qual foste convidado e confirma-o depois.">
+      <RegisterForm initialEmail={email ?? ""} departments={departments.map((d) => ({ id: d.id, name: d.name.pt }))} />
       <p className="text-center text-sm text-muted-foreground">
         Já tens conta?{" "}
         <Link href="/admin/sign-in" className="font-medium text-foreground underline-offset-4 hover:underline">

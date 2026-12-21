@@ -17,7 +17,7 @@ export default async function SignInPage() {
       <p className="text-center text-sm text-muted-foreground">
         Ainda não tens conta?{" "}
         <Link href="/admin/register" className="font-medium text-foreground underline-offset-4 hover:underline">
-          Criar conta
+          Criar conta com convite
         </Link>
       </p>
     </AuthCard>
