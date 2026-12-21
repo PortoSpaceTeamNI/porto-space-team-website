@@ -1,3 +1,4 @@
+import NextLink from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Logo } from "@/components/shared/logo";
@@ -42,6 +43,11 @@ export async function Footer() {
               <Link href="/terms" className="text-muted-foreground hover:text-foreground">
                 {t("footer.terms")}
               </Link>
+            </li>
+            <li>
+              <NextLink href="/admin/sign-in" className="text-muted-foreground hover:text-foreground">
+                {t("footer.teamArea")}
+              </NextLink>
             </li>
           </ul>
         </div>

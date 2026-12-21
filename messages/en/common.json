@@ -14,7 +14,8 @@
     "explore": "Explore",
     "legal": "Legal",
     "privacy": "Privacy",
-    "terms": "Terms"
+    "terms": "Terms",
+    "teamArea": "Team area"
   },
   "actions": { "learnMore": "Learn more", "viewAll": "View all", "back": "Back", "send": "Send", "next": "Next", "submit": "Submit" },
   "notFound": { "title": "Page not found", "body": "The page you are looking for doesn't exist or has moved.", "cta": "Back to home" }

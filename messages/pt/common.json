@@ -14,7 +14,8 @@
     "explore": "Explorar",
     "legal": "Legal",
     "privacy": "Privacidade",
-    "terms": "Termos"
+    "terms": "Termos",
+    "teamArea": "Área da equipa"
   },
   "actions": { "learnMore": "Saber mais", "viewAll": "Ver tudo", "back": "Voltar", "send": "Enviar", "next": "Seguinte", "submit": "Submeter" },
   "notFound": { "title": "Página não encontrada", "body": "A página que procuras não existe ou foi movida.", "cta": "Voltar ao início" }
