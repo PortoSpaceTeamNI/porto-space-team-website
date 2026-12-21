@@ -42,6 +42,10 @@ export async function readPrivate(pathname: string) {
   return get(pathname, { access: "private", token: privateToken() });
 }
 
+export async function deletePrivate(pathname: string) {
+  await del(pathname, { token: privateToken() }).catch(() => {});
+}
+
 export async function deleteBlob(urlOrPath: string) {
   await del(urlOrPath, { token: env().BLOB_READ_WRITE_TOKEN }).catch(() => {});
 }

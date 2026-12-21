@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, EyeOff, Linkedin, Pencil, Plus, Trash2, User } from "lucide-react";
+import { Eye, EyeOff, FileCheck2, Linkedin, Pencil, Plus, Trash2, User } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { deleteTeamMember, reorderTeam, saveTeamMember, setTeamVisibility } from "../../_actions/team";
+import { MembershipForm } from "./membership-form";
 import { ImportDialog } from "./import-dialog";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
 import { FormDialog } from "../../_components/form-dialog";
@@ -28,9 +29,12 @@ type Item = {
   linkedin: string | null;
   year: string | null;
   visible: boolean;
+  membershipFormPath: string | null;
+  membershipFormName: string | null;
+  membershipFormAt: Date | string | null;
 };
 type Draft = Omit<Item, "id"> & { id?: string };
-const blank = (): Draft => ({ name: "", role: emptyLocalized(), departmentId: null, photoUrl: null, linkedin: "", year: "", visible: true });
+const blank = (): Draft => ({ name: "", role: emptyLocalized(), departmentId: null, photoUrl: null, linkedin: "", year: "", visible: true, membershipFormPath: null, membershipFormName: null, membershipFormAt: null });
 
 const GROUPS = [
   { key: "all", label: "Todos" },
@@ -112,6 +116,7 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
         })}
       </div>
       <p className="mb-3 text-sm font-medium" aria-live="polite">
+        <span className="mr-3 font-normal text-muted-foreground">Com ficha de associado: {local.filter((m) => m.membershipFormPath).length}/{local.length}</span>
         {filtered.length} {filtered.length === 1 ? "pessoa" : "pessoas"}
         {filtering && <span className="font-normal text-muted-foreground"> de {local.length} no total</span>}
       </p>
@@ -177,6 +182,7 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
               <div className="flex flex-wrap items-center gap-1">
                 {deptName(m.departmentId) && <Badge variant="outline" className="max-w-full truncate">{deptName(m.departmentId)}</Badge>}
                 {m.year && <Badge variant="secondary">{m.year}</Badge>}
+                {m.membershipFormPath && <FileCheck2 className="size-3.5 text-emerald-600" aria-label="Tem ficha de associado" />}
                 {m.linkedin && <Linkedin className="size-3.5 text-muted-foreground" aria-label="Tem LinkedIn" />}
               </div>
               <div className="flex justify-end">
@@ -233,6 +239,7 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
               <Label>LinkedIn</Label>
               <Input type="url" placeholder="https://linkedin.com/in/..." value={draft.linkedin ?? ""} onChange={(e) => setDraft({ ...draft, linkedin: e.target.value })} />
             </div>
+            {draft.id && <MembershipForm key={draft.id} memberId={draft.id} initial={{ path: draft.membershipFormPath, name: draft.membershipFormName, at: draft.membershipFormAt ? new Date(draft.membershipFormAt).toISOString() : null }} />}
             <label className="flex items-center gap-2 text-sm"><Switch checked={draft.visible} onCheckedChange={(visible) => setDraft({ ...draft, visible })} /> Visível no site</label>
           </>
         )}

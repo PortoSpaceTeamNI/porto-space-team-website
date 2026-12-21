@@ -482,6 +482,10 @@ export const teamMember = pgTable("team_member", {
   year: text("year"), // ex.: "2026/27"
   position: integer("position").notNull().default(0),
   visible: boolean("visible").notNull().default(true),
+  /** Ficha de associado (PDF) no Blob PRIVADO; só quem gere a equipa a vê (via /admin/file/membership/...). */
+  membershipFormPath: text("membership_form_path"),
+  membershipFormName: text("membership_form_name"),
+  membershipFormAt: timestamp("membership_form_at", { withTimezone: true }),
 });
 
 /** Pares chave/valor editáveis (números da home, textos soltos) */

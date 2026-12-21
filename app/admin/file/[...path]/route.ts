@@ -9,11 +9,6 @@ export const dynamic = "force-dynamic";
 export async function GET(_req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const session = await getSession();
   if (!session) return new NextResponse("Não autenticado", { status: 401 });
-  // CVs/cartas: só quem pode ver candidaturas (files:manage NÃO chega — editores não veem dados pessoais)
-  if (!can(session.role, "applications:read")) {
-    return new NextResponse("Sem permissão", { status: 403 });
-  }
-
   const { path } = await params;
   let pathname: string;
   try {
@@ -21,8 +16,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
   } catch {
     return new NextResponse("Pedido inválido", { status: 400 });
   }
-  // só documentos de candidaturas (applications/<ref>/{cv,letter}/...)
-  if (!pathname.startsWith("applications/") || pathname.split("/").some((s) => s === ".." || s === "." || s === "")) {
+  // CVs/cartas: só quem pode ver candidaturas (files:manage NÃO chega — editores não veem dados pessoais).
+  // Fichas de associado: só quem gere a equipa.
+  const needed = pathname.startsWith("membership/") ? "team:write" : "applications:read";
+  if (!can(session.role, needed)) return new NextResponse("Sem permissão", { status: 403 });
+  if (!(pathname.startsWith("applications/") || pathname.startsWith("membership/")) || pathname.split("/").some((s) => s === ".." || s === "." || s === "")) {
     return new NextResponse("Pedido inválido", { status: 400 });
   }
 

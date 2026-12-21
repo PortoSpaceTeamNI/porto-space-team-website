@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { TAGS } from "@/lib/data";
 import { refresh } from "@/lib/refresh";
+import { MAX_DOC_SIZE, deletePrivate, uploadPrivate } from "@/lib/storage";
 import { dirSchema, guarded, idSchema, loc, movePosition, nextPosition, optUrl } from "../_lib/action";
 
 const input = z.object({
@@ -55,6 +56,8 @@ export async function setTeamVisibility(ids: string[], visible: boolean) {
 
 export async function deleteTeamMember(id: string) {
   return guarded("team:write", async () => {
+    const [m] = await db.select({ p: schema.teamMember.membershipFormPath }).from(schema.teamMember).where(eq(schema.teamMember.id, idSchema.parse(id))).limit(1);
+    if (m?.p) await deletePrivate(m.p);
     await db.delete(schema.teamMember).where(eq(schema.teamMember.id, idSchema.parse(id)));
     refresh(TAGS.team);
   });
@@ -113,5 +116,32 @@ export async function importTeamMembers(rows: TeamImportRow[]) {
     for (let i = 0; i < values.length; i += 100) await db.insert(schema.teamMember).values(values.slice(i, i + 100));
     refresh(TAGS.team);
     return { created: values.length, skipped, unknownDept };
+  });
+}
+
+/** Ficha de associado (PDF) de um membro. Fica em acesso privado; só quem gere a equipa a abre. */
+export async function uploadMembershipForm(formData: FormData) {
+  return guarded<{ name: string; path: string; at: string }>("team:write", async () => {
+    const id = idSchema.parse(String(formData.get("id") ?? ""));
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) throw new z.ZodError([{ code: "custom", path: [], message: "Escolhe um ficheiro PDF." }]);
+    if (file.type !== "application/pdf") throw new z.ZodError([{ code: "custom", path: [], message: "A ficha tem de ser um PDF." }]);
+    if (file.size > MAX_DOC_SIZE) throw new z.ZodError([{ code: "custom", path: [], message: "Ficheiro demasiado grande (máx. 5 MB)." }]);
+    const [m] = await db.select({ p: schema.teamMember.membershipFormPath }).from(schema.teamMember).where(eq(schema.teamMember.id, id)).limit(1);
+    if (!m) throw new z.ZodError([{ code: "custom", path: [], message: "Membro não encontrado." }]);
+    const path = await uploadPrivate(file, `membership/${id}`);
+    const at = new Date();
+    await db.update(schema.teamMember).set({ membershipFormPath: path, membershipFormName: file.name.slice(0, 160), membershipFormAt: at }).where(eq(schema.teamMember.id, id));
+    if (m.p) await deletePrivate(m.p);
+    return { name: file.name, path, at: at.toISOString() };
+  });
+}
+
+export async function removeMembershipForm(id: string) {
+  return guarded("team:write", async () => {
+    const mid = idSchema.parse(id);
+    const [m] = await db.select({ p: schema.teamMember.membershipFormPath }).from(schema.teamMember).where(eq(schema.teamMember.id, mid)).limit(1);
+    await db.update(schema.teamMember).set({ membershipFormPath: null, membershipFormName: null, membershipFormAt: null }).where(eq(schema.teamMember.id, mid));
+    if (m?.p) await deletePrivate(m.p);
   });
 }
