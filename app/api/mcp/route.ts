@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
+import { loadMemberAccess } from "@/lib/member-access";
 import { callTool, describeTool, toolsFor } from "@/lib/mcp/tools";
 import { mcpEnabled, verifyToken } from "@/lib/mcp/tokens";
 
@@ -24,6 +25,7 @@ export async function POST(req: Request) {
   if (!token || !(await mcpEnabled())) return unauthorized();
   const who = await verifyToken(token);
   if (!who) return unauthorized();
+  await loadMemberAccess(); // o role Membro segue o que o Superadmin definiu em Acesso dos membros
   const rl = await rateLimit(`mcp:${who.tokenId}`, 300, 3600_000);
   if (!rl.ok) return NextResponse.json(rpcError(null, -32002, "Demasiados pedidos."), { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } });
 
