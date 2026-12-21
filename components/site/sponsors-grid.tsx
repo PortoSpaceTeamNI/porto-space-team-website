@@ -22,6 +22,17 @@ const HEADINGS = {
   4: "text-xl sm:text-2xl",
 } as const;
 
+/** Escalões metálicos: título com a cor do metal (ouro, prata, bronze), em gradiente. Reconhece pelo nome PT/EN. */
+const METALS = [
+  { re: /ouro|gold/i, cls: "from-[#c99a1b] to-[#8f6a0a] dark:from-[#ffdf6b] dark:to-[#d9a520]" },
+  { re: /prata|silver/i, cls: "from-[#9aa1ab] to-[#666d77] dark:from-[#f1f3f6] dark:to-[#a9b0ba]" },
+  { re: /bronze/i, cls: "from-[#c27a3c] to-[#8a4a1c] dark:from-[#e8a468] dark:to-[#b8692b]" },
+];
+function metalClass(name: string) {
+  const m = METALS.find((x) => x.re.test(name));
+  return m ? `bg-gradient-to-b bg-clip-text text-transparent ${m.cls}` : null;
+}
+
 const TIERS = {
   1: { item: "w-full @2xl:w-[calc((100%-1rem)/2)]", tile: "min-h-52 p-6 sm:p-8", logo: "h-24 @2xl:h-28" },
   2: { item: "w-[calc((100%-1rem)/2)] @2xl:w-[calc((100%-2rem)/3)]", tile: "min-h-40 p-5", logo: "h-16 @2xl:h-20" },
@@ -109,7 +120,7 @@ export function SponsorsGrid({
           <section key={g.id} aria-labelledby={`cat-${g.id}`}>
             <div className="flex items-center gap-4">
               <span className="h-px flex-1 bg-border" aria-hidden />
-              <h2 id={`cat-${g.id}`} className={cn("shrink-0 text-center font-semibold uppercase tracking-tight", HEADINGS[tier])}>
+              <h2 id={`cat-${g.id}`} className={cn("shrink-0 text-center font-semibold uppercase tracking-tight", metalClass(`${g.name.pt} ${g.name.en}`) ? `${HEADINGS[tier].replace("text-primary", "")} font-black ${metalClass(`${g.name.pt} ${g.name.en}`)}` : HEADINGS[tier])}>
                 {g.name[locale] || g.name.pt}
               </h2>
               <span className="h-px flex-1 bg-border" aria-hidden />
