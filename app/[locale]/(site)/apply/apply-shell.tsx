@@ -5,7 +5,6 @@ import { Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import type { ApplicationView, DepartmentOption } from "@/lib/applications-shared";
-import { cn } from "@/lib/utils";
 import { ApplyForm } from "./apply-form";
 import { LookupForm } from "./lookup-form";
 import { StatusPanel } from "./status-panel";
@@ -27,31 +26,8 @@ export function ApplyShell({
   const [fresh, setFresh] = useState<{ ref: string; email: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const tabs: [Mode, string][] = [
-    ["apply", t("tabs.apply")],
-    ["status", t("tabs.status")],
-  ];
-
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <div role="tablist" aria-label={t("tabs.label")} className="mx-auto mb-8 grid w-full max-w-sm grid-cols-2 rounded-full border bg-card/70 p-1">
-        {tabs.map(([m, label]) => (
-          <button
-            key={m}
-            role="tab"
-            type="button"
-            aria-selected={mode === m}
-            onClick={() => setMode(m)}
-            className={cn(
-              "rounded-full px-4 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-              mode === m ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
       {mode === "apply" && (
         <ApplyForm
           locale={locale}
