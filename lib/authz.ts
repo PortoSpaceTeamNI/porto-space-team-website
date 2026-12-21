@@ -71,9 +71,11 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
 /* ------------------------------------------------------------------ */
 
 export type AccessLevel = "hidden" | "view" | "edit";
-export type ModuleKey = "dashboard" | "inventory" | "sponsors" | "projects" | "competitions" | "events" | "history" | "departments" | "team" | "form";
+export type ModuleKey =
+  | "dashboard" | "inventory" | "sponsors" | "projects" | "competitions" | "events" | "history" | "departments" | "team" | "form"
+  | "applications" | "interviews" | "contacts" | "newsletter" | "files" | "emails" | "notifications" | "settings";
 
-export const MEMBER_MODULES: { key: ModuleKey; label: string; description: string; view: Permission[]; edit: Permission[] }[] = [
+export const MEMBER_MODULES: { key: ModuleKey; label: string; description: string; view: Permission[]; edit: Permission[]; levels?: AccessLevel[] }[] = [
   { key: "dashboard", label: "Dashboard (parcerias)", description: "Empresas, pipeline, tarefas e comunicações.", view: ["partnerships:read"], edit: ["partnerships:write"] },
   { key: "inventory", label: "Inventário", description: "A área /inventory (ver e registar movimentos).", view: ["inventory:read"], edit: ["inventory:write"] },
   { key: "sponsors", label: "Patrocinadores", description: "Lista de patrocinadores e escalões.", view: ["sponsors:read"], edit: ["sponsors:write"] },
@@ -84,6 +86,14 @@ export const MEMBER_MODULES: { key: ModuleKey; label: string; description: strin
   { key: "departments", label: "Departamentos", description: "Textos e vagas dos departamentos.", view: ["departments:read"], edit: ["departments:write"] },
   { key: "team", label: "Equipa", description: "Lista de membros da equipa.", view: ["team:read"], edit: ["team:write"] },
   { key: "form", label: "Formulário de candidatura", description: "Campos do formulário.", view: ["form:read"], edit: ["form:manage"] },
+  { key: "applications", label: "Candidaturas", description: "Candidaturas, quadro por fases e vagas (dados pessoais e CVs). Não inclui apagar.", view: ["applications:read"], edit: ["applications:write"] },
+  { key: "interviews", label: "Entrevistas", description: "Horários e marcações de entrevistas.", view: [], edit: ["interviews:manage"], levels: ["hidden", "edit"] },
+  { key: "contacts", label: "Contactos", description: "Mensagens recebidas pelo formulário de contacto.", view: ["contacts:read"], edit: ["contacts:write"] },
+  { key: "newsletter", label: "Newsletter", description: "Edições, subscritores e envios.", view: [], edit: ["newsletter:manage"], levels: ["hidden", "edit"] },
+  { key: "files", label: "Ficheiros", description: "Biblioteca de ficheiros do site.", view: [], edit: ["files:manage"], levels: ["hidden", "edit"] },
+  { key: "emails", label: "Emails", description: "Registo dos emails enviados pelo site.", view: ["emails:read"], edit: [], levels: ["hidden", "view"] },
+  { key: "notifications", label: "Notificações", description: "Que caixas recebem cada aviso interno.", view: [], edit: ["notifications:manage"], levels: ["hidden", "edit"] },
+  { key: "settings", label: "Definições", description: "Textos do site, marca, contactos e números da home.", view: [], edit: ["content:write"], levels: ["hidden", "edit"] },
 ];
 
 export type MemberAccess = Record<ModuleKey, AccessLevel>;
@@ -98,6 +108,14 @@ export const MEMBER_ACCESS_DEFAULT: MemberAccess = {
   departments: "hidden",
   team: "hidden",
   form: "view",
+  applications: "hidden",
+  interviews: "hidden",
+  contacts: "hidden",
+  newsletter: "hidden",
+  files: "hidden",
+  emails: "hidden",
+  notifications: "hidden",
+  settings: "hidden",
 };
 
 export function memberPermissions(access: Partial<MemberAccess> = {}): Permission[] {

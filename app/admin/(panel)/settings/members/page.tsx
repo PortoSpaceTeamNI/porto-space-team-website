@@ -13,7 +13,7 @@ export default async function MemberAccessPage() {
   return (
     <>
       <PageHeader title="Acesso dos membros" description="Escolhe, por módulo, o que o role Membro vê: escondido, só ver (sem editar) ou ver e editar. Aplica-se a todos os membros de imediato." />
-      <MemberAccessForm initial={initial} modules={MEMBER_MODULES.map((m) => ({ key: m.key, label: m.label, description: m.description }))} />
+      <MemberAccessForm initial={initial} modules={MEMBER_MODULES.map((m) => ({ key: m.key, label: m.label, description: m.description, levels: m.levels }))} />
     </>
   );
 }

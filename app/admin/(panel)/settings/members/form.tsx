@@ -14,7 +14,7 @@ const LEVELS: { key: AccessLevel; label: string }[] = [
   { key: "edit", label: "Ver e editar" },
 ];
 
-export function MemberAccessForm({ initial, modules }: { initial: MemberAccess; modules: { key: keyof MemberAccess; label: string; description: string }[] }) {
+export function MemberAccessForm({ initial, modules }: { initial: MemberAccess; modules: { key: keyof MemberAccess; label: string; description: string; levels?: AccessLevel[] }[] }) {
   const [v, setV] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const { run, pending } = useAction();
@@ -39,7 +39,7 @@ export function MemberAccessForm({ initial, modules }: { initial: MemberAccess; 
               <p className="text-sm text-muted-foreground">{m.description}</p>
             </div>
             <div role="radiogroup" aria-label={m.label} className="inline-flex shrink-0 rounded-full border p-0.5">
-              {LEVELS.map((l) => (
+              {LEVELS.filter((l) => !m.levels || m.levels.includes(l.key)).map((l) => (
                 <button
                   key={l.key}
                   type="button"
@@ -56,8 +56,8 @@ export function MemberAccessForm({ initial, modules }: { initial: MemberAccess; 
         ))}
       </Card>
       <p className="text-xs text-muted-foreground">
-        Candidaturas, contactos, emails, newsletter, ficheiros, notificações, utilizadores e definições ficam sempre só para Admin/Superadmin, porque têm dados pessoais.
-        «Só ver» mostra a página mas bloqueia qualquer alteração (também no servidor).
+        Atenção: Candidaturas, Contactos e Emails têm dados pessoais dos candidatos. «Só ver» mostra a página mas bloqueia qualquer alteração (também no servidor).
+        Utilizadores e «Acesso dos membros» são sempre só do Superadmin (permitiam um membro dar-se mais poderes), e apagar candidaturas também.
       </p>
       <div className="sticky bottom-4 flex items-center gap-3 rounded-2xl border bg-background/90 p-3 shadow-lg backdrop-blur">
         <Button type="submit" disabled={pending || !dirty}>Guardar</Button>
