@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Eventos" };
 
 export default async function EventsPage() {
-  const session = await requirePage("content:read");
-  const canEdit = can(session.role, "content:write");
+  const session = await requirePage("events:read");
+  const canEdit = can(session.role, "events:write");
   const rows = await db.select().from(schema.event).orderBy(desc(schema.event.startsAt));
   return (
     <>

@@ -22,7 +22,7 @@ const input = z.object({
 export type ProjectInput = z.input<typeof input>;
 
 export async function saveProject(data: ProjectInput) {
-  return guarded<{ slug: string }>("content:write", async () => {
+  return guarded<{ slug: string }>("projects:write", async () => {
     const { id, ...v } = input.parse(data);
     if (id) await db.update(schema.project).set(v).where(eq(schema.project.id, id));
     else await db.insert(schema.project).values({ ...v, position: await nextPosition(schema.project) });
@@ -32,21 +32,21 @@ export async function saveProject(data: ProjectInput) {
 }
 
 export async function moveProject(id: string, dir: "up" | "down") {
-  return guarded("content:write", async () => {
+  return guarded("projects:write", async () => {
     await movePosition(schema.project, idSchema.parse(id), dirSchema.parse(dir));
     refresh(TAGS.projects);
   });
 }
 
 export async function setProjectVisible(id: string, visible: boolean) {
-  return guarded("content:write", async () => {
+  return guarded("projects:write", async () => {
     await db.update(schema.project).set({ visible }).where(eq(schema.project.id, idSchema.parse(id)));
     refresh(TAGS.projects);
   });
 }
 
 export async function deleteProject(id: string) {
-  return guarded("content:write", async () => {
+  return guarded("projects:write", async () => {
     await db.delete(schema.project).where(eq(schema.project.id, idSchema.parse(id)));
     refresh(TAGS.projects);
   });
@@ -75,7 +75,7 @@ export type SectionsInput = z.input<typeof sectionsInput>;
 
 /** Secções “As nossas equipas” e “Em construção” da página de um projeto (site_setting "project_sections"). */
 export async function saveProjectSections(data: SectionsInput) {
-  return guarded("content:write", async () => {
+  return guarded("projects:write", async () => {
     const { slug, ...v } = sectionsInput.parse(data);
     const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "project_sections")).limit(1);
     const all = { ...((row?.value ?? {}) as Record<string, unknown>) };

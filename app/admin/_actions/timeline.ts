@@ -18,7 +18,7 @@ const input = z.object({
 export type TimelineInput = z.input<typeof input>;
 
 export async function saveTimelineItem(data: TimelineInput) {
-  return guarded("content:write", async () => {
+  return guarded("history:write", async () => {
     const { id, ...v } = input.parse(data);
     if (id) await db.update(schema.timelineItem).set(v).where(eq(schema.timelineItem.id, id));
     else await db.insert(schema.timelineItem).values({ ...v, position: await nextPosition(schema.timelineItem) });
@@ -28,7 +28,7 @@ export async function saveTimelineItem(data: TimelineInput) {
 
 /** Reordena dentro do mesmo ano (a timeline ordena por ano desc, depois posição). */
 export async function moveTimelineItem(id: string, dir: "up" | "down") {
-  return guarded("content:write", async () => {
+  return guarded("history:write", async () => {
     idSchema.parse(id);
     const [row] = await db.select({ y: schema.timelineItem.year }).from(schema.timelineItem).where(eq(schema.timelineItem.id, id));
     if (!row) return;
@@ -39,7 +39,7 @@ export async function moveTimelineItem(id: string, dir: "up" | "down") {
 
 /** Guarda a ordem de todos os marcos de um ano de uma só vez. */
 export async function reorderTimeline(year: number, ids: string[]) {
-  return guarded("content:write", async () => {
+  return guarded("history:write", async () => {
     const y = z.number().int().parse(year);
     const list = z.array(idSchema).max(500).parse(ids);
     await Promise.all(
@@ -52,7 +52,7 @@ export async function reorderTimeline(year: number, ids: string[]) {
 }
 
 export async function deleteTimelineItem(id: string) {
-  return guarded("content:write", async () => {
+  return guarded("history:write", async () => {
     await db.delete(schema.timelineItem).where(eq(schema.timelineItem.id, idSchema.parse(id)));
     refresh(TAGS.timeline);
   });

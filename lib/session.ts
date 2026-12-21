@@ -3,12 +3,14 @@ import { headers } from "next/headers";
 import { cache } from "react";
 import { auth } from "@/lib/auth";
 import { can, type Permission } from "@/lib/authz";
+import { loadMemberAccess } from "@/lib/member-access";
 import type { Role } from "@/db/schema";
 
 /** Sessão atual (memoizada por pedido). Null se não autenticado/aprovado. */
 export const getSession = cache(async () => {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session || session.user.approvalStatus !== "APPROVED") return null;
+  await loadMemberAccess();
   return { ...session, role: session.user.role as Role };
 });
 

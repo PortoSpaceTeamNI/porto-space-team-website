@@ -22,7 +22,7 @@ const input = z.object({
 export type DepartmentInput = z.input<typeof input>;
 
 export async function saveDepartment(data: DepartmentInput) {
-  return guarded("content:write", async () => {
+  return guarded("departments:write", async () => {
     const { id, ...v } = input.parse(data);
     if (id) await db.update(schema.department).set(v).where(eq(schema.department.id, id));
     else await db.insert(schema.department).values({ ...v, position: await nextPosition(schema.department) });
@@ -31,7 +31,7 @@ export async function saveDepartment(data: DepartmentInput) {
 }
 
 export async function setDepartmentFlag(id: string, flag: "open" | "visible", value: boolean) {
-  return guarded("content:write", async () => {
+  return guarded("departments:write", async () => {
     idSchema.parse(id);
     await db
       .update(schema.department)
@@ -42,14 +42,14 @@ export async function setDepartmentFlag(id: string, flag: "open" | "visible", va
 }
 
 export async function moveDepartment(id: string, dir: "up" | "down") {
-  return guarded("content:write", async () => {
+  return guarded("departments:write", async () => {
     await movePosition(schema.department, idSchema.parse(id), dirSchema.parse(dir));
     refresh(TAGS.departments);
   });
 }
 
 export async function deleteDepartment(id: string) {
-  const r = await guarded("content:write", async () => {
+  const r = await guarded("departments:write", async () => {
     idSchema.parse(id);
     const [{ n }] = await db
       .select({ n: count() })

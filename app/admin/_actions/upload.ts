@@ -10,7 +10,7 @@ export async function uploadImage(
   formData: FormData,
 ): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const session = await getSession();
-  if (!session || !(can(session.role, "content:write") || can(session.role, "files:manage"))) {
+  if (!session || !((["content:write", "files:manage", "projects:write", "competitions:write", "events:write", "history:write", "team:write", "departments:write", "sponsors:write"] as const).some((p) => can(session.role, p)))) {
     return { ok: false, error: "Sem permissão" };
   }
   const file = formData.get("file");

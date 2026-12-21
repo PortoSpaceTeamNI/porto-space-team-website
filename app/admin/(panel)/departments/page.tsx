@@ -1,5 +1,7 @@
 import { asc } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { can } from "@/lib/authz";
+import { ReadOnly } from "../../_components/read-only";
 import { requirePage } from "../../_lib/guard";
 import { PageHeader } from "../../_components/page-header";
 import { DepartmentsManager } from "./manager";
@@ -7,7 +9,7 @@ import { DepartmentsManager } from "./manager";
 export const dynamic = "force-dynamic";
 
 export default async function DepartmentsPage() {
-  await requirePage("content:write");
+  const session = await requirePage("departments:read");
   const [departments, counts] = await Promise.all([
     db.select().from(schema.department).orderBy(asc(schema.department.position)),
     db
@@ -23,6 +25,7 @@ export default async function DepartmentsPage() {
         title="Departamentos"
         description="As alterações aparecem no site público de imediato, sem redeploy."
       />
+      <ReadOnly enabled={!can(session.role, "departments:write")}>
       <DepartmentsManager
         items={departments.map((d) => ({
           id: d.id,
@@ -36,6 +39,7 @@ export default async function DepartmentsPage() {
           applications: usage[d.id] ?? 0,
         }))}
       />
+      </ReadOnly>
     </>
   );
 }

@@ -12,8 +12,8 @@ import { ProjectsList } from "./list";
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
-  const session = await requirePage("content:read");
-  const canEdit = can(session.role, "content:write");
+  const session = await requirePage("projects:read");
+  const canEdit = can(session.role, "projects:write");
   const rows = await db
     .select({
       id: schema.project.id,

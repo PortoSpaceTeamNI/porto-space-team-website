@@ -41,7 +41,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Logo } from "@/components/shared/logo";
-import { can, type Permission } from "@/lib/authz";
+import type { Permission } from "@/lib/authz";
 import type { Role } from "@/db/schema";
 
 type NavItem = {
@@ -78,13 +78,13 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Conteúdo",
     items: [
-      { href: "/admin/departments", label: "Departamentos", icon: Building2, permission: "content:write" },
-      { href: "/admin/projects", label: "Projetos", icon: FolderKanban, permission: "content:read" },
-      { href: "/admin/competitions", label: "Competições", icon: Trophy, permission: "content:read" },
-      { href: "/admin/events", label: "Eventos", icon: CalendarDays, permission: "content:read" },
+      { href: "/admin/departments", label: "Departamentos", icon: Building2, permission: "departments:read" },
+      { href: "/admin/projects", label: "Projetos", icon: FolderKanban, permission: "projects:read" },
+      { href: "/admin/competitions", label: "Competições", icon: Trophy, permission: "competitions:read" },
+      { href: "/admin/events", label: "Eventos", icon: CalendarDays, permission: "events:read" },
       { href: "/admin/sponsors", label: "Patrocinadores", icon: Handshake, permission: "sponsors:read" },
-      { href: "/admin/timeline", label: "História", icon: History, permission: "content:read" },
-      { href: "/admin/team", label: "Equipa", icon: Users, permission: "content:write" },
+      { href: "/admin/timeline", label: "História", icon: History, permission: "history:read" },
+      { href: "/admin/team", label: "Equipa", icon: Users, permission: "team:read" },
       { href: "/admin/newsletter", label: "Newsletter", icon: Newspaper, permission: "newsletter:manage" },
       { href: "/admin/files", label: "Ficheiros", icon: FileText, permission: "files:manage" },
     ],
@@ -101,10 +101,11 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
 ];
 
 export function AdminSidebar({
-  role,
+  permissions,
   counts,
 }: {
-  role: Role;
+  role?: Role;
+  permissions: Permission[];
   counts: { applications: number; contacts: number };
 }) {
   const pathname = usePathname();
@@ -122,7 +123,7 @@ export function AdminSidebar({
       </SidebarHeader>
       <SidebarContent className="gap-0 py-2">
         {GROUPS.map((group) => {
-          const items = group.items.filter((i) => !i.permission || can(role, i.permission));
+          const items = group.items.filter((i) => !i.permission || permissions.includes(i.permission));
           if (items.length === 0) return null;
           return (
             <SidebarGroup key={group.label}>

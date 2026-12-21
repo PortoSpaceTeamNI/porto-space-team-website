@@ -21,7 +21,7 @@ const input = z.object({
 export type EventInput = z.input<typeof input>;
 
 export async function saveEvent(data: EventInput) {
-  return guarded("content:write", async () => {
+  return guarded("events:write", async () => {
     const { id, startsAt, endsAt, ...rest } = input.parse(data);
     const v = { ...rest, startsAt: new Date(startsAt), endsAt: endsAt ? new Date(endsAt) : null };
     if (v.endsAt && v.endsAt < v.startsAt) throw new z.ZodError([{ code: "custom", path: [], message: "O fim é anterior ao início" }]);
@@ -32,14 +32,14 @@ export async function saveEvent(data: EventInput) {
 }
 
 export async function deleteEvent(id: string) {
-  return guarded("content:write", async () => {
+  return guarded("events:write", async () => {
     await db.delete(schema.event).where(eq(schema.event.id, idSchema.parse(id)));
     refresh(TAGS.events);
   });
 }
 
 export async function archiveEvent(id: string, archived: boolean) {
-  return guarded("content:write", async () => {
+  return guarded("events:write", async () => {
     await db.update(schema.event).set({ archivedAt: archived ? new Date() : null }).where(eq(schema.event.id, idSchema.parse(id)));
     refresh(TAGS.events);
   });

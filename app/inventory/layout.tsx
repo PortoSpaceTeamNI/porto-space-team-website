@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+import { loadMemberAccess } from "@/lib/member-access";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { can } from "@/lib/authz";
@@ -39,6 +40,7 @@ export default async function InventoryLayout({ children }: { children: React.Re
   const session = await auth.api.getSession({ headers: h });
   if (!session) redirect(`/inventory/sign-in?next=${encodeURIComponent(path)}`);
   if (session.user.approvalStatus !== "APPROVED") redirect("/admin/pending");
+  await loadMemberAccess();
   const role = session.user.role as Role;
   if (!can(role, "inventory:read")) redirect("/admin");
 

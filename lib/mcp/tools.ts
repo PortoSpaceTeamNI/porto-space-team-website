@@ -123,7 +123,7 @@ export const TOOLS: Tool[] = [
   defTool({
     name: "competitions_list",
     description: "Competições do site (incluindo arquivadas, marcadas).",
-    permission: "content:read",
+    permission: "competitions:read",
     schema: z.object({}),
     run: async () =>
       (await db.select().from(schema.competition).orderBy(desc(schema.competition.startsAt))).map((c) => ({

@@ -9,8 +9,8 @@ import { CompetitionsManager } from "./manager";
 export const dynamic = "force-dynamic";
 
 export default async function CompetitionsPage() {
-  const session = await requirePage("content:read");
-  const canEdit = can(session.role, "content:write");
+  const session = await requirePage("competitions:read");
+  const canEdit = can(session.role, "competitions:write");
   const rows = await db.select().from(schema.competition).orderBy(desc(schema.competition.startsAt));
   return (
     <>

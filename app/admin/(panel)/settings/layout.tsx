@@ -1,16 +1,19 @@
+import { can } from "@/lib/authz";
 import { CONTENT_PAGES } from "@/lib/site-content-pages";
+import { getSession } from "@/lib/session";
 import { SettingsNav } from "./settings-nav";
 
-const ITEMS = [
-  { href: "/admin/settings", label: "Geral e acessos" },
-  { href: "/admin/settings/brand", label: "Marca e contactos" },
-  ...CONTENT_PAGES.map((p) => ({ href: `/admin/settings/texts/${p.slug}`, label: p.title })),
-];
-
-export default function SettingsLayout({ children }: { children: React.ReactNode }) {
+export default async function SettingsLayout({ children }: { children: React.ReactNode }) {
+  const session = await getSession();
+  const items = [
+    { href: "/admin/settings", label: "Geral e acessos" },
+    ...(can(session?.role, "users:manage") ? [{ href: "/admin/settings/members", label: "Acesso dos membros" }] : []),
+    { href: "/admin/settings/brand", label: "Marca e contactos" },
+    ...CONTENT_PAGES.map((p) => ({ href: `/admin/settings/texts/${p.slug}`, label: p.title })),
+  ];
   return (
     <>
-      <SettingsNav items={ITEMS} />
+      <SettingsNav items={items} />
       {children}
     </>
   );

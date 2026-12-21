@@ -22,7 +22,7 @@ const input = z.object({
 export type CompetitionInput = z.input<typeof input>;
 
 export async function saveCompetition(data: CompetitionInput) {
-  return guarded("content:write", async () => {
+  return guarded("competitions:write", async () => {
     const { id, startsAt, endsAt, ...rest } = input.parse(data);
     const v = { ...rest, startsAt: new Date(startsAt), endsAt: endsAt ? new Date(endsAt) : null };
     if (v.endsAt && v.endsAt < v.startsAt) throw new z.ZodError([{ code: "custom", path: [], message: "O fim é anterior ao início" }]);
@@ -33,7 +33,7 @@ export async function saveCompetition(data: CompetitionInput) {
 }
 
 export async function deleteCompetition(id: string) {
-  return guarded("content:write", async () => {
+  return guarded("competitions:write", async () => {
     await db.delete(schema.competition).where(eq(schema.competition.id, idSchema.parse(id)));
     refresh(TAGS.competitions);
   });
@@ -41,7 +41,7 @@ export async function deleteCompetition(id: string) {
 
 /** Arquiva (some do site, fica guardada) ou repõe uma competição. */
 export async function archiveCompetition(id: string, archived: boolean) {
-  return guarded("content:write", async () => {
+  return guarded("competitions:write", async () => {
     await db
       .update(schema.competition)
       .set({ archivedAt: archived ? new Date() : null })

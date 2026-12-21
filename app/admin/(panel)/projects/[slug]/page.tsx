@@ -10,7 +10,7 @@ import { ProjectEditor, type ProjectDraft } from "./editor";
 export const dynamic = "force-dynamic";
 
 export default async function ProjectEditorPage({ params }: { params: Promise<{ slug: string }> }) {
-  await requirePage("content:write");
+  await requirePage("projects:write");
   const { slug } = await params;
   let initial: ProjectDraft | null = null;
   if (slug !== "new") {

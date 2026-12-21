@@ -29,6 +29,19 @@ export const PERMISSIONS = [
   "mcp:manage", // ligar o Claude (MCP) ao site: tokens e interruptor (owner/admin)
   "inventory:access", // convidar/remover contas só-inventário (owner/admin)
   "form:manage", // editar o formulário de candidatura (só owner/admin)
+  // módulos de conteúdo (permitem definir o que os membros veem/editam, ver MODULES)
+  "projects:read",
+  "projects:write",
+  "competitions:read",
+  "competitions:write",
+  "events:read",
+  "events:write",
+  "history:read",
+  "history:write",
+  "departments:read",
+  "departments:write",
+  "team:read",
+  "team:write",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -46,12 +59,63 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "emails:read",
     "inventory:read",
   ],
-  editor: ["content:read", "content:write", "newsletter:manage", "files:manage", "contacts:read", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
-  member: ["sponsors:read", "content:read", "form:read", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
+  editor: ["content:read", "content:write", "projects:read", "projects:write", "competitions:read", "competitions:write", "events:read", "events:write", "history:read", "history:write", "departments:read", "departments:write", "team:read", "team:write", "newsletter:manage", "files:manage", "contacts:read", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
+  member: [], // calculado a partir de MEMBER_ACCESS_DEFAULT (e das escolhas do Superadmin), ver abaixo
   viewer: ["applications:read", "contacts:read", "inventory:read", "partnerships:read"],
   // só a área autónoma /inventory; nada do /admin
   inventory: ["inventory:read", "inventory:write"],
 };
+
+/* ------------------------------------------------------------------ */
+/* Acesso dos membros: o Superadmin escolhe, por módulo, o nível       */
+/* ------------------------------------------------------------------ */
+
+export type AccessLevel = "hidden" | "view" | "edit";
+export type ModuleKey = "dashboard" | "inventory" | "sponsors" | "projects" | "competitions" | "events" | "history" | "departments" | "team" | "form";
+
+export const MEMBER_MODULES: { key: ModuleKey; label: string; description: string; view: Permission[]; edit: Permission[] }[] = [
+  { key: "dashboard", label: "Dashboard (parcerias)", description: "Empresas, pipeline, tarefas e comunicações.", view: ["partnerships:read"], edit: ["partnerships:write"] },
+  { key: "inventory", label: "Inventário", description: "A área /inventory (ver e registar movimentos).", view: ["inventory:read"], edit: ["inventory:write"] },
+  { key: "sponsors", label: "Patrocinadores", description: "Lista de patrocinadores e escalões.", view: ["sponsors:read"], edit: ["sponsors:write"] },
+  { key: "projects", label: "Projetos", description: "Páginas de projeto, galerias e equipas.", view: ["projects:read"], edit: ["projects:write"] },
+  { key: "competitions", label: "Competições", description: "Competições ativas e arquivadas.", view: ["competitions:read"], edit: ["competitions:write"] },
+  { key: "events", label: "Eventos", description: "Eventos em que participamos.", view: ["events:read"], edit: ["events:write"] },
+  { key: "history", label: "História", description: "Cronologia da página Sobre.", view: ["history:read"], edit: ["history:write"] },
+  { key: "departments", label: "Departamentos", description: "Textos e vagas dos departamentos.", view: ["departments:read"], edit: ["departments:write"] },
+  { key: "team", label: "Equipa", description: "Lista de membros da equipa.", view: ["team:read"], edit: ["team:write"] },
+  { key: "form", label: "Formulário de candidatura", description: "Campos do formulário.", view: ["form:read"], edit: ["form:manage"] },
+];
+
+export type MemberAccess = Record<ModuleKey, AccessLevel>;
+export const MEMBER_ACCESS_DEFAULT: MemberAccess = {
+  dashboard: "edit",
+  inventory: "edit",
+  sponsors: "view",
+  projects: "view",
+  competitions: "view",
+  events: "view",
+  history: "view",
+  departments: "hidden",
+  team: "hidden",
+  form: "view",
+};
+
+export function memberPermissions(access: Partial<MemberAccess> = {}): Permission[] {
+  const out = new Set<Permission>();
+  for (const m of MEMBER_MODULES) {
+    const level = access[m.key] ?? MEMBER_ACCESS_DEFAULT[m.key];
+    if (level === "hidden") continue;
+    m.view.forEach((p) => out.add(p));
+    if (level === "edit") m.edit.forEach((p) => out.add(p));
+  }
+  return [...out];
+}
+
+/** Aplica o acesso escolhido às permissões do role `member` (chamado ao ler a sessão). */
+export function applyMemberAccess(access: Partial<MemberAccess> | null | undefined) {
+  ROLE_PERMISSIONS.member = memberPermissions(access ?? {});
+}
+applyMemberAccess(null);
 
 export const ROLE_LABELS: Record<Role, { label: string; description: string }> = {
   owner: { label: "Superadmin", description: "Acesso total. Único que adiciona e remove pessoas e define roles." },

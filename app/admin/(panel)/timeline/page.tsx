@@ -9,8 +9,8 @@ import { TimelineManager } from "./manager";
 export const dynamic = "force-dynamic";
 
 export default async function TimelinePage() {
-  const session = await requirePage("content:read");
-  const canEdit = can(session.role, "content:write");
+  const session = await requirePage("history:read");
+  const canEdit = can(session.role, "history:write");
   const rows = await db.select().from(schema.timelineItem).orderBy(desc(schema.timelineItem.year), asc(schema.timelineItem.position));
   return (
     <>

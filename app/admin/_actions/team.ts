@@ -20,7 +20,7 @@ const input = z.object({
 export type TeamInput = z.input<typeof input>;
 
 export async function saveTeamMember(data: TeamInput) {
-  return guarded("content:write", async () => {
+  return guarded("team:write", async () => {
     const { id, ...v } = input.parse(data);
     if (id) await db.update(schema.teamMember).set(v).where(eq(schema.teamMember.id, id));
     else await db.insert(schema.teamMember).values({ ...v, position: await nextPosition(schema.teamMember) });
@@ -29,7 +29,7 @@ export async function saveTeamMember(data: TeamInput) {
 }
 
 export async function moveTeamMember(id: string, dir: "up" | "down") {
-  return guarded("content:write", async () => {
+  return guarded("team:write", async () => {
     await movePosition(schema.teamMember, idSchema.parse(id), dirSchema.parse(dir));
     refresh(TAGS.team);
   });
@@ -37,7 +37,7 @@ export async function moveTeamMember(id: string, dir: "up" | "down") {
 
 /** Guarda a ordem completa da equipa de uma só vez. */
 export async function reorderTeam(ids: string[]) {
-  return guarded("content:write", async () => {
+  return guarded("team:write", async () => {
     const list = z.array(idSchema).max(1000).parse(ids);
     await Promise.all(list.map((id, i) => db.update(schema.teamMember).set({ position: i }).where(eq(schema.teamMember.id, id))));
     refresh(TAGS.team);
@@ -46,7 +46,7 @@ export async function reorderTeam(ids: string[]) {
 
 /** Mostra/esconde vários membros no site. */
 export async function setTeamVisibility(ids: string[], visible: boolean) {
-  return guarded("content:write", async () => {
+  return guarded("team:write", async () => {
     const list = z.array(idSchema).min(1).max(1000).parse(ids);
     await db.update(schema.teamMember).set({ visible: z.boolean().parse(visible) }).where(inArray(schema.teamMember.id, list));
     refresh(TAGS.team);
@@ -54,7 +54,7 @@ export async function setTeamVisibility(ids: string[], visible: boolean) {
 }
 
 export async function deleteTeamMember(id: string) {
-  return guarded("content:write", async () => {
+  return guarded("team:write", async () => {
     await db.delete(schema.teamMember).where(eq(schema.teamMember.id, idSchema.parse(id)));
     refresh(TAGS.team);
   });
@@ -75,7 +75,7 @@ const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 
 /** Importa vários membros de uma vez (linhas já lidas do Excel no browser). */
 export async function importTeamMembers(rows: TeamImportRow[]) {
-  return guarded("content:write", async () => {
+  return guarded("team:write", async () => {
     const list = z.array(importRow).min(1, "O ficheiro não tem linhas").max(500, "Máximo de 500 linhas por importação").parse(rows);
     const depts = await db.select({ id: schema.department.id, name: schema.department.name, slug: schema.department.slug, code: schema.department.code }).from(schema.department);
     const findDept = (q: string) => {
