@@ -21,6 +21,9 @@ export const PERMISSIONS = [
   "partnerships:read",
   "partnerships:write",
   "sponsors:write",
+  "sponsors:read", // ver (sem editar) patrocinadores
+  "content:read", // ver (sem editar) projetos, competições e história
+  "form:read", // ver (sem editar) o formulário de candidatura
   "notifications:manage", // quem recebe os avisos internos (só owner/admin)
   "form:manage", // editar o formulário de candidatura (só owner/admin)
 ] as const;
@@ -40,15 +43,15 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "emails:read",
     "inventory:read",
   ],
-  editor: ["content:write", "newsletter:manage", "files:manage", "contacts:read", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
-  member: ["sponsors:write", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
+  editor: ["content:read", "content:write", "newsletter:manage", "files:manage", "contacts:read", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
+  member: ["sponsors:read", "content:read", "form:read", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
   viewer: ["applications:read", "contacts:read", "inventory:read", "partnerships:read"],
 };
 
 export const ROLE_LABELS: Record<Role, { label: string; description: string }> = {
   owner: { label: "Superadmin", description: "Acesso total. Único que adiciona e remove pessoas e define roles." },
   admin: { label: "Admin", description: "Gere e edita tudo, mas não pode adicionar nem remover pessoas." },
-  member: { label: "Membro", description: "Não edita nem apaga informação do site. Só edita o dashboard, patrocinadores e inventário." },
+  member: { label: "Membro", description: "Não edita nem apaga informação do site. Vê projetos, competições, patrocinadores, história e formulário, mas só edita o dashboard e o inventário." },
   recruiter: {
     label: "Recrutamento",
     description: "Candidaturas, entrevistas e contactos. Sem acesso a conteúdo do site.",

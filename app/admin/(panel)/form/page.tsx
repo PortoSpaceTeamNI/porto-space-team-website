@@ -2,6 +2,8 @@ import { asc } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { toFormFieldDTO } from "@/lib/data";
 import { DEFAULT_FIELDS } from "@/lib/form-fields";
+import { can } from "@/lib/authz";
+import { ReadOnly } from "../../_components/read-only";
 import { PageHeader } from "../../_components/page-header";
 import { requirePage } from "../../_lib/guard";
 import { FormManager } from "./manager";
@@ -10,7 +12,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Formulário de candidatura" };
 
 export default async function FormPage() {
-  await requirePage("form:manage");
+  const session = await requirePage("form:read");
+  const canEdit = can(session.role, "form:manage");
   const rows = await db.select().from(schema.formField).orderBy(asc(schema.formField.position), asc(schema.formField.createdAt));
   const migrated = rows.length > 0;
   return (
@@ -24,7 +27,9 @@ export default async function FormPage() {
           A tabela de campos ainda está vazia (migração por aplicar). O site usa o formulário original até lá.
         </p>
       )}
-      <FormManager fields={migrated ? rows.map(toFormFieldDTO) : DEFAULT_FIELDS} editable={migrated} />
+      <ReadOnly enabled={!canEdit}>
+        <FormManager fields={migrated ? rows.map(toFormFieldDTO) : DEFAULT_FIELDS} editable={migrated} />
+      </ReadOnly>
     </>
   );
 }

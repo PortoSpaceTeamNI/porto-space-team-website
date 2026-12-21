@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { db, schema } from "@/db";
 import { Button } from "@/components/ui/button";
+import { can } from "@/lib/authz";
+import { ReadOnly } from "../../_components/read-only";
 import { requirePage } from "../../_lib/guard";
 import { PageHeader } from "../../_components/page-header";
 import { ProjectsList } from "./list";
@@ -10,7 +12,8 @@ import { ProjectsList } from "./list";
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
-  await requirePage("content:write");
+  const session = await requirePage("content:read");
+  const canEdit = can(session.role, "content:write");
   const rows = await db
     .select({
       id: schema.project.id,
@@ -28,12 +31,16 @@ export default async function ProjectsPage() {
         title="Projetos"
         description="Cada projeto tem a sua página no site."
         actions={
-          <Button asChild>
-            <Link href="/admin/projects/new"><Plus /> Novo projeto</Link>
-          </Button>
+          canEdit ? (
+            <Button asChild>
+              <Link href="/admin/projects/new"><Plus /> Novo projeto</Link>
+            </Button>
+          ) : undefined
         }
       />
-      <ProjectsList items={rows.map((r) => ({ ...r, tagline: r.tagline.pt }))} />
+      <ReadOnly enabled={!canEdit}>
+        <ProjectsList items={rows.map((r) => ({ ...r, tagline: r.tagline.pt }))} />
+      </ReadOnly>
     </>
   );
 }

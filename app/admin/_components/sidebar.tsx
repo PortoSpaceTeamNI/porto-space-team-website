@@ -59,7 +59,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Recrutamento",
     items: [
       { href: "/admin/applications", label: "Candidaturas", icon: Inbox, permission: "applications:read", badge: "applications" },
-      { href: "/admin/form", label: "Formulário", icon: ClipboardList, permission: "form:manage" },
+      { href: "/admin/form", label: "Formulário", icon: ClipboardList, permission: "form:read" },
       { href: "/admin/interviews", label: "Entrevistas", icon: CalendarClock, permission: "interviews:manage" },
       { href: "/admin/contacts", label: "Contactos", icon: Mail, permission: "contacts:read", badge: "contacts" },
     ],
@@ -75,10 +75,10 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Conteúdo",
     items: [
       { href: "/admin/departments", label: "Departamentos", icon: Building2, permission: "content:write" },
-      { href: "/admin/projects", label: "Projetos", icon: FolderKanban, permission: "content:write" },
-      { href: "/admin/competitions", label: "Competições", icon: Trophy, permission: "content:write" },
-      { href: "/admin/sponsors", label: "Patrocinadores", icon: Handshake, permission: "sponsors:write" },
-      { href: "/admin/timeline", label: "História", icon: History, permission: "content:write" },
+      { href: "/admin/projects", label: "Projetos", icon: FolderKanban, permission: "content:read" },
+      { href: "/admin/competitions", label: "Competições", icon: Trophy, permission: "content:read" },
+      { href: "/admin/sponsors", label: "Patrocinadores", icon: Handshake, permission: "sponsors:read" },
+      { href: "/admin/timeline", label: "História", icon: History, permission: "content:read" },
       { href: "/admin/team", label: "Equipa", icon: Users, permission: "content:write" },
       { href: "/admin/newsletter", label: "Newsletter", icon: Newspaper, permission: "newsletter:manage" },
       { href: "/admin/files", label: "Ficheiros", icon: FileText, permission: "files:manage" },
