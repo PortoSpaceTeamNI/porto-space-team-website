@@ -14,7 +14,11 @@ export function VerifyEmailResult({ token }: { token?: string }) {
   useEffect(() => {
     if (!token || started.current) return;
     started.current = true;
-    authClient.verifyEmail({ query: { token } }).then(({ error }) => setState(error ? "error" : "ok"));
+    authClient
+      .verifyEmail({ query: { token } })
+      // só é sucesso se o servidor o confirmar explicitamente
+      .then(({ data, error }) => setState(!error && data?.status === true ? "ok" : "error"))
+      .catch(() => setState("error"));
   }, [token]);
 
   if (state === "loading")
