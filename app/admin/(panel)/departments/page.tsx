@@ -23,7 +23,7 @@ export default async function DepartmentsPage() {
     <>
       <PageHeader
         title="Departamentos"
-        description="As alterações aparecem no site público de imediato, sem redeploy."
+        description="Aqui editas o que aparece no site público (aparece de imediato, sem redeploy). As vagas abertas e o texto que o candidato lê ao escolher o departamento editam-se em Candidaturas → Editar departamentos e vagas."
       />
       <ReadOnly enabled={!can(session.role, "departments:write")}>
       <DepartmentsManager

@@ -123,14 +123,6 @@ export function DepartmentsManager({ items }: { items: Item[] }) {
             <div className="flex flex-wrap items-center gap-4">
               <label className="flex items-center gap-2 text-sm">
                 <Switch
-                  checked={d.open}
-                  disabled={pending}
-                  onCheckedChange={(v) => run(() => setDepartmentFlag(d.id, "open", v))}
-                />
-                Aberto
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <Switch
                   checked={d.visible}
                   disabled={pending}
                   onCheckedChange={(v) => run(() => setDepartmentFlag(d.id, "visible", v))}
@@ -206,9 +198,6 @@ export function DepartmentsManager({ items }: { items: Item[] }) {
                 onChange={(skills) => setDraft({ ...draft, skills })}
               />
               <div className="flex gap-6">
-                <label className="flex items-center gap-2 text-sm">
-                  <Switch checked={draft.open} onCheckedChange={(open) => setDraft({ ...draft, open })} /> Aceita candidaturas
-                </label>
                 <label className="flex items-center gap-2 text-sm">
                   <Switch checked={draft.visible} onCheckedChange={(visible) => setDraft({ ...draft, visible })} /> Visível no site
                 </label>
