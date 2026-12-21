@@ -59,6 +59,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.2",
     "eslint-config-next": "16.1.4",
+    "server-only": "^0.0.1",
     "tailwindcss": "^4.1.18",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3"

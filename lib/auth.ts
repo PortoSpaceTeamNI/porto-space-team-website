@@ -54,6 +54,10 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
+        after: async (u) => {
+          // diagnóstico (só ids, sem dados pessoais)
+          console.log("[auth] utilizador criado", u.id);
+        },
         before: async (u) => {
           const owner = env().OWNER_EMAIL?.toLowerCase();
           if (owner && u.email.toLowerCase() === owner) {

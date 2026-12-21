@@ -66,7 +66,7 @@ export const getTeam = cache(
   { tags: [TAGS.team], revalidate: HOUR },
 );
 
-export const getCompetitions = cache(
+const cachedCompetitions = cache(
   async () =>
     db.select().from(schema.competition).where(eq(schema.competition.visible, true)).orderBy(desc(schema.competition.startsAt)),
   ["competitions"],
@@ -74,7 +74,7 @@ export const getCompetitions = cache(
 );
 
 /** Próxima competição (countdown da home). A data é guardada como ISO para serializar na cache. */
-export const getNextCompetition = cache(
+const cachedNextCompetition = cache(
   async () => {
     const [row] = await db
       .select()
@@ -87,6 +87,22 @@ export const getNextCompetition = cache(
   ["next-competition"],
   { tags: [TAGS.competitions], revalidate: 600 },
 );
+
+/**
+ * `unstable_cache` serializa em JSON: as datas voltam como string.
+ * Reidratamos para Date para o resto da app poder confiar nos tipos.
+ */
+type Competition = typeof schema.competition.$inferSelect;
+const revive = (r: Competition): Competition => ({
+  ...r,
+  startsAt: new Date(r.startsAt),
+  endsAt: r.endsAt ? new Date(r.endsAt) : null,
+});
+export const getCompetitions = async () => (await cachedCompetitions()).map(revive);
+export const getNextCompetition = async () => {
+  const row = await cachedNextCompetition();
+  return row ? revive(row) : null;
+};
 
 export type SiteStats = { founded: number; members: number; projects: number };
 export const getSiteStats = cache(
