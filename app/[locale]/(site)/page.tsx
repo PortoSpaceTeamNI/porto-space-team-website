@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
+import { SponsorsGrid } from "@/components/site/sponsors-grid";
 import { Reveal } from "@/components/shared/reveal";
 import { Countdown } from "@/components/site/countdown";
 import { groupDepartments } from "@/lib/department-groups";
@@ -31,7 +32,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   ]);
   const allSponsors = sponsorGroups.flatMap((g) => g.sponsors);
   const flaggedSponsors = allSponsors.filter((s) => s.showOnHome);
-  const topSponsors = (flaggedSponsors.length > 0 ? flaggedSponsors : allSponsors).slice(0, 12);
+  const topSponsors = flaggedSponsors.length > 0 ? flaggedSponsors : allSponsors;
+  // Na home os patrocinadores aparecem por escalão (o maior, p.ex. Diamond, em destaque); escalões baixos limitados.
+  const topIds = new Set(topSponsors.map((x) => x.id));
+  const homeGroups = sponsorGroups
+    .map((g) => ({ ...g, sponsors: g.sponsors.filter((x) => topIds.has(x.id)).slice(0, g.tier <= 1 ? 6 : 8) }))
+    .filter((g) => g.sponsors.length > 0);
+  const tSponsors = await getTranslations("sponsors");
 
   return (
     <>
@@ -218,16 +225,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
             <p className="eyebrow">{t("sponsors.eyebrow")}</p>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight">{t("sponsors.title")}</h2>
           </Reveal>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            {topSponsors.map((s) => (
-              <div key={s.id} className="surface flex h-28 w-[calc((100%-0.75rem)/2)] items-center justify-center p-6 sm:w-[calc((100%-2.25rem)/4)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.logoLight} alt={s.name} className="max-h-full max-w-full object-contain dark:hidden" loading="lazy" />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.logoDark ?? s.logoLight} alt={s.name} className="hidden max-h-full max-w-full object-contain dark:block dark:[&:not([src*=dark])]:invert-0" loading="lazy" />
-              </div>
-            ))}
-          </div>
+          <Reveal className="mt-10">
+            <SponsorsGrid groups={homeGroups} locale={locale} visitLabel={(name) => tSponsors("visit", { name })} className="space-y-12" />
+          </Reveal>
           <p className="mt-6 text-center">
             <Link href="/sponsors" className="text-sm text-muted-foreground hover:text-foreground">
               {t("sponsors.cta")} →
