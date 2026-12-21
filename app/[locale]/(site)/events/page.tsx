@@ -7,6 +7,7 @@ import { Reveal } from "@/components/shared/reveal";
 import { EmptyState, PageHero } from "@/components/site/page-hero";
 import { getEvents } from "@/lib/data";
 import { pageMetadata } from "@/lib/seo";
+import { Countdown } from "@/components/site/countdown";
 import { cn } from "@/lib/utils";
 
 type Props = { params: Promise<{ locale: Locale }> };
@@ -38,6 +39,8 @@ export default async function EventsPage({ params }: Props) {
     return `${format.dateTime(c.startsAt, { day: "numeric", month: "short" })} – ${format.dateTime(c.endsAt, opts)}`;
   };
 
+  const th = await getTranslations("home");
+  const cdLabels = { days: th("countdown.days"), hours: th("countdown.hours"), minutes: th("countdown.minutes"), seconds: th("countdown.seconds"), live: th("countdown.live") };
   const renderCard = (c: Ev, muted?: boolean) => {
     const live = c.startsAt.getTime() <= now && !isOver(c);
     return (
@@ -51,6 +54,11 @@ export default async function EventsPage({ params }: Props) {
               <span className={cn("size-1.5 rounded-full", live ? "animate-pulse bg-primary" : "bg-muted-foreground")} />
               {live ? t("badge.live") : t("badge.upcoming")}
             </span>
+          )}
+          {!muted && !live && (
+            <div className="mb-4">
+              <Countdown compact target={c.startsAt.toISOString()} labels={cdLabels} />
+            </div>
           )}
           <h3 className="text-2xl font-semibold tracking-tight">{c.title[locale] || c.title.pt}</h3>
           <p className="mt-3 whitespace-pre-line text-muted-foreground">{c.description[locale] || c.description.pt}</p>
