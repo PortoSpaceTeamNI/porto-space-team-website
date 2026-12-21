@@ -194,18 +194,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
       {/* PATROCINADORES */}
       {topSponsors.length > 0 && (
         <section className="container-pst pb-24">
-          <Reveal className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="eyebrow">{t("sponsors.eyebrow")}</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight">{t("sponsors.title")}</h2>
-            </div>
-            <Link href="/sponsors" className="text-sm text-muted-foreground hover:text-foreground">
-              {t("sponsors.cta")} →
-            </Link>
+          <Reveal className="text-center">
+            <p className="eyebrow">{t("sponsors.eyebrow")}</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight">{t("sponsors.title")}</h2>
           </Reveal>
-          <div className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-4">
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
             {topSponsors.map((s) => (
-              <div key={s.id} className="flex h-28 items-center justify-center bg-card p-6">
+              <div key={s.id} className="surface flex h-28 w-[calc((100%-0.75rem)/2)] items-center justify-center p-6 sm:w-[calc((100%-2.25rem)/4)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={s.logoLight} alt={s.name} className="max-h-full max-w-full object-contain dark:hidden" loading="lazy" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -213,6 +208,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
               </div>
             ))}
           </div>
+          <p className="mt-6 text-center">
+            <Link href="/sponsors" className="text-sm text-muted-foreground hover:text-foreground">
+              {t("sponsors.cta")} →
+            </Link>
+          </p>
         </section>
       )}
 

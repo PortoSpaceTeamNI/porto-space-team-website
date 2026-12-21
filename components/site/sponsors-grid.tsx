@@ -15,10 +15,10 @@ export type GridGroup = { id: string; name: Loc; tier: number; sponsors: GridSpo
 
 /** Classes por escalão (1 = maior). Usa container queries para funcionar igual no site e na pré-visualização do admin. */
 const TIERS = {
-  1: { list: "grid-cols-1 @2xl:grid-cols-2", tile: "min-h-52 p-6 sm:p-8", logo: "h-24 @2xl:h-28" },
-  2: { list: "grid-cols-2 @2xl:grid-cols-3", tile: "min-h-40 p-5", logo: "h-16 @2xl:h-20" },
-  3: { list: "grid-cols-2 @lg:grid-cols-3 @3xl:grid-cols-4", tile: "min-h-32 p-4", logo: "h-12 @2xl:h-14" },
-  4: { list: "grid-cols-3 @lg:grid-cols-4 @3xl:grid-cols-6", tile: "min-h-24 p-3", logo: "h-8 @2xl:h-10" },
+  1: { item: "w-full @2xl:w-[calc((100%-1rem)/2)]", tile: "min-h-52 p-6 sm:p-8", logo: "h-24 @2xl:h-28" },
+  2: { item: "w-[calc((100%-1rem)/2)] @2xl:w-[calc((100%-2rem)/3)]", tile: "min-h-40 p-5", logo: "h-16 @2xl:h-20" },
+  3: { item: "w-[calc((100%-1rem)/2)] @lg:w-[calc((100%-2rem)/3)] @3xl:w-[calc((100%-3rem)/4)]", tile: "min-h-32 p-4", logo: "h-12 @2xl:h-14" },
+  4: { item: "w-[calc((100%-2rem)/3)] @lg:w-[calc((100%-3rem)/4)] @3xl:w-[calc((100%-5rem)/6)]", tile: "min-h-24 p-3", logo: "h-8 @2xl:h-10" },
 } as const;
 
 export function tierOf(tier: number): 1 | 2 | 3 | 4 {
@@ -100,14 +100,15 @@ export function SponsorsGrid({
         return (
           <section key={g.id} aria-labelledby={`cat-${g.id}`}>
             <div className="flex items-center gap-4">
-              <h2 id={`cat-${g.id}`} className="eyebrow shrink-0">
+              <span className="h-px flex-1 bg-border" aria-hidden />
+              <h2 id={`cat-${g.id}`} className="eyebrow shrink-0 text-center">
                 {g.name[locale] || g.name.pt}
               </h2>
               <span className="h-px flex-1 bg-border" aria-hidden />
             </div>
-            <ul className={cn("mt-5 grid gap-3 @lg:gap-4", TIERS[tier].list)}>
+            <ul className="mt-5 flex flex-wrap justify-center gap-4">
               {g.sponsors.map((s) => (
-                <li key={s.id} className="min-w-0">
+                <li key={s.id} className={cn("min-w-0", TIERS[tier].item)}>
                   <Tile sponsor={s} tier={tier} locale={locale} visitLabel={visitLabel} interactive={interactive} />
                 </li>
               ))}
