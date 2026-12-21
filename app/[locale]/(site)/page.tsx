@@ -68,8 +68,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
                   {t("hero.primary")} <ArrowRight />
                 </Link>
               </Button>
-              <Button asChild size="lg" className="group/cta border-transparent bg-foreground text-background shadow-lg shadow-foreground/15 hover:-translate-y-0.5 hover:bg-foreground/90 hover:shadow-xl active:translate-y-0 motion-reduce:hover:translate-y-0">
-                <Link href="/projects">{t("hero.secondary")} <ArrowRight className="transition-transform group-hover/cta:translate-x-0.5 motion-reduce:transition-none" /></Link>
+              <Button asChild size="lg" className="group/cta relative overflow-hidden border-transparent bg-foreground text-background shadow-lg shadow-foreground/15 hover:-translate-y-0.5 hover:bg-foreground hover:shadow-xl active:translate-y-0 motion-reduce:hover:translate-y-0">
+                <Link href="/projects">
+                  <span aria-hidden className="pointer-events-none absolute -right-5 -top-7 size-24 rounded-full bg-primary/70 blur-2xl transition-all duration-500 group-hover/cta:-right-3 group-hover/cta:size-28 group-hover/cta:bg-primary/90 motion-reduce:transition-none" />
+                  <span className="relative inline-flex items-center gap-2">{t("hero.secondary")} <ArrowRight className="transition-transform group-hover/cta:translate-x-0.5 motion-reduce:transition-none" /></span>
+                </Link>
               </Button>
             </Reveal>
 
@@ -132,9 +135,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
                   <p key={i}>{para}</p>
                 ))}
             </div>
-            <Button asChild size="lg" className="mt-6 group/cta border-transparent bg-foreground text-background shadow-lg shadow-foreground/15 hover:-translate-y-0.5 hover:bg-foreground/90 hover:shadow-xl active:translate-y-0 motion-reduce:hover:translate-y-0">
+            <Button asChild size="lg" className="mt-6 group/cta relative overflow-hidden border-transparent bg-foreground text-background shadow-lg shadow-foreground/15 hover:-translate-y-0.5 hover:bg-foreground hover:shadow-xl active:translate-y-0 motion-reduce:hover:translate-y-0">
               <Link href="/about">
-                {t("about.cta")} <ArrowUpRight className="transition-transform group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5 motion-reduce:transition-none" />
+                <span aria-hidden className="pointer-events-none absolute -right-5 -top-7 size-24 rounded-full bg-primary/70 blur-2xl transition-all duration-500 group-hover/cta:-right-3 group-hover/cta:size-28 group-hover/cta:bg-primary/90 motion-reduce:transition-none" />
+                <span className="relative inline-flex items-center gap-2">{t("about.cta")} <ArrowUpRight className="transition-transform group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5 motion-reduce:transition-none" /></span>
               </Link>
             </Button>
           </Reveal>

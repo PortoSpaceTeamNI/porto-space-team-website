@@ -37,7 +37,7 @@ export function McpAccess({ enabled, tokens, endpoint, isOwner }: { enabled: boo
         <div className="max-w-2xl">
           <h2 className="text-lg font-semibold">Claude (MCP)</h2>
           <p className="text-sm text-muted-foreground">
-            Liga o Claude ao site: pesquisar o inventário, tirar/devolver stock, ver candidaturas e competições. Cada token tem as permissões da conta que o criou, e as ações ficam registadas em nome dela.
+            Liga o Claude ao site. Contas Admin e Superadmin podem pedir-lhe tudo o que fazem no painel (editar conteúdo, textos, patrocinadores, candidaturas, entrevistas, newsletter…), e qualquer conta pode usar o inventário. Cada token tem as permissões da conta que o criou, e as ações ficam registadas em nome dela. Apagar e enviar em massa exigem confirmação.
           </p>
         </div>
         <label className="flex items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm">

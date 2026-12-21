@@ -7,6 +7,7 @@ import { loadActor } from "@/lib/inventory/context";
 import { InventoryError } from "@/lib/inventory/errors";
 import { getItemDetail, listLowStock, listOpenLoans, searchAll } from "@/lib/inventory/queries";
 import { returnStock, takeStock } from "@/lib/inventory/ops-stock";
+import { ADMIN_TOOLS } from "./admin-tools";
 import type { McpPrincipal } from "./tokens";
 
 /**
@@ -132,7 +133,9 @@ export const TOOLS: Tool[] = [
   }),
 ];
 
-export const toolsFor = (role: McpPrincipal["role"]) => TOOLS.filter((t) => can(role, t.permission));
+export const ALL_TOOLS = (): Tool[] => [...TOOLS, ...ADMIN_TOOLS];
+
+export const toolsFor = (role: McpPrincipal["role"]) => ALL_TOOLS().filter((t) => can(role, t.permission));
 
 export function describeTool(t: Tool) {
   const inputSchema = { ...(z.toJSONSchema(t.schema) as Record<string, unknown>) };
@@ -141,7 +144,7 @@ export function describeTool(t: Tool) {
 }
 
 export async function callTool(p: McpPrincipal, name: string, rawArgs: unknown) {
-  const t = TOOLS.find((x) => x.name === name);
+  const t = ALL_TOOLS().find((x) => x.name === name);
   if (!t || !can(p.role, t.permission)) return { isError: true, content: [{ type: "text", text: "Ferramenta indisponível para esta conta." }] };
   try {
     const args = t.schema.parse(rawArgs ?? {});

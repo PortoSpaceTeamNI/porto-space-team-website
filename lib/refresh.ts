@@ -1,4 +1,4 @@
-import { updateTag } from "next/cache";
+import { revalidateTag, updateTag } from "next/cache";
 import type { TAGS } from "@/lib/data";
 
 /**
@@ -7,5 +7,12 @@ import type { TAGS } from "@/lib/data";
  * sem redeploy (resolve "revalidar departamentos sem dar redeploy").
  */
 export function refresh(...tags: (typeof TAGS)[keyof typeof TAGS][]) {
-  for (const t of tags) updateTag(t);
+  for (const t of tags) {
+    try {
+      updateTag(t);
+    } catch {
+      // fora de uma server action (ex.: chamadas pelo MCP) o updateTag não é permitido: expira de imediato
+      revalidateTag(t, { expire: 0 });
+    }
+  }
 }
