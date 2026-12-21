@@ -1,16 +1,15 @@
 "use client";
 
-import { Eye, EyeOff, FileCheck2, Linkedin, Pencil, Plus, Trash2, User } from "lucide-react";
+import { ExternalLink, FileCheck2, FileX2, Linkedin, Pencil, Plus, Trash2, User } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { deleteTeamMember, reorderTeam, saveTeamMember, setTeamVisibility } from "../../_actions/team";
+import { deleteTeamMember, reorderTeam, saveTeamMember } from "../../_actions/team";
 import { MembershipForm } from "./membership-form";
 import { ImportDialog } from "./import-dialog";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
@@ -68,13 +67,12 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
     return slug.startsWith(`${g}-`);
   };
   const [year, setYear] = useState("all");
-  const [selected, setSelected] = useState<string[]>([]);
+  const [view, setView] = useState<Item | null>(null);
   const deptName = (id: string | null) => departments.find((d) => d.id === id)?.name;
 
   const years = Array.from(new Set(local.map((m) => m.year).filter((y): y is string => !!y))).sort().reverse();
   const filtered = local.filter((m) => inGroup(m, group) && (dept === "all" || (dept === "none" ? !m.departmentId : m.departmentId === dept)) && (year === "all" || m.year === year));
   const filtering = dept !== "all" || year !== "all" || group !== "all";
-  const selectedVisible = selected.filter((id) => local.some((m) => m.id === id));
 
   function reorder(ids: string[]) {
     // preserva os "slots" ocupados pelos itens filtrados na lista completa
@@ -86,14 +84,6 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
     run(() => reorderTeam(next.map((m) => m.id)), "Ordem guardada");
   }
   const sortable = useSortable(filtered.map((m) => m.id), reorder);
-
-  function bulk(visible: boolean) {
-    const ids = selectedVisible;
-    setLocal((cur) => cur.map((m) => (ids.includes(m.id) ? { ...m, visible } : m)));
-    run(() => setTeamVisibility(ids, visible), visible ? "Membros visíveis no site" : "Membros escondidos do site", () => setSelected([]));
-  }
-  const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-  const allSelected = filtered.length > 0 && filtered.every((m) => selected.includes(m.id));
 
   return (
     <>
@@ -127,81 +117,130 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
           <option value="none">Sem departamento</option>
         </select>
         <select aria-label="Filtrar por ano letivo" className="h-10 max-w-full min-w-0 rounded-md border bg-background px-2.5 text-sm sm:h-9" value={year} onChange={(e) => setYear(e.target.value)}>
-          <option value="all">Todos os anos</option>
+          <option value="all">Todos os anos letivos</option>
           {years.map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
-        <label className="flex items-center gap-2 px-1 text-sm">
-          <Checkbox checked={allSelected} onCheckedChange={(c) => setSelected(c ? filtered.map((m) => m.id) : [])} aria-label="Selecionar todos" /> Selecionar
-        </label>
         <div className="ml-auto flex gap-2"><ImportDialog /><Button onClick={() => setDraft(blank())}><Plus /> Novo membro</Button></div>
       </div>
 
-      {selectedVisible.length > 0 && (
-        <div className="sticky top-14 z-10 mb-4 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 pl-3 shadow-sm" role="region" aria-label="Ações em massa">
-          <span className="text-sm font-medium">{selectedVisible.length} selecionado{selectedVisible.length > 1 ? "s" : ""}</span>
-          <div className="ml-auto flex gap-2">
-            <Button size="sm" variant="outline" disabled={pending} onClick={() => bulk(true)}><Eye /> Mostrar no site</Button>
-            <Button size="sm" variant="outline" disabled={pending} onClick={() => bulk(false)}><EyeOff /> Esconder</Button>
-            <Button size="sm" variant="ghost" onClick={() => setSelected([])}>Limpar</Button>
-          </div>
-        </div>
-      )}
-
       <p className="mb-3 text-xs text-muted-foreground">
-        Arrasta ⠿ para reordenar (ou usa as setas do teclado){filtering && " — a ordem aplica-se só aos membros filtrados"}.
+        Clica num cartão para ver a foto, o LinkedIn e a ficha de associado. Arrasta ⠿ para reordenar{filtering && " (a ordem aplica-se só aos membros filtrados)"}.
       </p>
 
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {filtered.map((m) => (
-          <li
-            key={m.id}
-            {...sortable.itemProps(m.id)}
-            className={cn(
-              "group relative overflow-hidden rounded-xl border bg-card transition",
-              sortable.dragId === m.id && "opacity-40",
-              sortable.overId === m.id && sortable.dragId !== m.id && "ring-2 ring-primary",
-              !m.visible && "opacity-70",
-            )}
-          >
-            <div className="relative aspect-square bg-muted">
-              {m.photoUrl ? (
-                <Image src={m.photoUrl} alt="" fill sizes="(min-width:1280px) 200px, (min-width:640px) 25vw, 45vw" className="object-cover object-top" draggable={false} />
-              ) : (
-                <User className="absolute inset-0 m-auto size-10 text-muted-foreground" />
-              )}
-              <div className="absolute top-1.5 left-1.5 rounded-md bg-background/90 p-1 shadow">
-                <Checkbox checked={selected.includes(m.id)} onCheckedChange={() => toggle(m.id)} aria-label={`Selecionar ${m.name}`} />
-              </div>
-              <DragHandle label={`Reordenar ${m.name}`} onMove={(d) => sortable.move(m.id, d)} className="absolute top-1.5 right-1.5 bg-background/90 shadow" />
-              {!m.visible && <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-background/90 px-2 py-0.5 text-[10px] font-medium"><EyeOff className="size-3" /> Escondido</span>}
-              {!m.photoUrl && <span className="absolute right-1.5 bottom-1.5 rounded-full bg-primary/90 px-2 py-0.5 text-[10px] text-primary-foreground">Sem foto</span>}
-            </div>
-            <div className="space-y-1 p-2.5">
-              <p className="truncate text-sm font-medium">{m.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{m.role.pt}</p>
-              <div className="flex flex-wrap items-center gap-1">
-                {deptName(m.departmentId) && <Badge variant="outline" className="max-w-full truncate">{deptName(m.departmentId)}</Badge>}
-                {m.year && <Badge variant="secondary">{m.year}</Badge>}
-                {m.membershipFormPath && <FileCheck2 className="size-3.5 text-emerald-600" aria-label="Tem ficha de associado" />}
-                {m.linkedin && <Linkedin className="size-3.5 text-muted-foreground" aria-label="Tem LinkedIn" />}
-              </div>
-              <div className="flex justify-end">
-                <Button variant="ghost" size="icon-xs" aria-label={`Editar ${m.name}`} onClick={() => setDraft({ ...m, linkedin: m.linkedin ?? "", year: m.year ?? "" })}><Pencil /></Button>
-                <ConfirmDialog
-                  destructive
-                  title={`Remover ${m.name}?`}
-                  confirmLabel="Remover"
-                  onConfirm={() => run(() => deleteTeamMember(m.id), "Membro removido")}
-                  trigger={<Button variant="ghost" size="icon-xs" aria-label={`Remover ${m.name}`}><Trash2 /></Button>}
-                />
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {(() => {
+        const groups = new Map<string, Item[]>();
+        for (const m of filtered) (groups.get(m.year ?? "") ?? groups.set(m.year ?? "", []).get(m.year ?? "")!).push(m);
+        const keys = [...groups.keys()].sort((a, b) => (a === "" ? 1 : b === "" ? -1 : b.localeCompare(a)));
+        return keys.map((y) => (
+          <section key={y || "none"} aria-label={y ? `Ano letivo ${y}` : "Sem ano letivo"} className="mb-8">
+            <h2 className="mb-3 flex items-baseline gap-2 border-b pb-2 text-base font-semibold">
+              {y ? `Ano letivo ${y}` : "Sem ano letivo"}
+              <span className="text-sm font-normal text-muted-foreground">{groups.get(y)!.length} {groups.get(y)!.length === 1 ? "pessoa" : "pessoas"}</span>
+            </h2>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {groups.get(y)!.map((m) => (
+                <li
+                  key={m.id}
+                  {...sortable.itemProps(m.id)}
+                  className={cn(
+                    "group relative overflow-hidden rounded-xl border bg-card transition",
+                    sortable.dragId === m.id && "opacity-40",
+                    sortable.overId === m.id && sortable.dragId !== m.id && "ring-2 ring-primary",
+                  )}
+                >
+                  <div className="relative aspect-square bg-muted">
+                    <button type="button" aria-label={`Abrir ficha de ${m.name}`} onClick={() => setView(m)} className="absolute inset-0 z-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary" />
+                    {m.photoUrl ? (
+                      <Image src={m.photoUrl} alt="" fill sizes="(min-width:1280px) 200px, (min-width:640px) 25vw, 45vw" className="object-cover object-top" draggable={false} />
+                    ) : (
+                      <User className="absolute inset-0 m-auto size-10 text-muted-foreground" />
+                    )}
+                    <DragHandle label={`Reordenar ${m.name}`} onMove={(d) => sortable.move(m.id, d)} className="absolute top-1.5 right-1.5 bg-background/90 shadow" />
+                    {!m.photoUrl && <span className="absolute right-1.5 bottom-1.5 rounded-full bg-primary/90 px-2 py-0.5 text-[10px] text-primary-foreground">Sem foto</span>}
+                  </div>
+                  <div className="space-y-1 p-2.5">
+                    <button type="button" onClick={() => setView(m)} className="block w-full truncate text-left text-sm font-medium hover:text-primary">{m.name}</button>
+                    <p className="truncate text-xs text-muted-foreground">{m.role.pt}</p>
+                    <div className="flex flex-wrap items-center gap-1">
+                      {deptName(m.departmentId) && <Badge variant="outline" className="max-w-full truncate">{deptName(m.departmentId)}</Badge>}
+                      {m.year && <Badge variant="secondary">{m.year}</Badge>}
+                      {m.membershipFormPath && <FileCheck2 className="size-3.5 text-emerald-600" aria-label="Tem ficha de associado" />}
+                      {m.linkedin && <Linkedin className="size-3.5 text-muted-foreground" aria-label="Tem LinkedIn" />}
+                    </div>
+                    <div className="flex justify-end">
+                      <Button variant="ghost" size="icon-xs" aria-label={`Editar ${m.name}`} onClick={() => setDraft({ ...m, linkedin: m.linkedin ?? "", year: m.year ?? "" })}><Pencil /></Button>
+                      <ConfirmDialog
+                        destructive
+                        title={`Remover ${m.name}?`}
+                        confirmLabel="Remover"
+                        onConfirm={() => run(() => deleteTeamMember(m.id), "Membro removido")}
+                        trigger={<Button variant="ghost" size="icon-xs" aria-label={`Remover ${m.name}`}><Trash2 /></Button>}
+                      />
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ));
+      })()}
       {filtered.length === 0 && (
         <p className="py-10 text-center text-sm text-muted-foreground">{local.length === 0 ? "Ainda não há membros." : "Nenhum membro com estes filtros."}</p>
       )}
+
+      <Dialog open={!!view} onOpenChange={(o) => !o && setView(null)}>
+        <DialogContent className="sm:max-w-md">
+          {view && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{view.name}</DialogTitle>
+                <DialogDescription>{view.role.pt}{deptName(view.departmentId) ? ` · ${deptName(view.departmentId)}` : ""}{view.year ? ` · ${view.year}` : ""}</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="relative mx-auto aspect-square w-48 overflow-hidden rounded-2xl border bg-muted">
+                  {view.photoUrl ? (
+                    <Image src={view.photoUrl} alt={`Fotografia de ${view.name}`} fill sizes="192px" className="object-cover object-top" />
+                  ) : (
+                    <User className="absolute inset-0 m-auto size-12 text-muted-foreground" />
+                  )}
+                </div>
+                <ul className="space-y-2 text-sm">
+                  <li className="flex items-center gap-2">
+                    <Linkedin className="size-4 text-muted-foreground" aria-hidden />
+                    {view.linkedin ? (
+                      <a href={view.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline">
+                        LinkedIn <ExternalLink className="size-3" />
+                      </a>
+                    ) : (
+                      <span className="text-muted-foreground">Sem LinkedIn</span>
+                    )}
+                  </li>
+                  <li className="flex items-center gap-2">
+                    {view.membershipFormPath ? <FileCheck2 className="size-4 text-emerald-600" aria-hidden /> : <FileX2 className="size-4 text-muted-foreground" aria-hidden />}
+                    {view.membershipFormPath ? (
+                      <a href={`/admin/file/${view.membershipFormPath.split("/").map(encodeURIComponent).join("/")}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline">
+                        Ficha de associado <ExternalLink className="size-3" />
+                      </a>
+                    ) : (
+                      <span className="text-muted-foreground">Sem ficha de associado</span>
+                    )}
+                  </li>
+                </ul>
+                <Button
+                  className="w-full"
+                  variant="outline"
+                  onClick={() => {
+                    setDraft({ ...view, linkedin: view.linkedin ?? "", year: view.year ?? "" });
+                    setView(null);
+                  }}
+                >
+                  <Pencil /> Editar
+                </Button>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <FormDialog
         open={!!draft}
@@ -240,7 +279,6 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
               <Input type="url" placeholder="https://linkedin.com/in/..." value={draft.linkedin ?? ""} onChange={(e) => setDraft({ ...draft, linkedin: e.target.value })} />
             </div>
             {draft.id && <MembershipForm key={draft.id} memberId={draft.id} initial={{ path: draft.membershipFormPath, name: draft.membershipFormName, at: draft.membershipFormAt ? new Date(draft.membershipFormAt).toISOString() : null }} />}
-            <label className="flex items-center gap-2 text-sm"><Switch checked={draft.visible} onCheckedChange={(visible) => setDraft({ ...draft, visible })} /> Visível no site</label>
           </>
         )}
       </FormDialog>

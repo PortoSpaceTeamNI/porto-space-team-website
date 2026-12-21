@@ -61,8 +61,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
                   {t("hero.primary")} <ArrowRight />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline">
-                <Link href="/projects">{t("hero.secondary")}</Link>
+              <Button asChild size="lg" className="group/cta border-transparent bg-foreground text-background shadow-lg shadow-foreground/15 hover:-translate-y-0.5 hover:bg-foreground/90 hover:shadow-xl active:translate-y-0 motion-reduce:hover:translate-y-0">
+                <Link href="/projects">{t("hero.secondary")} <ArrowRight className="transition-transform group-hover/cta:translate-x-0.5 motion-reduce:transition-none" /></Link>
               </Button>
             </Reveal>
 
@@ -125,9 +125,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
                   <p key={i}>{para}</p>
                 ))}
             </div>
-            <Button asChild variant="outline" className="mt-6">
+            <Button asChild size="lg" className="mt-6 group/cta border-transparent bg-foreground text-background shadow-lg shadow-foreground/15 hover:-translate-y-0.5 hover:bg-foreground/90 hover:shadow-xl active:translate-y-0 motion-reduce:hover:translate-y-0">
               <Link href="/about">
-                {t("about.cta")} <ArrowUpRight />
+                {t("about.cta")} <ArrowUpRight className="transition-transform group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5 motion-reduce:transition-none" />
               </Link>
             </Button>
           </Reveal>

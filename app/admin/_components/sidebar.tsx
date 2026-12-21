@@ -64,7 +64,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/applications", label: "Candidaturas", icon: Inbox, permission: "applications:read", badge: "applications" },
       { href: "/admin/form", label: "Formulário", icon: ClipboardList, permission: "form:read" },
-      { href: "/admin/interviews", label: "Entrevistas", icon: CalendarClock, permission: "interviews:manage" },
+      { href: "/admin/interviews", label: "Entrevistas", icon: CalendarClock, permission: "interviews:read" },
       { href: "/admin/contacts", label: "Contactos", icon: Mail, permission: "contacts:read", badge: "contacts" },
     ],
   },
@@ -85,7 +85,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/admin/sponsors", label: "Patrocinadores", icon: Handshake, permission: "sponsors:read" },
       { href: "/admin/timeline", label: "História", icon: History, permission: "history:read" },
       { href: "/admin/team", label: "Equipa", icon: Users, permission: "team:read" },
-      { href: "/admin/newsletter", label: "Newsletter", icon: Newspaper, permission: "newsletter:manage" },
+      { href: "/admin/newsletter", label: "Newsletter", icon: Newspaper, permission: "newsletter:read" },
       { href: "/admin/files", label: "Ficheiros", icon: FileText, permission: "files:manage" },
     ],
   },

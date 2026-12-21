@@ -15,7 +15,7 @@ const DAY = 86_400_000;
 
 export default async function InterviewsPage({ searchParams }: { searchParams: Promise<{ dept?: string; week?: string }> }) {
   const session = await getSession();
-  if (!session || !can(session.role, "interviews:manage")) notFound();
+  if (!session || !can(session.role, "interviews:read")) notFound();
   const sp = await searchParams;
 
   const departments = await db.select().from(schema.department).orderBy(asc(schema.department.position));

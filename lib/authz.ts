@@ -42,6 +42,8 @@ export const PERMISSIONS = [
   "departments:write",
   "team:read",
   "team:write",
+  "interviews:read", // ver (sem editar) entrevistas
+  "newsletter:read", // ver (sem editar) a newsletter
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -55,11 +57,12 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "applications:read",
     "applications:write",
     "interviews:manage",
+    "interviews:read",
     "contacts:read",
     "emails:read",
     "inventory:read",
   ],
-  editor: ["content:read", "content:write", "projects:read", "projects:write", "competitions:read", "competitions:write", "events:read", "events:write", "history:read", "history:write", "departments:read", "departments:write", "team:read", "team:write", "newsletter:manage", "files:manage", "contacts:read", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
+  editor: ["content:read", "content:write", "projects:read", "projects:write", "competitions:read", "competitions:write", "events:read", "events:write", "history:read", "history:write", "departments:read", "departments:write", "team:read", "team:write", "newsletter:manage", "newsletter:read", "files:manage", "contacts:read", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
   member: [], // calculado a partir de MEMBER_ACCESS_DEFAULT (e das escolhas do Superadmin), ver abaixo
   viewer: ["applications:read", "contacts:read", "inventory:read", "partnerships:read"],
   // só a área autónoma /inventory; nada do /admin
@@ -87,9 +90,9 @@ export const MEMBER_MODULES: { key: ModuleKey; label: string; description: strin
   { key: "team", label: "Equipa", description: "Lista de membros da equipa.", view: ["team:read"], edit: ["team:write"] },
   { key: "form", label: "Formulário de candidatura", description: "Campos do formulário.", view: ["form:read"], edit: ["form:manage"] },
   { key: "applications", label: "Candidaturas", description: "Candidaturas, quadro por fases e vagas (dados pessoais e CVs). Não inclui apagar.", view: ["applications:read"], edit: ["applications:write"] },
-  { key: "interviews", label: "Entrevistas", description: "Horários e marcações de entrevistas.", view: [], edit: ["interviews:manage"], levels: ["hidden", "edit"] },
+  { key: "interviews", label: "Entrevistas", description: "Horários e marcações de entrevistas.", view: ["interviews:read"], edit: ["interviews:manage"] },
   { key: "contacts", label: "Contactos", description: "Mensagens recebidas pelo formulário de contacto.", view: ["contacts:read"], edit: ["contacts:write"] },
-  { key: "newsletter", label: "Newsletter", description: "Edições, subscritores e envios.", view: [], edit: ["newsletter:manage"], levels: ["hidden", "edit"] },
+  { key: "newsletter", label: "Newsletter", description: "Edições, subscritores e envios.", view: ["newsletter:read"], edit: ["newsletter:manage"] },
   { key: "files", label: "Ficheiros", description: "Biblioteca de ficheiros do site.", view: [], edit: ["files:manage"], levels: ["hidden", "edit"] },
   { key: "emails", label: "Emails", description: "Registo dos emails enviados pelo site.", view: ["emails:read"], edit: [], levels: ["hidden", "view"] },
   { key: "notifications", label: "Notificações", description: "Que caixas recebem cada aviso interno.", view: [], edit: ["notifications:manage"], levels: ["hidden", "edit"] },
