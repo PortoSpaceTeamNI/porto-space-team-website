@@ -46,7 +46,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
 export const ROLE_LABELS: Record<Role, { label: string; description: string }> = {
   owner: { label: "Superadmin", description: "Acesso total. Único que adiciona e remove pessoas e define roles." },
   admin: { label: "Admin", description: "Gere e edita tudo, mas não pode adicionar nem remover pessoas." },
-  member: { label: "Membro", description: "Não edita nem apaga informação do site. Só edita parcerias, patrocinadores e inventário." },
+  member: { label: "Membro", description: "Não edita nem apaga informação do site. Só edita o dashboard, patrocinadores e inventário." },
   recruiter: {
     label: "Recrutamento",
     description: "Candidaturas, entrevistas e contactos. Sem acesso a conteúdo do site.",

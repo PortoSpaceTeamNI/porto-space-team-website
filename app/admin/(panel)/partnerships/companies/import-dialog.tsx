@@ -95,7 +95,7 @@ export function CompanyImportDialog() {
       "Exemplo Lda,Empresa,Aeroespacial,exemplo.pt,Ana Silva,ana@exemplo.pt,912345678,Contactado,nome@portospaceteam.pt,1500,2026/27,Primeiro contacto por email\n";
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
-    a.download = "modelo-parcerias.csv";
+    a.download = "modelo-dashboard.csv";
     a.click();
   }
 
