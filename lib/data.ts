@@ -15,18 +15,20 @@ export const TAGS = {
 } as const;
 
 const HOUR = 3600;
+/** Muda quando o conteúdo é alterado diretamente na BD (import/seed), para ignorar cache antigo. */
+const V = "v2";
 
 export const getDepartments = cache(
   async () =>
     db.select().from(schema.department).where(eq(schema.department.visible, true)).orderBy(asc(schema.department.position)),
-  ["departments"],
+  ["departments", V],
   { tags: [TAGS.departments], revalidate: HOUR },
 );
 
 export const getProjects = cache(
   async () =>
     db.select().from(schema.project).where(eq(schema.project.visible, true)).orderBy(asc(schema.project.position)),
-  ["projects"],
+  ["projects", V],
   { tags: [TAGS.projects], revalidate: HOUR },
 );
 
@@ -36,7 +38,7 @@ export const getProject = (slug: string) =>
       const [row] = await db.select().from(schema.project).where(eq(schema.project.slug, slug)).limit(1);
       return row && row.visible ? row : null;
     },
-    ["project", slug],
+    ["project", slug, V],
     { tags: [TAGS.projects], revalidate: HOUR },
   )();
 
@@ -50,26 +52,26 @@ export const getSponsors = cache(
       .map((c) => ({ ...c, sponsors: sponsors.filter((s) => s.categoryId === c.id) }))
       .filter((c) => c.sponsors.length > 0);
   },
-  ["sponsors"],
+  ["sponsors", V],
   { tags: [TAGS.sponsors], revalidate: HOUR },
 );
 
 export const getTimeline = cache(
   async () => db.select().from(schema.timelineItem).orderBy(desc(schema.timelineItem.year), asc(schema.timelineItem.position)),
-  ["timeline"],
+  ["timeline", V],
   { tags: [TAGS.timeline], revalidate: HOUR },
 );
 
 export const getTeam = cache(
   async () => db.select().from(schema.teamMember).where(eq(schema.teamMember.visible, true)).orderBy(asc(schema.teamMember.position)),
-  ["team"],
+  ["team", V],
   { tags: [TAGS.team], revalidate: HOUR },
 );
 
 const cachedCompetitions = cache(
   async () =>
     db.select().from(schema.competition).where(eq(schema.competition.visible, true)).orderBy(desc(schema.competition.startsAt)),
-  ["competitions"],
+  ["competitions", V],
   { tags: [TAGS.competitions], revalidate: HOUR },
 );
 
@@ -84,7 +86,7 @@ const cachedNextCompetition = cache(
       .then((rows) => rows.filter((r) => r.startsAt >= new Date()));
     return row ?? null;
   },
-  ["next-competition"],
+  ["next-competition", V],
   { tags: [TAGS.competitions], revalidate: 600 },
 );
 
@@ -110,7 +112,7 @@ export const getSiteStats = cache(
     const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "stats")).limit(1);
     return (row?.value as SiteStats) ?? { founded: 2019, members: 60, projects: 3 };
   },
-  ["site-stats"],
+  ["site-stats", V],
   { tags: [TAGS.settings], revalidate: HOUR },
 );
 
