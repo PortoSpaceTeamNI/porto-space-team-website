@@ -50,7 +50,7 @@ const ALL = [...PERMISSIONS] as Permission[];
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   owner: ALL,
-  admin: ALL.filter((p) => p !== "users:manage"),
+  admin: ALL.filter((p) => p !== "users:manage" && p !== "applications:delete"), // só o Superadmin apaga candidaturas
   recruiter: [
     "applications:read",
     "applications:write",
@@ -119,7 +119,7 @@ applyMemberAccess(null);
 
 export const ROLE_LABELS: Record<Role, { label: string; description: string }> = {
   owner: { label: "Superadmin", description: "Acesso total. Único que adiciona e remove pessoas e define roles." },
-  admin: { label: "Admin", description: "Gere e edita tudo, mas não pode adicionar nem remover pessoas." },
+  admin: { label: "Admin", description: "Gere e edita tudo, mas não pode adicionar nem remover pessoas, nem apagar candidaturas." },
   member: { label: "Membro", description: "Não edita nem apaga informação do site. Vê projetos, competições, patrocinadores, história e formulário, mas só edita o dashboard e o inventário." },
   recruiter: {
     label: "Recrutamento",
