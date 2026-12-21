@@ -21,7 +21,7 @@ export type NoticeProps = {
   footnote?: string;
 };
 
-const RED = "#b3382a";
+const RED = "#8c2d19";
 const font =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
