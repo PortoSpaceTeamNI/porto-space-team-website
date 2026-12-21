@@ -20,7 +20,7 @@ export const TAGS = {
 
 const HOUR = 3600;
 /** Muda quando o conteúdo é alterado diretamente na BD (import/seed), para ignorar cache antigo. */
-const V = "v12";
+const V = "v13";
 
 export const getDepartments = cache(
   async () =>
@@ -147,6 +147,18 @@ export const getSiteStats = cache(
   { tags: [TAGS.settings], revalidate: HOUR },
 );
 
+
+export type HomeSettings = { heroImage: string | null; heroBadge: { pt: string; en: string } | null };
+/** Foto e etiqueta do topo da home (site_setting "home"). Vazio → usa a foto/etiqueta por omissão. */
+export const getHomeSettings = cache(
+  async (): Promise<HomeSettings> => {
+    const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "home")).limit(1);
+    const v = (row?.value ?? {}) as Partial<HomeSettings>;
+    return { heroImage: v.heroImage ?? null, heroBadge: v.heroBadge ?? null };
+  },
+  ["home-settings", V],
+  { tags: [TAGS.settings], revalidate: HOUR },
+);
 
 /** Interruptor geral das candidaturas (site_setting "recruitment"). Por omissão: abertas. */
 export const getRecruitmentOpen = cache(

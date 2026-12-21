@@ -7,6 +7,10 @@ import { InventoryAccess } from "./inventory-access";
 import { McpAccess } from "./mcp-access";
 import { siteUrl } from "@/lib/env";
 import { mcpEnabled } from "@/lib/mcp/tokens";
+import { getHomeSettings } from "@/lib/data";
+import ptHome from "@/messages/pt/home.json";
+import enHome from "@/messages/en/home.json";
+import { HomeForm } from "./home-form";
 import { StatsForm } from "./stats-form";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +46,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Definições do site" description="Números mostrados na página inicial." />
       <StatsForm initial={stats} />
+      <HomeForm initial={await getHomeSettings()} defaultBadge={{ pt: ptHome.hero.badge, en: enHome.hero.badge }} />
       {mcp && (
         <McpAccess
           enabled={mcp[0]}

@@ -35,3 +35,30 @@ export async function setRecruitmentOpen(open: boolean) {
     refresh(TAGS.settings);
   });
 }
+
+const home = z.object({
+  heroImage: z
+    .string()
+    .url()
+    .refine((u) => {
+      try {
+        const x = new URL(u);
+        return x.protocol === "https:" && x.hostname.endsWith(".public.blob.vercel-storage.com");
+      } catch {
+        return false;
+      }
+    }, "Imagem inválida: carrega-a pelo painel")
+    .nullable(),
+  heroBadge: z.object({ pt: z.string().trim().max(60), en: z.string().trim().max(60) }).nullable(),
+});
+export type HomeInput = z.input<typeof home>;
+
+/** Foto e etiqueta do topo da home. */
+export async function saveHomeSettings(data: HomeInput) {
+  return guarded("content:write", async () => {
+    const v = home.parse(data);
+    const value = { heroImage: v.heroImage, heroBadge: v.heroBadge && (v.heroBadge.pt || v.heroBadge.en) ? v.heroBadge : null };
+    await db.insert(schema.siteSetting).values({ key: "home", value }).onConflictDoUpdate({ target: schema.siteSetting.key, set: { value } });
+    refresh(TAGS.settings);
+  });
+}

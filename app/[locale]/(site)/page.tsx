@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/shared/reveal";
 import { Countdown } from "@/components/site/countdown";
 import { groupDepartments } from "@/lib/department-groups";
-import { getDepartments, getNextCompetition, getProjects, getSiteStats, getSponsors } from "@/lib/data";
+import { getDepartments, getHomeSettings, getNextCompetition, getProjects, getSiteStats, getSponsors } from "@/lib/data";
 import type { Metadata } from "next";
 import type { Locale } from "@/i18n/routing";
 import hero from "@/public/hero-team.png";
@@ -21,12 +21,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("home");
-  const [departments, projects, sponsorGroups, next, stats] = await Promise.all([
+  const [departments, projects, sponsorGroups, next, stats, home] = await Promise.all([
     getDepartments(),
     getProjects(),
     getSponsors(),
     getNextCompetition(),
     getSiteStats(),
+    getHomeSettings(),
   ]);
   const allSponsors = sponsorGroups.flatMap((g) => g.sponsors);
   const flaggedSponsors = allSponsors.filter((s) => s.showOnHome);
@@ -81,10 +82,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
 
           <Reveal delay={0.1} className="relative mx-auto w-full max-w-md">
             <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border bg-muted shadow-2xl shadow-primary/10">
-              <Image src={hero} alt={t("hero.photoAlt")} fill priority sizes="(min-width:1024px) 420px, 90vw" className="object-cover" />
+              <Image src={home.heroImage ?? hero} alt={t("hero.photoAlt")} fill priority sizes="(min-width:1024px) 420px, 90vw" className="object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
               <span className="absolute bottom-4 left-4 rounded-full bg-background/90 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider backdrop-blur">
-                {t("hero.badge")}
+                {home.heroBadge?.[locale] || t("hero.badge")}
               </span>
             </div>
           </Reveal>
