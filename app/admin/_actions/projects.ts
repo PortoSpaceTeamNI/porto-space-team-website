@@ -51,3 +51,41 @@ export async function deleteProject(id: string) {
     refresh(TAGS.projects);
   });
 }
+
+const blobUrl = z
+  .string()
+  .url()
+  .refine((u) => {
+    try {
+      const x = new URL(u);
+      return x.protocol === "https:" && x.hostname.endsWith(".public.blob.vercel-storage.com");
+    } catch {
+      return false;
+    }
+  }, "Imagem inválida: carrega-a pelo painel");
+const sectionsInput = z.object({
+  slug: z.string().min(1).max(80),
+  hero: z.object({ url: blobUrl, alt: locOpt }).nullable(),
+  teams: z
+    .array(z.object({ name: loc, text: loc, bullets: z.array(loc).max(20), images: z.array(blobUrl).max(12) }))
+    .max(30),
+  upcoming: z.object({ title: loc, eyebrow: locOpt, body: loc, image: blobUrl.nullable(), alt: locOpt }).nullable(),
+});
+export type SectionsInput = z.input<typeof sectionsInput>;
+
+/** Secções “As nossas equipas” e “Em construção” da página de um projeto (site_setting "project_sections"). */
+export async function saveProjectSections(data: SectionsInput) {
+  return guarded("content:write", async () => {
+    const { slug, ...v } = sectionsInput.parse(data);
+    const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "project_sections")).limit(1);
+    const all = { ...((row?.value ?? {}) as Record<string, unknown>) };
+    const clean = {
+      ...(v.hero ? { hero: v.hero } : {}),
+      teams: v.teams,
+      ...(v.upcoming ? { upcoming: { ...v.upcoming, image: v.upcoming.image ?? undefined } } : {}),
+    };
+    all[slug] = clean;
+    await db.insert(schema.siteSetting).values({ key: "project_sections", value: all }).onConflictDoUpdate({ target: schema.siteSetting.key, set: { value: all } });
+    refresh(TAGS.projects);
+  });
+}

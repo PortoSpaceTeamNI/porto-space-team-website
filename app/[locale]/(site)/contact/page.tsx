@@ -47,7 +47,7 @@ export default async function ContactPage({ params }: Props) {
                   <a href={brand.maps} target="_blank" rel="noopener noreferrer" className="font-medium hover:text-primary">
                     {t("side.locationValue")}
                   </a>
-                  <p className="text-xs text-muted-foreground">FEUP · Universidade do Porto</p>
+                  <p className="text-xs text-muted-foreground">{t("side.locationSub")}</p>
                 </div>
               </li>
               <li className="surface p-5">

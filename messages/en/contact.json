@@ -10,11 +10,12 @@
   },
   "side": {
     "location": "Location",
-    "locationValue": "Porto Space Team R&D Lab",
+    "locationValue": "Rua Dr. Roberto Frias, s/n, DEMec",
     "email": "Email",
     "response": "We usually reply within 2–3 working days.",
     "follow": "Follow us",
-    "map": "View on Google Maps"
+    "map": "View on Google Maps",
+    "locationSub": "FEUP · University of Porto"
   },
   "form": {
     "name": "Name",

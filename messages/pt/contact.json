@@ -10,11 +10,12 @@
   },
   "side": {
     "location": "Localização",
-    "locationValue": "Laboratório de I&D da Porto Space Team",
+    "locationValue": "Rua Dr. Roberto Frias, s/n, DEMec",
     "email": "Email",
     "response": "Respondemos normalmente em 2–3 dias úteis.",
     "follow": "Segue-nos",
-    "map": "Ver no Google Maps"
+    "map": "Ver no Google Maps",
+    "locationSub": "FEUP · Universidade do Porto"
   },
   "form": {
     "name": "Nome",

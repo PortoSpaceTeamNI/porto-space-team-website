@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { db, schema } from "@/db";
 import { requirePage } from "../../../_lib/guard";
 import { PageHeader } from "../../../_components/page-header";
+import { getProjectSections } from "@/lib/data";
+import { SectionsEditor } from "./sections-editor";
 import { ProjectEditor, type ProjectDraft } from "./editor";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +33,7 @@ export default async function ProjectEditorPage({ params }: { params: Promise<{ 
     <>
       <PageHeader title={initial ? `Editar ${initial.name}` : "Novo projeto"} />
       <ProjectEditor key={initial?.id ?? "new"} initial={initial} />
+      {initial && <SectionsEditor key={`s-${initial.slug}`} slug={initial.slug} initial={(await getProjectSections())[initial.slug] ?? null} />}
     </>
   );
 }
