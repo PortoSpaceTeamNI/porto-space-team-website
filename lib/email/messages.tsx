@@ -59,6 +59,22 @@ export function inventoryInviteEmail({ inviter, url }: { inviter: string; url: s
   };
 }
 
+export function notificationTestEmail({ address, sender }: { address: string; sender: string }): Message {
+  return {
+    subject: "Teste de notificações · Porto Space Team",
+    react: (
+      <Notice
+        preview="Email de teste das notificações do site"
+        title="Teste de notificações"
+        paragraphs={[
+          `${sender} enviou este teste a partir do painel do site, para confirmar que os avisos chegam a ${address}.`,
+          "Se estás a ler isto, está tudo a funcionar. Não é preciso responder.",
+        ]}
+      />
+    ),
+  };
+}
+
 export function accessApprovedEmail({ name }: { name: string }): Message {
   return {
     subject: "O teu acesso foi aprovado · Porto Space Team",

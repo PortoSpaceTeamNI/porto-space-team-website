@@ -5,6 +5,11 @@ import { db, schema } from "@/db";
 import { NOTIFICATIONS_SETTING_KEY } from "@/lib/notifications";
 import { NOTIFICATION_EVENTS } from "@/lib/notifications-shared";
 import { guarded } from "../_lib/action";
+import { getNotificationConfig } from "@/lib/notifications";
+import { notificationTestEmail } from "@/lib/email/messages";
+import { sendEmail } from "@/lib/email/send";
+import { rateLimit } from "@/lib/rate-limit";
+import { requirePermission } from "@/lib/session";
 
 const address = z.object({
   id: z.string().trim().min(1).max(40).regex(/^[a-z0-9-]+$/, "Identificador inválido"),
@@ -39,5 +44,24 @@ export async function saveNotifications(input: NotificationsInput) {
       .insert(schema.siteSetting)
       .values({ key: NOTIFICATIONS_SETTING_KEY, value })
       .onConflictDoUpdate({ target: schema.siteSetting.key, set: { value } });
+  });
+}
+
+export type TestResult = { email: string; ok: boolean; error?: string };
+
+/** Envia um email de teste a cada caixa configurada (a partir do site, com o Resend a sério). */
+export async function sendTestNotifications() {
+  return guarded<{ results: TestResult[] }>("notifications:manage", async () => {
+    const session = await requirePermission("notifications:manage");
+    const rl = await rateLimit(`notif-test:${session.user.id}`, 5, 3600_000);
+    if (!rl.ok) throw new z.ZodError([{ code: "custom", path: [], message: "Já enviaste vários testes. Tenta daqui a pouco." }]);
+    const cfg = await getNotificationConfig();
+    const results: TestResult[] = [];
+    for (const a of cfg.addresses) {
+      const msg = notificationTestEmail({ address: a.email, sender: session.user.name });
+      const r = await sendEmail({ to: a.email, template: "notification-test", ...msg, dedupeKey: `notif-test:${a.email}:${Date.now()}` });
+      results.push({ email: a.email, ok: r.ok, error: r.ok ? undefined : r.error.slice(0, 120) });
+    }
+    return { results };
   });
 }

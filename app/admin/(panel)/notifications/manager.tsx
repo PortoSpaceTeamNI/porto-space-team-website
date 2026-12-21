@@ -1,13 +1,14 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NOTIFICATION_EVENTS, type NotificationConfig } from "@/lib/notifications-shared";
 import { cn } from "@/lib/utils";
-import { saveNotifications } from "../../_actions/notifications";
+import { toast } from "sonner";
+import { saveNotifications, sendTestNotifications, type TestResult } from "../../_actions/notifications";
 import { useAction } from "../../_components/use-action";
 
 const slugify = (s: string) =>
@@ -41,6 +42,25 @@ function Chips({ addresses, value, onChange }: { addresses: NotificationConfig["
 export function NotificationsManager({ initial, departments }: { initial: NotificationConfig; departments: { slug: string; name: string }[] }) {
   const [cfg, setCfg] = useState(initial);
   const { run, pending } = useAction();
+  const [testing, setTesting] = useState(false);
+  const [results, setResults] = useState<TestResult[] | null>(null);
+
+  async function runTest() {
+    setTesting(true);
+    setResults(null);
+    try {
+      const r = await sendTestNotifications();
+      if (!r.ok) return void toast.error(r.error);
+      setResults(r.results);
+      const bad = r.results.filter((x) => !x.ok).length;
+      if (bad) toast.error(`${bad} envio(s) falharam`);
+      else toast.success(`Teste enviado a ${r.results.length} caixas`);
+    } catch {
+      toast.error("Erro de ligação. Tenta novamente.");
+    } finally {
+      setTesting(false);
+    }
+  }
 
   const setAddress = (id: string, patch: Partial<NotificationConfig["addresses"][number]>) =>
     setCfg((c) => ({ ...c, addresses: c.addresses.map((a) => (a.id === id ? { ...a, ...patch } : a)) }));
@@ -61,6 +81,24 @@ export function NotificationsManager({ initial, departments }: { initial: Notifi
 
   return (
     <div className="max-w-3xl space-y-6">
+      <Card className="space-y-3 p-5 sm:p-6">
+        <div>
+          <h2 className="font-semibold">Testar os envios</h2>
+          <p className="text-sm text-muted-foreground">Envia agora um email de teste a todas as caixas guardadas, a partir do site, para confirmares que chegam. Guarda primeiro se mudaste alguma.</p>
+        </div>
+        <Button type="button" variant="outline" disabled={testing} onClick={runTest} className="w-fit">
+          {testing ? <Loader2 className="animate-spin" /> : <Send />} Enviar teste a todas as caixas
+        </Button>
+        {results && (
+          <ul className="space-y-1 text-sm">
+            {results.map((r) => (
+              <li key={r.email} className={r.ok ? "text-foreground" : "text-destructive"}>
+                {r.ok ? "✓" : "✕"} {r.email}{r.error ? `: ${r.error}` : ""}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
       <Card className="space-y-4 p-5 sm:p-6">
         <div>
           <h2 className="font-semibold">Caixas de email</h2>
