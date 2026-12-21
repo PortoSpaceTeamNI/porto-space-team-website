@@ -447,6 +447,20 @@ export const competition = pgTable("competition", {
   archivedAt: timestamp("archived_at", { withTimezone: true }),
 });
 
+/** Eventos em que a equipa participa (bootcamps, feiras, workshops…). Separado das competições. */
+export const event = pgTable("event", {
+  id: id(),
+  title: jsonb("title").$type<Localized>().notNull(),
+  description: jsonb("description").$type<Localized>().notNull(),
+  location: text("location"),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  url: text("url"),
+  coverUrl: text("cover_url"),
+  visible: boolean("visible").notNull().default(true),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+});
+
 export const timelineItem = pgTable("timeline_item", {
   id: id(),
   year: integer("year").notNull(),

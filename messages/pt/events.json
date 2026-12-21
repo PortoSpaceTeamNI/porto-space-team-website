@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "title": "Eventos",
+    "description": "Eventos, bootcamps e iniciativas em que a Porto Space Team participa."
+  },
+  "hero": {
+    "eyebrow": "Eventos",
+    "title": "Onde estamos presentes",
+    "description": "Bootcamps, workshops, feiras e outras iniciativas em que a Porto Space Team participa, para além das competições."
+  },
+  "upcoming": {
+    "title": "Próximos",
+    "empty": "Não há eventos agendados para já. Volta em breve!"
+  },
+  "past": {
+    "title": "Anteriores"
+  },
+  "badge": {
+    "live": "A decorrer",
+    "upcoming": "Em breve"
+  },
+  "visit": "Saber mais",
+  "empty": {
+    "title": "Em breve",
+    "body": "Estamos a preparar os próximos eventos. Volta em breve para novidades!"
+  }
+}

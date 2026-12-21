@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "title": "Events",
+    "description": "Events, bootcamps and initiatives Porto Space Team takes part in."
+  },
+  "hero": {
+    "eyebrow": "Events",
+    "title": "Where we show up",
+    "description": "Bootcamps, workshops, fairs and other initiatives Porto Space Team takes part in, beyond the competitions."
+  },
+  "upcoming": {
+    "title": "Upcoming",
+    "empty": "No events scheduled for now. Check back soon!"
+  },
+  "past": {
+    "title": "Past"
+  },
+  "badge": {
+    "live": "Happening now",
+    "upcoming": "Coming soon"
+  },
+  "visit": "Learn more",
+  "empty": {
+    "title": "Coming soon",
+    "body": "We are preparing the next events. Check back soon for news!"
+  }
+}

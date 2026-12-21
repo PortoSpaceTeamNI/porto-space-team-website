@@ -13,13 +13,14 @@ export const TAGS = {
   timeline: "timeline",
   team: "team",
   competitions: "competitions",
+  events: "events",
   settings: "settings",
   formFields: "form-fields",
 } as const;
 
 const HOUR = 3600;
 /** Muda quando o conteúdo é alterado diretamente na BD (import/seed), para ignorar cache antigo. */
-const V = "v7";
+const V = "v8";
 
 export const getDepartments = cache(
   async () =>
@@ -69,6 +70,13 @@ export const getTeam = cache(
   async () => db.select().from(schema.teamMember).where(eq(schema.teamMember.visible, true)).orderBy(asc(schema.teamMember.position)),
   ["team", V],
   { tags: [TAGS.team], revalidate: HOUR },
+);
+
+export const getEvents = cache(
+  async () =>
+    db.select().from(schema.event).where(and(eq(schema.event.visible, true), isNull(schema.event.archivedAt))).orderBy(desc(schema.event.startsAt)),
+  ["events", V],
+  { tags: [TAGS.events], revalidate: HOUR },
 );
 
 const cachedCompetitions = cache(

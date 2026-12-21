@@ -6,7 +6,7 @@ import { routing } from "./routing";
  * Mensagens divididas por namespace (um ficheiro por área) para facilitar
  * o trabalho em paralelo e manter ficheiros pequenos.
  */
-const NAMESPACES = ["common", "home", "about", "projects", "competitions", "sponsors", "contact", "newsletter", "apply", "legal"] as const;
+const NAMESPACES = ["common", "home", "about", "projects", "competitions", "events", "sponsors", "contact", "newsletter", "apply", "legal"] as const;
 
 export default getRequestConfig(async ({ requestLocale }) => {
   const requested = await requestLocale;

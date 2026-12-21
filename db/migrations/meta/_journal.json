@@ -78,6 +78,13 @@
       "when": 1797874289977,
       "tag": "0010_newsletter_double_optin",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797874427113,
+      "tag": "0011_events",
+      "breakpoints": true
     }
   ]
 }
