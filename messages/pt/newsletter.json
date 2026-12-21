@@ -4,7 +4,8 @@
     "description": "Leia as nossas últimas notícias para se manter atualizado sobre os projetos, eventos e conquistas da Porto Space Team em engenharia aeroespacial.",
     "archiveTitle": "Arquivo de newsletters",
     "archiveDescription": "Navega por todas as edições anteriores da newsletter da Porto Space Team.",
-    "unsubscribeTitle": "Cancelar subscrição"
+    "unsubscribeTitle": "Cancelar subscrição",
+    "confirmTitle": "Confirmar subscrição"
   },
   "hero": {
     "eyebrow": "Atualizações da missão",
@@ -31,7 +32,9 @@
   "success": {
     "title": "Subscrição confirmada!",
     "body": "Enviámos-te um email de boas-vindas.",
-    "already": "Este email já está subscrito. Obrigado!"
+    "already": "Este email já está subscrito. Obrigado!",
+    "pendingTitle": "Quase lá! Confirma o teu email",
+    "pendingBody": "Enviámos-te um email com um link. Só depois de confirmares é que começas a receber a newsletter. Verifica também o spam."
   },
   "latest": {
     "eyebrow": "Ler agora",
@@ -64,5 +67,17 @@
     "error": "Ocorreu um erro. Por favor tenta novamente mais tarde.",
     "home": "Voltar ao início",
     "resubscribe": "Foi engano? Voltar a subscrever"
+  },
+  "confirmPage": {
+    "confirmTitle": "Confirmar subscrição",
+    "confirmBody": "Carrega no botão para confirmar que queres receber a newsletter da Porto Space Team.",
+    "confirm": "Confirmar subscrição",
+    "working": "A confirmar…",
+    "doneTitle": "Subscrição confirmada!",
+    "doneBody": "Obrigado! A partir de agora recebes a newsletter no teu email.",
+    "failTitle": "Não foi possível confirmar",
+    "invalid": "O link é inválido ou expirou. Volta a subscrever no site.",
+    "error": "Ocorreu um erro. Tenta novamente mais tarde.",
+    "home": "Voltar ao início"
   }
 }

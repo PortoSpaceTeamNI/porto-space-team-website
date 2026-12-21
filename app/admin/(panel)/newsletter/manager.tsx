@@ -19,14 +19,14 @@ import { FormDialog } from "../../_components/form-dialog";
 import { emptyLocalized, LocalizedField, type Localized } from "../../_components/localized-field";
 import { useAction } from "../../_components/use-action";
 
-type Sub = { id: string; email: string; name: string; locale: string; source: string; subscribedAt: string; active: boolean };
+type Sub = { id: string; email: string; name: string; locale: string; source: string; confirmed: boolean; subscribedAt: string; active: boolean };
 type Issue = { id: string; number: number; title: Localized; pdfUrl: string; sentAt: string | null; sentCount: number };
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("pt-PT", { dateStyle: "medium", timeZone: "Europe/Lisbon" });
 
 function exportCsv(subs: Sub[]) {
   const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
-  const rows = [["email", "nome", "lingua", "origem", "subscrito_em", "ativo"], ...subs.map((s) => [s.email, s.name, s.locale, s.source, s.subscribedAt, String(s.active)])];
+  const rows = [["email", "nome", "lingua", "origem", "subscrito_em", "ativo", "confirmado"], ...subs.map((s) => [s.email, s.name, s.locale, s.source, s.subscribedAt, String(s.active), String(s.confirmed)])];
   const blob = new Blob(["\uFEFF" + rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -48,7 +48,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
   const [adding, setAdding] = useState<{ text: string; locale: "pt" | "en" } | null>(null);
 
   const filtered = subscribers.filter((s) => `${s.email} ${s.name}`.toLowerCase().includes(q.toLowerCase()));
-  const activeCount = subscribers.filter((s) => s.active).length;
+  const activeCount = subscribers.filter((s) => s.active && s.confirmed).length;
 
   async function pickPdf(file?: File) {
     if (!file) return;
@@ -169,6 +169,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
                 <Badge variant="outline" className="uppercase">{s.locale}</Badge>
                 <span className="hidden text-muted-foreground sm:block">{fmt(s.subscribedAt)}</span>
                 {!s.active && <Badge variant="secondary">Cancelou</Badge>}
+                {s.active && !s.confirmed && <Badge variant="outline" className="border-primary/40 text-primary">Por confirmar</Badge>}
                 <ConfirmDialog
                   destructive
                   title={`Remover ${s.email}?`}

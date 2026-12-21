@@ -21,8 +21,8 @@ export function SubscribeForm() {
           <CheckCircle2 className="size-5" aria-hidden />
         </span>
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">{t("success.title")}</h2>
-          <p className="mt-1 text-muted-foreground">{state.already ? t("success.already") : t("success.body")}</p>
+          <h2 className="text-xl font-semibold tracking-tight">{state.pending ? t("success.pendingTitle") : t("success.title")}</h2>
+          <p className="mt-1 text-muted-foreground">{state.already ? t("success.already") : state.pending ? t("success.pendingBody") : t("success.body")}</p>
         </div>
       </div>
     );

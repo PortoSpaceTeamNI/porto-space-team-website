@@ -8,11 +8,11 @@ import { db, schema } from "@/db";
 import { siteUrl } from "@/lib/env";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { sendEmail } from "@/lib/email/send";
-import { newsletterWelcomeEmail } from "@/lib/email/messages";
+import { newsletterConfirmEmail, newsletterWelcomeEmail } from "@/lib/email/messages";
 
 export type SubscribeState =
   | { status: "idle" }
-  | { status: "success"; already?: boolean }
+  | { status: "success"; already?: boolean; pending?: boolean }
   | {
       status: "error";
       fields?: Partial<Record<"name" | "email", "name" | "email">>;
@@ -25,6 +25,9 @@ const input = z.object({
   email: z.email().max(200),
   locale: z.enum(["pt", "en"]),
 });
+
+const confirmUrl = (locale: string, token: string) =>
+  `${siteUrl()}/${locale}/newsletter/confirm?token=${encodeURIComponent(token)}`;
 
 const unsubscribeUrl = (locale: string, token: string) =>
   `${siteUrl()}/${locale}/newsletter/unsubscribe?token=${encodeURIComponent(token)}`;
@@ -61,32 +64,32 @@ export async function subscribeNewsletter(_prev: SubscribeState, formData: FormD
       .where(eq(schema.newsletterSubscriber.email, email))
       .limit(1);
 
-    // já subscrito e ativo: não reenviar email
-    if (existing && !existing.unsubscribedAt) return { status: "success", already: true };
+    // já subscrito, ativo e confirmado: não reenviar email
+    if (existing && !existing.unsubscribedAt && existing.confirmedAt) return { status: "success", already: true };
 
     let token: string;
     if (existing) {
-      // voltar a subscrever
+      // voltar a subscrever (ou reenviar a confirmação): fica por confirmar
       token = existing.token;
       await db
         .update(schema.newsletterSubscriber)
-        .set({ unsubscribedAt: null, subscribedAt: new Date(), name, locale })
+        .set({ unsubscribedAt: null, confirmedAt: null, subscribedAt: new Date(), name, locale, source: "site" })
         .where(eq(schema.newsletterSubscriber.id, existing.id));
     } else {
       token = randomBytes(24).toString("base64url");
-      await db.insert(schema.newsletterSubscriber).values({ email, name, locale, token });
+      await db.insert(schema.newsletterSubscriber).values({ email, name, locale, token, source: "site" });
     }
 
-    const msg = newsletterWelcomeEmail({ locale, name, unsubscribeUrl: unsubscribeUrl(locale, token) });
+    const msg = newsletterConfirmEmail({ locale, name, confirmUrl: confirmUrl(locale, token), unsubscribeUrl: unsubscribeUrl(locale, token) });
     await sendEmail({
       to: email,
-      template: "newsletter-welcome",
-      headers: {
-        "List-Unsubscribe": `<${unsubscribeUrl(locale, token)}>`,
-      },
+      template: "newsletter-confirm",
+      headers: { "List-Unsubscribe": `<${unsubscribeUrl(locale, token)}>` },
       ...msg,
+      // um pedido de confirmação por email/dia (evita reenvios em massa)
+      dedupeKey: `newsletter-confirm:${token}:${new Date().toISOString().slice(0, 10)}`,
     });
-    return { status: "success" };
+    return { status: "success", pending: true };
   } catch (e) {
     console.error("[newsletter] subscrever falhou:", e);
     return { status: "error", form: "generic", values };
@@ -106,6 +109,36 @@ export async function unsubscribeByToken(token: string): Promise<UnsubscribeResu
     return row ? { ok: true } : { ok: false, reason: "invalid" };
   } catch (e) {
     console.error("[newsletter] cancelar falhou:", e);
+    return { ok: false, reason: "error" };
+  }
+}
+
+export type ConfirmResult = { ok: true } | { ok: false; reason: "invalid" | "error" };
+
+/** Confirma o email (duplo consentimento) e envia as boas-vindas. Por POST: scanners de email não confirmam sozinhos. */
+export async function confirmByToken(token: string): Promise<ConfirmResult> {
+  if (!token || token.length > 200) return { ok: false, reason: "invalid" };
+  try {
+    const [row] = await db.select().from(schema.newsletterSubscriber).where(eq(schema.newsletterSubscriber.token, token)).limit(1);
+    if (!row) return { ok: false, reason: "invalid" };
+    if (!row.confirmedAt || row.unsubscribedAt) {
+      await db
+        .update(schema.newsletterSubscriber)
+        .set({ confirmedAt: row.confirmedAt ?? new Date(), unsubscribedAt: null })
+        .where(eq(schema.newsletterSubscriber.id, row.id));
+      const locale = row.locale === "en" ? "en" : "pt";
+      const msg = newsletterWelcomeEmail({ locale, name: row.name, unsubscribeUrl: unsubscribeUrl(locale, row.token) });
+      await sendEmail({
+        to: row.email,
+        template: "newsletter-welcome",
+        headers: { "List-Unsubscribe": `<${unsubscribeUrl(locale, row.token)}>` },
+        dedupeKey: `newsletter-welcome:${row.id}`,
+        ...msg,
+      });
+    }
+    return { ok: true };
+  } catch (e) {
+    console.error("[newsletter] confirmar falhou:", e);
     return { ok: false, reason: "error" };
   }
 }

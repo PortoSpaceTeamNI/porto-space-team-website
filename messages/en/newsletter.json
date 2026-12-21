@@ -4,7 +4,8 @@
     "description": "Read our latest newsletter to stay updated on Porto Space Team's projects, events, and achievements in aerospace engineering.",
     "archiveTitle": "Newsletter archive",
     "archiveDescription": "Browse every past edition of the Porto Space Team newsletter.",
-    "unsubscribeTitle": "Unsubscribe"
+    "unsubscribeTitle": "Unsubscribe",
+    "confirmTitle": "Confirm subscription"
   },
   "hero": {
     "eyebrow": "Mission dispatches",
@@ -31,7 +32,9 @@
   "success": {
     "title": "You're subscribed!",
     "body": "We've sent you a welcome email.",
-    "already": "This email is already subscribed. Thank you!"
+    "already": "This email is already subscribed. Thank you!",
+    "pendingTitle": "Almost there! Confirm your email",
+    "pendingBody": "We sent you an email with a link. You will only start receiving the newsletter once you confirm. Check your spam folder too."
   },
   "latest": {
     "eyebrow": "Read now",
@@ -64,5 +67,17 @@
     "error": "An error occurred. Please try again later.",
     "home": "Back to home",
     "resubscribe": "Changed your mind? Subscribe again"
+  },
+  "confirmPage": {
+    "confirmTitle": "Confirm subscription",
+    "confirmBody": "Press the button to confirm you want to receive the Porto Space Team newsletter.",
+    "confirm": "Confirm subscription",
+    "working": "Confirming…",
+    "doneTitle": "Subscription confirmed!",
+    "doneBody": "Thank you! From now on you will receive the newsletter by email.",
+    "failTitle": "Could not confirm",
+    "invalid": "The link is invalid or has expired. Please subscribe again on the site.",
+    "error": "Something went wrong. Please try again later.",
+    "home": "Back to home"
   }
 }

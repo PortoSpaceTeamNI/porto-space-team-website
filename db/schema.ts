@@ -361,6 +361,8 @@ export const newsletterSubscriber = pgTable("newsletter_subscriber", {
   token: text("token").notNull().unique(),
   /** Origem: "site" (formulário público) ou "admin" (adicionado no painel) */
   source: text("source").notNull().default("site"),
+  /** Duplo consentimento: só recebe edições depois de confirmar o email (admin = confirmado logo) */
+  confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
   subscribedAt: timestamp("subscribed_at", { withTimezone: true }).notNull().defaultNow(),
   unsubscribedAt: timestamp("unsubscribed_at", { withTimezone: true }),
 });

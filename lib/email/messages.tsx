@@ -406,6 +406,29 @@ export function contactInternalEmail(p: {
 
 /* ---------------- Newsletter ---------------- */
 
+export function newsletterConfirmEmail(p: { locale: Locale; name: string; confirmUrl: string; unsubscribeUrl: string }): Message {
+  const l = p.locale;
+  return {
+    subject: pick(l, { pt: "Confirma a tua subscrição · Porto Space Team", en: "Confirm your subscription · Porto Space Team" }),
+    react: (
+      <Notice
+        locale={l}
+        preview={pick(l, { pt: "Confirma o teu email para receber a newsletter", en: "Confirm your email to get the newsletter" })}
+        title={pick(l, { pt: `Olá ${p.name}, confirma a tua subscrição`, en: `Hi ${p.name}, confirm your subscription` })}
+        paragraphs={[
+          pick(l, {
+            pt: "Pediram para subscrever a newsletter da Porto Space Team com este email. Só começas a receber as edições depois de confirmares.",
+            en: "Someone asked to subscribe this email to the Porto Space Team newsletter. You will only receive issues once you confirm.",
+          }),
+          pick(l, { pt: "Se não foste tu, ignora este email e não acontece nada.", en: "If this wasn't you, just ignore this email and nothing happens." }),
+        ]}
+        cta={{ label: pick(l, { pt: "Confirmar subscrição", en: "Confirm subscription" }), url: p.confirmUrl }}
+        footnote={`${pick(l, { pt: "Cancelar", en: "Unsubscribe" })}: ${p.unsubscribeUrl}`}
+      />
+    ),
+  };
+}
+
 export function newsletterWelcomeEmail(p: { locale: Locale; name: string; unsubscribeUrl: string }): Message {
   const l = p.locale;
   return {

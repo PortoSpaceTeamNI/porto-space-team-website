@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, count, eq, isNull, like, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, isNull, like, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db, schema } from "@/db";
@@ -78,7 +78,8 @@ export async function sendIssueChunk(issueId: string, cursor: number) {
     const [nl] = await db.select().from(schema.newsletter).where(eq(schema.newsletter.id, issueId));
     if (!nl) throw new z.ZodError([{ code: "custom", path: [], message: "Edição não encontrada" }]);
 
-    const active = isNull(schema.newsletterSubscriber.unsubscribedAt);
+    // só recebe quem está ativo E confirmou o email (duplo consentimento)
+    const active = and(isNull(schema.newsletterSubscriber.unsubscribedAt), isNotNull(schema.newsletterSubscriber.confirmedAt));
     const [{ total }] = await db.select({ total: count() }).from(schema.newsletterSubscriber).where(active);
     const subs = await db
       .select()
@@ -169,7 +170,7 @@ export async function addSubscribers(data: z.input<typeof addInput>) {
     const fresh = [...found].filter(([e]) => !known.has(e));
     for (let i = 0; i < fresh.length; i += 100) {
       await db.insert(schema.newsletterSubscriber).values(
-        fresh.slice(i, i + 100).map(([email, name]) => ({ email, name, locale, source: "admin", token: randomBytes(24).toString("base64url") })),
+        fresh.slice(i, i + 100).map(([email, name]) => ({ email, name, locale, source: "admin", confirmedAt: new Date(), token: randomBytes(24).toString("base64url") })),
       );
     }
     const dup = [...found.keys()].filter((e) => known.has(e));

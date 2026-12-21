@@ -24,6 +24,7 @@ export default async function NewsletterPage() {
           name: s.name,
           locale: s.locale,
           source: s.source,
+          confirmed: !!s.confirmedAt,
           subscribedAt: s.subscribedAt.toISOString(),
           active: !s.unsubscribedAt,
         }))}
