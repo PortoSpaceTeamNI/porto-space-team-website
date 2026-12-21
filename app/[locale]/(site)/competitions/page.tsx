@@ -86,6 +86,9 @@ export default async function CompetitionsPage({ params }: Props) {
     <>
       <PageHero eyebrow={t("hero.eyebrow")} title={t("hero.title")} description={t("hero.description")} />
       <div className="container-pst space-y-16 py-16 sm:py-20">
+        {all.length === 0 ? (
+          <>
+            <EmptyState title={t("empty.title")} body={t("empty.body")} />
         <section aria-label={t("programs.euroc.eyebrow")} className="grid gap-5 md:grid-cols-2">
           {(["euroc", "cubesat"] as const).map((key, i) => (
             <Reveal key={key} delay={i * 0.05}>
@@ -100,8 +103,7 @@ export default async function CompetitionsPage({ params }: Props) {
             </Reveal>
           ))}
         </section>
-        {all.length === 0 ? (
-          <EmptyState title={t("empty.title")} body={t("empty.body")} />
+          </>
         ) : (
           <>
             <section aria-labelledby="upcoming">
@@ -118,6 +120,20 @@ export default async function CompetitionsPage({ params }: Props) {
                 )}
               </div>
             </section>
+          <section aria-label={t("programs.euroc.eyebrow")} className="grid gap-5 md:grid-cols-2">
+            {(["euroc", "cubesat"] as const).map((key, i) => (
+              <Reveal key={key} delay={i * 0.05}>
+                <article className="surface flex h-full flex-col p-6 sm:p-8">
+                  <p className="eyebrow">{t(`programs.${key}.eyebrow`)}</p>
+                  <p className="mt-4 text-foreground">{t(`programs.${key}.p1`)}</p>
+                  <p className="mt-3 text-muted-foreground">{t(`programs.${key}.p2`)}</p>
+                  <a href={t(`programs.${key}.url`)} target="_blank" rel="noopener noreferrer" className="mt-auto inline-flex w-fit items-center gap-1 pt-6 text-sm font-medium text-primary hover:underline">
+                    {t(`programs.${key}.cta`)} <ArrowUpRight className="size-4" aria-hidden />
+                  </a>
+                </article>
+              </Reveal>
+            ))}
+          </section>
             {past.length > 0 && (
               <section aria-labelledby="past">
                 <h2 id="past" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("past.title")}</h2>
