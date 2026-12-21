@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { useInventory } from "../inventory-context";
 import { INVENTORY_NAV, isNavActive, type InventoryNavItem } from "./nav";
 import { OPEN_SEARCH_EVENT, SearchDialog } from "./search-dialog";
+import { ThemeToggle } from "@/components/site/theme-toggle";
 import { UserMenu } from "./user-menu";
 
 function Wordmark() {
@@ -122,6 +123,7 @@ export function InventoryShell({ children }: { children: React.ReactNode }) {
         <Link href="/inventory/scan" aria-label="Ler código" className="hidden size-11 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground md:grid">
           <ScanLine className="size-5" />
         </Link>
+        <ThemeToggle label="Alternar tema claro/escuro" className="size-11 rounded-full text-muted-foreground" />
         <UserMenu />
       </header>
 
