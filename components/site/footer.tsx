@@ -47,7 +47,7 @@ export async function Footer() {
         </div>
       </div>
       <div className="border-t">
-        <div className="container-pst flex flex-col gap-2 py-5 text-xs text-muted-foreground sm:flex-row sm:justify-between">
+        <div className="container-pst flex flex-col gap-2 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-xs text-muted-foreground sm:flex-row sm:justify-between">
           <span>© {year} Porto Space Team</span>
           <span className="font-mono">FEUP · Universidade do Porto</span>
         </div>

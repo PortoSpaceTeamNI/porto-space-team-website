@@ -73,13 +73,13 @@ export function DepartmentRanker({
                   <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{d.code}</p>
                 </div>
                 <div className="flex shrink-0 items-center">
-                  <Button type="button" variant="ghost" size="icon-sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t("moveUp", { name: d.name })}>
+                  <Button type="button" variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t("moveUp", { name: d.name })}>
                     <ArrowUp />
                   </Button>
-                  <Button type="button" variant="ghost" size="icon-sm" disabled={i === selected.length - 1} onClick={() => move(i, 1)} aria-label={t("moveDown", { name: d.name })}>
+                  <Button type="button" variant="ghost" size="icon" disabled={i === selected.length - 1} onClick={() => move(i, 1)} aria-label={t("moveDown", { name: d.name })}>
                     <ArrowDown />
                   </Button>
-                  <Button type="button" variant="ghost" size="icon-sm" onClick={() => onChange(value.filter((x) => x !== d.id))} aria-label={`${t("remove")} ${d.name}`}>
+                  <Button type="button" variant="ghost" size="icon" onClick={() => onChange(value.filter((x) => x !== d.id))} aria-label={`${t("remove")} ${d.name}`}>
                     <X />
                   </Button>
                 </div>

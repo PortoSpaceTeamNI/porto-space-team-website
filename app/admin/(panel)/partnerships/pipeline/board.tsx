@@ -42,8 +42,8 @@ export function PipelineBoard({ items }: { items: CompanyRow[] }) {
   }
 
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
-      <div className="grid min-w-max grid-cols-6 gap-3 lg:min-w-0 [&>*]:w-64 lg:[&>*]:w-auto">
+    <div className="-mx-4 snap-x snap-mandatory overflow-x-auto overscroll-x-contain px-4 pb-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+      <div className="grid min-w-max grid-cols-6 gap-3 lg:min-w-0 [&>*]:w-64 [&>*]:snap-start lg:[&>*]:w-auto">
         {STAGES.map((s) => {
           const col = local.filter((c) => c.stage === s);
           const total = col.reduce((a, c) => a + (c.valueCents ?? 0), 0);

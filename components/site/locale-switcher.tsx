@@ -23,7 +23,7 @@ export function LocaleSwitcher() {
             router.replace({ pathname, params } as any, { locale: l })
           }
           className={cn(
-            "rounded-full px-2.5 py-1 uppercase transition-colors",
+            "rounded-full px-3 py-2 uppercase transition-colors",
             l === locale ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
           )}
         >

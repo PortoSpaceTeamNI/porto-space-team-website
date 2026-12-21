@@ -31,7 +31,7 @@ export function AdminHeader({ name, email, role }: { name: string; email: string
 
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur">
-      <SidebarTrigger className="-ml-1" />
+      <SidebarTrigger className="-ml-1 size-10 md:size-7" />
       <Separator orientation="vertical" className="mx-1 h-5" />
       <div className="flex-1" />
       <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
@@ -42,7 +42,7 @@ export function AdminHeader({ name, email, role }: { name: string; email: string
       <ThemeToggle label="Alternar tema" />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Conta">
+          <button className="grid size-10 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Conta">
             <Avatar className="size-8">
               <AvatarFallback className="bg-primary/10 text-xs font-medium text-primary">{initials}</AvatarFallback>
             </Avatar>

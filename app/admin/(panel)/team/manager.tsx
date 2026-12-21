@@ -73,12 +73,12 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <select aria-label="Filtrar por departamento" className="h-9 rounded-md border bg-background px-2.5 text-sm" value={dept} onChange={(e) => setDept(e.target.value)}>
+        <select aria-label="Filtrar por departamento" className="h-10 max-w-full min-w-0 rounded-md border bg-background px-2.5 text-sm sm:h-9" value={dept} onChange={(e) => setDept(e.target.value)}>
           <option value="all">Todos os departamentos</option>
           {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           <option value="none">Sem departamento</option>
         </select>
-        <select aria-label="Filtrar por ano letivo" className="h-9 rounded-md border bg-background px-2.5 text-sm" value={year} onChange={(e) => setYear(e.target.value)}>
+        <select aria-label="Filtrar por ano letivo" className="h-10 max-w-full min-w-0 rounded-md border bg-background px-2.5 text-sm sm:h-9" value={year} onChange={(e) => setYear(e.target.value)}>
           <option value="all">Todos os anos</option>
           {years.map((y) => <option key={y} value={y}>{y}</option>)}
         </select>

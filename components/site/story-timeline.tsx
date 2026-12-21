@@ -120,10 +120,10 @@ function Lightbox({
           <Image key={images[index]} src={images[index]} alt={`${title} (${index + 1})`} fill sizes="(min-width:1024px) 896px, 96vw" className="object-contain" />
           {images.length > 1 && (
             <>
-              <button type="button" onClick={() => go(-1)} aria-label={labels.prev} className="absolute left-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-background/85 shadow hover:bg-background focus-visible:outline-2 focus-visible:outline-primary">
+              <button type="button" onClick={() => go(-1)} aria-label={labels.prev} className="absolute left-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-background/85 shadow hover:bg-background focus-visible:outline-2 focus-visible:outline-primary">
                 <ChevronLeft className="size-5" />
               </button>
-              <button type="button" onClick={() => go(1)} aria-label={labels.next} className="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-background/85 shadow hover:bg-background focus-visible:outline-2 focus-visible:outline-primary">
+              <button type="button" onClick={() => go(1)} aria-label={labels.next} className="absolute right-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-background/85 shadow hover:bg-background focus-visible:outline-2 focus-visible:outline-primary">
                 <ChevronRight className="size-5" />
               </button>
             </>

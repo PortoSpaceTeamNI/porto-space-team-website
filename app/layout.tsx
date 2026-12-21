@@ -1,5 +1,5 @@
 import "./globals.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { getLocale } from "next-intl/server";
 import { ThemeProvider } from "@/components/theme/theme-provider";
@@ -13,6 +13,12 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://portospaceteam.pt"),
   title: { default: "Porto Space Team", template: "%s · Porto Space Team" },
   description: "Equipa estudantil de engenharia aeroespacial da Universidade do Porto.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

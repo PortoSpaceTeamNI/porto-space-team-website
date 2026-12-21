@@ -21,11 +21,11 @@ export function MobileMenu({
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon-sm" className="md:hidden" aria-label="Menu">
+        <Button variant="ghost" size="icon" className="md:hidden" aria-label="Menu">
           <Menu className="size-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-[85%] max-w-sm">
+      <SheetContent side="right" className="w-[85%] max-w-sm overflow-y-auto">
         <SheetHeader>
           <SheetTitle>Porto Space Team</SheetTitle>
         </SheetHeader>
@@ -35,13 +35,13 @@ export function MobileMenu({
               key={i.href}
               href={i.href}
               onClick={() => setOpen(false)}
-              className="rounded-xl px-3 py-3 text-lg font-medium hover:bg-muted"
+              className="rounded-xl px-3 py-3.5 text-lg font-medium hover:bg-muted"
             >
               {i.label}
             </Link>
           ))}
         </nav>
-        <div className="mt-auto flex items-center justify-between gap-3 p-4">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <LocaleSwitcher />
           <ThemeToggle label={themeLabel} />
           <Button asChild onClick={() => setOpen(false)}>
