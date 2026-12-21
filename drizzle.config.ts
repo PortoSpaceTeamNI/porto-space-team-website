@@ -8,5 +8,5 @@ export default defineConfig({
   schema: "./db/schema.ts",
   out: "./db/migrations",
   dialect: "postgresql",
-  dbCredentials: { url: (process.env.NEON_DATABASE_URL ?? process.env.DATABASE_URL)! },
+  dbCredentials: { url: (process.env.PST_DATABASE_URL ?? process.env.NEON_DATABASE_URL ?? process.env.DATABASE_URL)! },
 });
