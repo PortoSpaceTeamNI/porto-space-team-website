@@ -1,6 +1,9 @@
+import { asc, desc } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { db, schema } from "@/db";
+import { TimelineManager } from "../../../timeline/manager";
 import { getContentOverrides } from "@/lib/site-content";
-import { flatten, pageBySlug } from "@/lib/site-content-pages";
+import { pageBySlug } from "@/lib/site-content-pages";
 import { loadDefaults } from "../../../../_actions/content";
 import { PageHeader } from "../../../../_components/page-header";
 import { requirePage } from "../../../../_lib/guard";
@@ -22,10 +25,18 @@ export default async function TextsPage({ params }: { params: Promise<{ page: st
     ptDefault: defaults.pt[path],
     enDefault: defaults.en[path] ?? "",
   }));
-  void flatten;
+  const timeline = slug === "about" ? await db.select().from(schema.timelineItem).orderBy(desc(schema.timelineItem.year), asc(schema.timelineItem.position)) : null;
   return (
     <>
       <PageHeader title={`Textos · ${page.title}`} description={`${page.description} Os campos já mostram o texto que está agora no site.`} />
+      {timeline && (
+        <section className="mb-10 max-w-4xl">
+          <h2 className="text-lg font-semibold">Cronologia e fotos</h2>
+          <p className="mb-4 text-sm text-muted-foreground">Os marcos que aparecem no Sobre, por ano. Cada marco tem as suas fotos (galeria): abre-o para as acrescentar, trocar ou remover.</p>
+          <TimelineManager items={timeline} />
+        </section>
+      )}
+      <h2 className="mb-4 max-w-4xl text-lg font-semibold">Textos da página</h2>
       <TextsEditor key={slug} page={slug} fields={fields} />
     </>
   );
