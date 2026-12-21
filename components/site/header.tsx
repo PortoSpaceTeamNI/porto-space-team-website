@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./theme-toggle";
 import { LocaleSwitcher } from "./locale-switcher";
 import { MobileMenu } from "./mobile-menu";
+import { NavLinks } from "./nav-links";
 
 export const NAV = [
   { href: "/about", key: "about" },
@@ -25,17 +26,7 @@ export async function Header() {
         <Link href="/" aria-label="Porto Space Team">
           <Logo />
         </Link>
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-          {items.map((i) => (
-            <Link
-              key={i.href}
-              href={i.href}
-              className="rounded-full px-3.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            >
-              {i.label}
-            </Link>
-          ))}
-        </nav>
+        <NavLinks items={items} />
         <div className="flex items-center gap-2">
           <div className="hidden items-center gap-2 sm:flex">
             <LocaleSwitcher />
