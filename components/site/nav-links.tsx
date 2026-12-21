@@ -26,7 +26,7 @@ export function NavLinks({ items }: { items: Item[] }) {
   return (
     <nav
       ref={wrap}
-      className="relative hidden items-center gap-1 md:flex"
+      className="relative hidden items-center gap-0.5 lg:flex xl:gap-1"
       aria-label="Main"
       onMouseLeave={() => setShown(false)}
       onBlur={(e) => {
@@ -51,7 +51,7 @@ export function NavLinks({ items }: { items: Item[] }) {
             onMouseEnter={(e) => moveTo(e.currentTarget)}
             onFocus={(e) => moveTo(e.currentTarget)}
             className={cn(
-              "group relative rounded-full px-3.5 py-2 text-sm transition-[color,transform] duration-200 active:scale-95 motion-reduce:transition-none",
+              "group relative whitespace-nowrap rounded-full px-2.5 py-2 text-sm xl:px-3.5 transition-[color,transform] duration-200 active:scale-95 motion-reduce:transition-none",
               active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -59,7 +59,7 @@ export function NavLinks({ items }: { items: Item[] }) {
             <span
               aria-hidden
               className={cn(
-                "absolute inset-x-3.5 -bottom-px h-0.5 origin-center rounded-full bg-primary transition-transform duration-300 motion-reduce:transition-none",
+                "absolute inset-x-2.5 -bottom-px xl:inset-x-3.5 h-0.5 origin-center rounded-full bg-primary transition-transform duration-300 motion-reduce:transition-none",
                 active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-50",
               )}
             />

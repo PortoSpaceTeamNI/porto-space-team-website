@@ -25,7 +25,7 @@ export async function Header() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl">
       <div className="container-pst flex h-16 items-center justify-between gap-4">
-        <Link href="/" aria-label="Porto Space Team">
+        <Link href="/" aria-label="Porto Space Team" className="shrink-0">
           <Logo src={brand.logo} />
         </Link>
         <NavLinks items={items} />
