@@ -20,7 +20,7 @@ export const TAGS = {
 
 const HOUR = 3600;
 /** Muda quando o conteúdo é alterado diretamente na BD (import/seed), para ignorar cache antigo. */
-const V = "v8";
+const V = "v9";
 
 export const getDepartments = cache(
   async () =>
@@ -72,12 +72,17 @@ export const getTeam = cache(
   { tags: [TAGS.team], revalidate: HOUR },
 );
 
-export const getEvents = cache(
+const cachedEvents = cache(
   async () =>
     db.select().from(schema.event).where(and(eq(schema.event.visible, true), isNull(schema.event.archivedAt))).orderBy(desc(schema.event.startsAt)),
   ["events", V],
   { tags: [TAGS.events], revalidate: HOUR },
 );
+
+type EventRow = typeof schema.event.$inferSelect;
+/** A cache serializa as datas como texto: repô-las como Date. */
+export const getEvents = async (): Promise<EventRow[]> =>
+  (await cachedEvents()).map((e) => ({ ...e, startsAt: new Date(e.startsAt), endsAt: e.endsAt ? new Date(e.endsAt) : null, archivedAt: e.archivedAt ? new Date(e.archivedAt) : null }));
 
 const cachedCompetitions = cache(
   async () =>
