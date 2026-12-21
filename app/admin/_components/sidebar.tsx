@@ -64,7 +64,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Operações",
     items: [
-      { href: "/admin/partnerships", label: "Parcerias", icon: Briefcase, permission: "partnerships:read" },
+      { href: "/admin/partnerships", label: "Dashboard", icon: Briefcase, permission: "partnerships:read" },
       { href: "/admin/inventory", label: "Inventário", icon: Package, permission: "inventory:read" },
     ],
   },

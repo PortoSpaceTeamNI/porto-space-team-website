@@ -8,7 +8,7 @@ import { requirePage } from "../../../_lib/guard";
 import { KIND_LABEL, eur } from "../constants";
 import { getCompanies, getUsers } from "../data";
 
-export const metadata = { title: "Parcerias · Marketing" };
+export const metadata = { title: "Dashboard · Marketing" };
 
 export default async function MarketingPage() {
   const session = await requirePage("partnerships:read");

@@ -4,7 +4,7 @@ import { getCommunications } from "../data";
 import { QuickActions } from "../quick-actions";
 import { CommunicationsView } from "./view";
 
-export const metadata = { title: "Parcerias · Comunicação" };
+export const metadata = { title: "Dashboard · Comunicação" };
 
 export default async function CommunicationsPage() {
   await requirePage("partnerships:read");

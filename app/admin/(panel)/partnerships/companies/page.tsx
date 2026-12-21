@@ -3,7 +3,7 @@ import { PageHeader } from "../../../_components/page-header";
 import { getCompanies } from "../data";
 import { CompaniesView } from "./view";
 
-export const metadata = { title: "Parcerias · Empresas" };
+export const metadata = { title: "Dashboard · Empresas" };
 
 export default async function CompaniesPage({ searchParams }: { searchParams: Promise<{ stage?: string; owner?: string }> }) {
   await requirePage("partnerships:read");

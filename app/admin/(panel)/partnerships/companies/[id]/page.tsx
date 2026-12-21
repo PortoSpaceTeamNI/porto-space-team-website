@@ -11,7 +11,7 @@ import { getCommunications, getNeeds, getTasks } from "../../data";
 import { CommItem, Muted, Section, StageBadge, TaskItem } from "../../shared";
 import { CompanyHeaderActions } from "./actions";
 
-export const metadata = { title: "Parcerias · Empresa" };
+export const metadata = { title: "Dashboard · Empresa" };
 
 export default async function CompanyPage({ params }: { params: Promise<{ id: string }> }) {
   await requirePage("partnerships:read");

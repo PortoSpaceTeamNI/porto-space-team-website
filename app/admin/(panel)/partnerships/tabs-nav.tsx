@@ -17,7 +17,7 @@ const TABS = [
 export function TabsNav({ counts }: { counts: { companies: number; tasks: number; needs: number; overdue: number } }) {
   const path = usePathname();
   return (
-    <nav aria-label="Secções de Parcerias" className="-mx-1 mb-6 overflow-x-auto border-b">
+    <nav aria-label="Secções de Dashboard" className="-mx-1 mb-6 overflow-x-auto border-b">
       <ul className="flex min-w-max gap-1 px-1">
         {TABS.map((t) => {
           const active = t.href === "/admin/partnerships" ? path === t.href : path.startsWith(t.href);

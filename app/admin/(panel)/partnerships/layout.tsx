@@ -7,7 +7,7 @@ import { getCompanies, getUsers } from "./data";
 import { PartnershipsProvider } from "./provider";
 import { TabsNav } from "./tabs-nav";
 
-export const metadata = { title: "Parcerias" };
+export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
 
 export default async function PartnershipsLayout({ children }: { children: React.ReactNode }) {

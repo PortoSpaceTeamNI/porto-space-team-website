@@ -10,7 +10,7 @@ import { QuickActions } from "./quick-actions";
 import { CommItem, Muted, Section, StageBadge, TaskItem } from "./shared";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "Parcerias" };
+export const metadata = { title: "Dashboard" };
 
 export default async function PartnershipsHome() {
   const session = await requirePage("partnerships:read");

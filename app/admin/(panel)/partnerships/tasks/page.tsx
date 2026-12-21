@@ -4,7 +4,7 @@ import { getTasks } from "../data";
 import { QuickActions } from "../quick-actions";
 import { TasksView } from "./view";
 
-export const metadata = { title: "Parcerias · Tarefas" };
+export const metadata = { title: "Dashboard · Tarefas" };
 
 export default async function TasksPage() {
   const session = await requirePage("partnerships:read");

@@ -4,7 +4,7 @@ import { getCompanies } from "../data";
 import { QuickActions } from "../quick-actions";
 import { PipelineBoard } from "./board";
 
-export const metadata = { title: "Parcerias · Pipeline" };
+export const metadata = { title: "Dashboard · Pipeline" };
 
 export default async function PipelinePage() {
   await requirePage("partnerships:read");

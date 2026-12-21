@@ -3,7 +3,7 @@ import { PageHeader } from "../../../_components/page-header";
 import { getNeeds } from "../data";
 import { NeedsView } from "./view";
 
-export const metadata = { title: "Parcerias · Necessidades" };
+export const metadata = { title: "Dashboard · Necessidades" };
 
 export default async function NeedsPage() {
   await requirePage("partnerships:read");
