@@ -1,0 +1,350 @@
+import { siteUrl } from "@/lib/env";
+import { Notice } from "./template";
+
+type Locale = "pt" | "en";
+const pick = <T,>(l: Locale, v: { pt: T; en: T }) => v[l];
+
+export type Message = { subject: string; react: React.ReactElement };
+
+/* ---------------- Admin ---------------- */
+
+export function verificationEmail({ name, url }: { name: string; url: string }): Message {
+  return {
+    subject: "Confirma o teu email · Porto Space Team",
+    react: (
+      <Notice
+        preview="Confirma o teu email para ativar a conta"
+        title={`Olá ${name}, confirma o teu email`}
+        paragraphs={[
+          "Recebemos um pedido de registo no painel de administração da Porto Space Team.",
+          "Depois de confirmares o email, um administrador terá de aprovar o teu acesso. Se não foste tu, ignora esta mensagem.",
+        ]}
+        cta={{ label: "Confirmar email", url }}
+      />
+    ),
+  };
+}
+
+export function accessApprovedEmail({ name }: { name: string }): Message {
+  return {
+    subject: "O teu acesso foi aprovado · Porto Space Team",
+    react: (
+      <Notice
+        preview="Já podes entrar no painel"
+        title={`Bem-vindo, ${name}!`}
+        paragraphs={["O teu acesso ao painel de administração foi aprovado. Já podes iniciar sessão."]}
+        cta={{ label: "Entrar no painel", url: `${siteUrl()}/admin/sign-in` }}
+      />
+    ),
+  };
+}
+
+/* ---------------- Candidaturas ---------------- */
+
+export function applicationReceivedEmail(p: {
+  locale: Locale;
+  name: string;
+  ref: string;
+  /** Por ordem de preferência */
+  departments: string[];
+}): Message {
+  const l = p.locale;
+  return {
+    subject: pick(l, {
+      pt: `[${p.ref}] Candidatura recebida · Porto Space Team`,
+      en: `[${p.ref}] Application received · Porto Space Team`,
+    }),
+    react: (
+      <Notice
+        locale={l}
+        preview={pick(l, { pt: "Recebemos a tua candidatura", en: "We received your application" })}
+        title={pick(l, { pt: `Obrigado, ${p.name}!`, en: `Thank you, ${p.name}!` })}
+        paragraphs={[
+          pick(l, {
+            pt: "Recebemos a tua candidatura. A equipa vai analisá-la e entraremos em contacto por email. Guarda a tua referência para acompanhar o estado.",
+            en: "We received your application. Our team will review it and contact you by email. Keep your reference to follow its status.",
+          }),
+        ]}
+        details={[
+          [pick(l, { pt: "Referência", en: "Reference" }), p.ref],
+          ...p.departments.map(
+            (d, i): [string, string] => [
+              pick(l, { pt: `${i + 1}.ª opção`, en: `Choice #${i + 1}` }),
+              d,
+            ],
+          ),
+        ]}
+        cta={{
+          label: pick(l, { pt: "Ver estado da candidatura", en: "Check application status" }),
+          url: `${siteUrl()}/${l}/apply?ref=${encodeURIComponent(p.ref)}`,
+        }}
+      />
+    ),
+  };
+}
+
+export function applicationInternalEmail(p: {
+  name: string;
+  email: string;
+  ref: string;
+  course: string;
+  year: string;
+  departments: string[];
+  id: string;
+}): Message {
+  return {
+    subject: `[${p.ref}] Nova candidatura: ${p.name}`,
+    react: (
+      <Notice
+        preview={`${p.name} candidatou-se a ${p.departments.join(", ")}`}
+        title="Nova candidatura"
+        paragraphs={[`${p.name} submeteu uma candidatura.`]}
+        details={[
+          ["Email", p.email],
+          ["Curso", `${p.course} (${p.year})`],
+          ...p.departments.map((d, i): [string, string] => [`${i + 1}.ª opção`, d]),
+        ]}
+        cta={{ label: "Abrir no painel", url: `${siteUrl()}/admin/applications/${p.id}` }}
+      />
+    ),
+  };
+}
+
+export type StatusKind = "reviewing" | "interview" | "accepted" | "rejected";
+
+export function statusUpdateEmail(p: {
+  locale: Locale;
+  name: string;
+  ref: string;
+  status: StatusKind;
+  /** Departamento a que o estado se refere (em "reviewing" é geral e vem vazio) */
+  department?: string;
+}): Message {
+  const l = p.locale;
+  const d = p.department ?? "";
+  const copy: Record<StatusKind, { subject: { pt: string; en: string }; title: { pt: string; en: string }; body: { pt: string; en: string } }> = {
+    reviewing: {
+      subject: { pt: "A tua candidatura está em análise", en: "Your application is under review" },
+      title: { pt: "A tua candidatura está em análise", en: "Your application is under review" },
+      body: {
+        pt: "Já começámos a analisar a tua candidatura. Voltaremos a contactar-te assim que houver novidades.",
+        en: "We have started reviewing your application. We will get back to you as soon as there is news.",
+      },
+    },
+    interview: {
+      subject: { pt: `Convite para entrevista · ${d}`, en: `Interview invitation · ${d}` },
+      title: { pt: `Convite para entrevista — ${d}`, en: `Interview invitation — ${d}` },
+      body: {
+        pt: `Gostámos da tua candidatura e queremos conhecer-te melhor. Escolhe um horário para a entrevista do departamento ${d}.`,
+        en: `We liked your application and would like to get to know you. Pick a time for the ${d} department interview.`,
+      },
+    },
+    accepted: {
+      subject: { pt: `Bem-vindo à Porto Space Team! · ${d}`, en: `Welcome to Porto Space Team! · ${d}` },
+      title: { pt: `Foste aceite — ${d} 🚀`, en: `You're in — ${d} 🚀` },
+      body: {
+        pt: `Temos o prazer de te informar que foste aceite no departamento ${d}. Entraremos em contacto com os próximos passos.`,
+        en: `We are happy to tell you that you have been accepted into the ${d} department. We will follow up with next steps.`,
+      },
+    },
+    rejected: {
+      subject: { pt: `Atualização da candidatura${d ? ` · ${d}` : ""}`, en: `Application update${d ? ` · ${d}` : ""}` },
+      title: { pt: "Atualização da tua candidatura", en: "An update on your application" },
+      body: {
+        pt: `Obrigado pelo interesse${d ? ` no departamento ${d}` : ""}. Desta vez não vamos avançar com a tua candidatura, mas encorajamos-te a voltar a candidatar-te no futuro.`,
+        en: `Thank you for your interest${d ? ` in the ${d} department` : ""}. We will not be moving forward this time, but we encourage you to apply again in the future.`,
+      },
+    },
+  };
+  const c = copy[p.status];
+  return {
+    subject: `[${p.ref}] ${pick(l, c.subject)}`,
+    react: (
+      <Notice
+        locale={l}
+        preview={pick(l, c.subject)}
+        title={pick(l, c.title)}
+        paragraphs={[pick(l, c.body)]}
+        details={[[pick(l, { pt: "Referência", en: "Reference" }), p.ref]]}
+        cta={
+          p.status === "interview"
+            ? {
+                label: pick(l, { pt: "Escolher horário", en: "Pick a time" }),
+                url: `${siteUrl()}/${l}/apply?ref=${encodeURIComponent(p.ref)}`,
+              }
+            : undefined
+        }
+      />
+    ),
+  };
+}
+
+export function applicationRemovedEmail(p: { locale: Locale; name: string; ref: string }): Message {
+  const l = p.locale;
+  return {
+    subject: `[${p.ref}] ${pick(l, { pt: "A tua candidatura foi removida", en: "Your application was removed" })}`,
+    react: (
+      <Notice
+        locale={l}
+        preview={pick(l, { pt: "A tua candidatura foi removida", en: "Your application was removed" })}
+        title={pick(l, { pt: "Candidatura removida", en: "Application removed" })}
+        paragraphs={[
+          pick(l, {
+            pt: `Olá ${p.name}, a tua candidatura (${p.ref}) foi removida do nosso sistema. Se achas que foi um engano, responde a este email.`,
+            en: `Hi ${p.name}, your application (${p.ref}) was removed from our system. If you think this was a mistake, just reply to this email.`,
+          }),
+        ]}
+      />
+    ),
+  };
+}
+
+/* ---------------- Entrevistas ---------------- */
+
+export function interviewBookedEmail(p: {
+  locale: Locale;
+  name: string;
+  ref: string;
+  department: string;
+  when: string;
+  meetUrl: string;
+}): Message {
+  const l = p.locale;
+  return {
+    subject: `[${p.ref}] ${pick(l, { pt: `Entrevista confirmada · ${p.department}`, en: `Interview confirmed · ${p.department}` })}`,
+    react: (
+      <Notice
+        locale={l}
+        preview={pick(l, { pt: "A tua entrevista está marcada", en: "Your interview is booked" })}
+        title={pick(l, { pt: "Entrevista confirmada", en: "Interview confirmed" })}
+        paragraphs={[
+          pick(l, {
+            pt: "Está tudo marcado. Entra na sala alguns minutos antes da hora.",
+            en: "You're all set. Join the room a few minutes before the start time.",
+          }),
+        ]}
+        details={[
+          [pick(l, { pt: "Departamento", en: "Department" }), p.department],
+          [pick(l, { pt: "Quando", en: "When" }), p.when],
+        ]}
+        cta={{ label: pick(l, { pt: "Entrar na reunião", en: "Join the meeting" }), url: p.meetUrl }}
+      />
+    ),
+  };
+}
+
+export function interviewBookedInternalEmail(p: {
+  name: string;
+  email: string;
+  department: string;
+  when: string;
+  meetUrl: string;
+  id: string;
+}): Message {
+  return {
+    subject: `Entrevista marcada: ${p.name} · ${p.department} · ${p.when}`,
+    react: (
+      <Notice
+        preview={`${p.name} marcou entrevista`}
+        title="Nova entrevista marcada"
+        paragraphs={[`${p.name} reservou um horário.`]}
+        details={[
+          ["Email", p.email],
+          ["Departamento", p.department],
+          ["Quando", p.when],
+          ["Sala", p.meetUrl],
+        ]}
+        cta={{ label: "Ver candidatura", url: `${siteUrl()}/admin/applications/${p.id}` }}
+      />
+    ),
+  };
+}
+
+/* ---------------- Contactos ---------------- */
+
+export function contactReceivedEmail(p: { name: string; ticket: string }): Message {
+  return {
+    subject: `[${p.ticket}] Recebemos a tua mensagem / We got your message`,
+    react: (
+      <Notice
+        preview="Recebemos a tua mensagem"
+        title={`Obrigado, ${p.name}!`}
+        paragraphs={[
+          "Recebemos a tua mensagem e responderemos o mais brevemente possível.",
+          "We received your message and will get back to you as soon as possible.",
+        ]}
+        details={[["Ticket", p.ticket]]}
+      />
+    ),
+  };
+}
+
+export function contactInternalEmail(p: {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  ticket: string;
+  id: string;
+}): Message {
+  return {
+    subject: `[${p.ticket}] Novo contacto: ${p.name}`,
+    react: (
+      <Notice
+        preview={p.message.slice(0, 90)}
+        title="Novo pedido de contacto"
+        paragraphs={[p.message]}
+        details={[
+          ["De", `${p.name} <${p.email}>`],
+          ["Assunto", p.subject],
+        ]}
+        cta={{ label: "Abrir no painel", url: `${siteUrl()}/admin/contacts/${p.id}` }}
+      />
+    ),
+  };
+}
+
+/* ---------------- Newsletter ---------------- */
+
+export function newsletterWelcomeEmail(p: { locale: Locale; name: string; unsubscribeUrl: string }): Message {
+  const l = p.locale;
+  return {
+    subject: pick(l, { pt: "Subscrição confirmada · Porto Space Team", en: "Subscription confirmed · Porto Space Team" }),
+    react: (
+      <Notice
+        locale={l}
+        preview={pick(l, { pt: "Bem-vindo à newsletter", en: "Welcome to the newsletter" })}
+        title={pick(l, { pt: `Bem-vindo, ${p.name}!`, en: `Welcome, ${p.name}!` })}
+        paragraphs={[
+          pick(l, {
+            pt: "Vais receber as novidades da Porto Space Team diretamente no teu email.",
+            en: "You will receive Porto Space Team news straight to your inbox.",
+          }),
+        ]}
+        footnote={`${pick(l, { pt: "Cancelar subscrição", en: "Unsubscribe" })}: ${p.unsubscribeUrl}`}
+      />
+    ),
+  };
+}
+
+export function newsletterIssueEmail(p: {
+  locale: Locale;
+  title: string;
+  pdfUrl: string;
+  unsubscribeUrl: string;
+}): Message {
+  const l = p.locale;
+  return {
+    subject: p.title,
+    react: (
+      <Notice
+        locale={l}
+        preview={p.title}
+        title={p.title}
+        paragraphs={[pick(l, { pt: "A nova edição da nossa newsletter já está disponível.", en: "The new issue of our newsletter is out." })]}
+        cta={{ label: pick(l, { pt: "Ler edição (PDF)", en: "Read the issue (PDF)" }), url: p.pdfUrl }}
+        footnote={`${pick(l, { pt: "Cancelar subscrição", en: "Unsubscribe" })}: ${p.unsubscribeUrl}`}
+      />
+    ),
+  };
+}

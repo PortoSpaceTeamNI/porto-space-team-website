@@ -1,0 +1,40 @@
+{
+  "hero": {
+    "eyebrow": "FEUP · University of Porto",
+    "title": "From Porto to space.",
+    "subtitle": "We are students building rockets and satellites. Real projects, international competitions and a team that takes you further.",
+    "primary": "Apply now",
+    "secondary": "See projects",
+    "photoAlt": "Porto Space Team members with the Invictus II rocket at EuRoC",
+    "badge": "Invictus II · EuRoC"
+  },
+  "countdown": {
+    "label": "Next competition",
+    "days": "days",
+    "hours": "hours",
+    "minutes": "min",
+    "seconds": "sec",
+    "live": "Happening now"
+  },
+  "stats": { "founded": "Founded", "members": "Members", "projects": "Projects" },
+  "about": {
+    "eyebrow": "Who we are",
+    "title": "Real engineering, built by students.",
+    "body": "We bring together students from FEUP and FCUP to develop hybrid rockets and nanosatellites, and to train outstanding professionals. True innovation is born from challenge.",
+    "cta": "Our story"
+  },
+  "departments": {
+    "eyebrow": "Departments",
+    "title": "There's a place for you.",
+    "body": "From avionics to management, every department is essential to getting a rocket off the ground.",
+    "cta": "Apply"
+  },
+  "projects": { "eyebrow": "Projects", "title": "What we're building", "viewProject": "View project" },
+  "sponsors": { "eyebrow": "Supporters", "title": "Who believes in us", "cta": "All sponsors" },
+  "cta": {
+    "title": "Ready for the mission?",
+    "body": "Applications are open. Tell us what you can do and pick the departments that excite you most.",
+    "primary": "Apply now",
+    "secondary": "Get in touch"
+  }
+}

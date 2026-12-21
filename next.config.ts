@@ -1,23 +1,17 @@
-import { withIntlayer } from "next-intlayer/server"; // Add the plugin to the Next.js configuration
+import createNextIntlPlugin from "next-intl/plugin";
 import type { NextConfig } from "next";
+
+const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  experimental: {
-    authInterrupts: true,
-  },
   images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "*.mypinata.cloud",
-      },
-      {
-        protocol: "https",
-        hostname: "gateway.pinata.cloud",
-      },
-    ],
+    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
+  },
+  experimental: {
+    // permite forbidden()/unauthorized() no admin
+    authInterrupts: true,
   },
 };
 
-export default withIntlayer(nextConfig);
+export default withNextIntl(nextConfig);

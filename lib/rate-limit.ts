@@ -1,64 +1,26 @@
-import { connectDB } from "./db";
-import { RateLimits } from "@/models/RateLimit";
+import { sql } from "drizzle-orm";
+import { db, schema } from "@/db";
 
-export interface RateLimitConfig {
-  maxRequests: number;
-  windowMs: number;
-}
-
-export interface RateLimitResult {
-  success: boolean;
-  remaining: number;
-  resetAt: Date;
-  retryAfterMs?: number;
-}
-
-export async function checkRateLimit(
-  identifier: string,
-  config: RateLimitConfig,
-): Promise<RateLimitResult> {
-  await connectDB();
-
-  const now = new Date();
-  const windowStart = new Date(now.getTime() - config.windowMs);
-  const expiresAt = new Date(now.getTime() + config.windowMs);
-
-  const existing = await RateLimits.findOne({ identifier });
-
-  if (!existing || existing.windowStart < windowStart) {
-    await RateLimits.findOneAndUpdate(
-      { identifier },
-      {
-        identifier,
-        count: 1,
-        windowStart: now,
-        expiresAt,
+/** Rate limit simples em Postgres (janela fixa). Serverless-safe. */
+export async function rateLimit(key: string, max: number, windowMs: number) {
+  const resetAt = new Date(Date.now() + windowMs);
+  const [row] = await db
+    .insert(schema.rateLimit)
+    .values({ key, count: 1, resetAt })
+    .onConflictDoUpdate({
+      target: schema.rateLimit.key,
+      set: {
+        count: sql`case when ${schema.rateLimit.resetAt} < now() then 1 else ${schema.rateLimit.count} + 1 end`,
+        resetAt: sql`case when ${schema.rateLimit.resetAt} < now() then ${resetAt.toISOString()}::timestamptz else ${schema.rateLimit.resetAt} end`,
       },
-      { upsert: true, new: true },
-    );
-
-    return {
-      success: true,
-      remaining: config.maxRequests - 1,
-      resetAt: expiresAt,
-    };
-  }
-
-  if (existing.count >= config.maxRequests) {
-    const resetAt = new Date(existing.windowStart.getTime() + config.windowMs);
-    return {
-      success: false,
-      remaining: 0,
-      resetAt,
-      retryAfterMs: resetAt.getTime() - now.getTime(),
-    };
-  }
-
-  await RateLimits.findOneAndUpdate({ identifier }, { $inc: { count: 1 } });
-
+    })
+    .returning();
   return {
-    success: true,
-    remaining: config.maxRequests - existing.count - 1,
-    resetAt: new Date(existing.windowStart.getTime() + config.windowMs),
+    ok: row.count <= max,
+    retryAfterSec: Math.max(1, Math.ceil((row.resetAt.getTime() - Date.now()) / 1000)),
   };
+}
+
+export function clientIp(h: Headers) {
+  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
 }

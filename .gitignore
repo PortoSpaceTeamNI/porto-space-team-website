@@ -54,3 +54,6 @@ next-env.d.ts
 
 # Intlayer
 .intlayer
+
+# allow env template
+!.env.example

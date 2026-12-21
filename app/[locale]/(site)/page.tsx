@@ -1,0 +1,224 @@
+import Image from "next/image";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { Button } from "@/components/ui/button";
+import { Reveal } from "@/components/shared/reveal";
+import { Countdown } from "@/components/site/countdown";
+import { getDepartments, getNextCompetition, getProjects, getSiteStats, getSponsors } from "@/lib/data";
+import type { Locale } from "@/i18n/routing";
+import hero from "@/public/hero-team.png";
+
+export default async function HomePage({ params }: { params: Promise<{ locale: Locale }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const t = await getTranslations("home");
+  const [departments, projects, sponsorGroups, next, stats] = await Promise.all([
+    getDepartments(),
+    getProjects(),
+    getSponsors(),
+    getNextCompetition(),
+    getSiteStats(),
+  ]);
+  const topSponsors = sponsorGroups.flatMap((g) => g.sponsors).slice(0, 8);
+
+  return (
+    <>
+      {/* HERO */}
+      <section className="relative overflow-hidden">
+        <div className="bg-grid pointer-events-none absolute inset-0 -z-10" />
+        <div className="bg-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px]" />
+        <div className="container-pst grid items-center gap-12 pb-16 pt-14 lg:grid-cols-[1.15fr_0.85fr] lg:pb-24 lg:pt-24">
+          <div>
+            <Reveal>
+              <span className="inline-flex items-center gap-2 rounded-full border bg-card/70 px-3.5 py-1.5 text-xs font-medium backdrop-blur">
+                <span className="size-1.5 rounded-full bg-primary" />
+                {t("hero.eyebrow")}
+              </span>
+            </Reveal>
+            <Reveal delay={0.05}>
+              <h1 className="text-balance mt-6 text-5xl font-semibold leading-[1.02] tracking-tighter sm:text-6xl lg:text-7xl">
+                {t("hero.title")}
+              </h1>
+            </Reveal>
+            <Reveal delay={0.1}>
+              <p className="mt-6 max-w-xl text-lg text-muted-foreground text-pretty">{t("hero.subtitle")}</p>
+            </Reveal>
+            <Reveal delay={0.15} className="mt-9 flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                <Link href="/apply">
+                  {t("hero.primary")} <ArrowRight />
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link href="/projects">{t("hero.secondary")}</Link>
+              </Button>
+            </Reveal>
+
+            <Reveal delay={0.2} className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t pt-6">
+              {[
+                [String(stats.founded), t("stats.founded")],
+                [`${stats.members}+`, t("stats.members")],
+                [String(stats.projects), t("stats.projects")],
+              ].map(([v, l]) => (
+                <div key={l}>
+                  <div className="text-3xl font-semibold tracking-tight">{v}</div>
+                  <div className="mt-1 text-xs text-muted-foreground">{l}</div>
+                </div>
+              ))}
+            </Reveal>
+          </div>
+
+          <Reveal delay={0.1} className="relative mx-auto w-full max-w-md">
+            <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border bg-muted shadow-2xl shadow-primary/10">
+              <Image src={hero} alt={t("hero.photoAlt")} fill priority sizes="(min-width:1024px) 420px, 90vw" className="object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+              <span className="absolute bottom-4 left-4 rounded-full bg-background/90 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider backdrop-blur">
+                {t("hero.badge")}
+              </span>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* COUNTDOWN */}
+      {next && (
+        <section className="container-pst">
+          <Reveal>
+            <div className="surface flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+              <div>
+                <p className="eyebrow">{t("countdown.label")}</p>
+                <p className="mt-2 text-2xl font-semibold tracking-tight">{next.name}</p>
+                {next.location && <p className="mt-1 text-sm text-muted-foreground">{next.location}</p>}
+              </div>
+              <Countdown target={next.startsAt.toISOString()} labels={{
+                days: t("countdown.days"), hours: t("countdown.hours"), minutes: t("countdown.minutes"), seconds: t("countdown.seconds"), live: t("countdown.live"),
+              }} />
+            </div>
+          </Reveal>
+        </section>
+      )}
+
+      {/* ABOUT */}
+      <section className="container-pst py-24">
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-20">
+          <Reveal>
+            <p className="eyebrow">{t("about.eyebrow")}</p>
+            <h2 className="text-balance mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{t("about.title")}</h2>
+          </Reveal>
+          <Reveal delay={0.08}>
+            <p className="text-lg text-muted-foreground">{t("about.body")}</p>
+            <Button asChild variant="outline" className="mt-6">
+              <Link href="/about">
+                {t("about.cta")} <ArrowUpRight />
+              </Link>
+            </Button>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* DEPARTAMENTOS */}
+      {departments.length > 0 && (
+        <section className="border-y bg-muted/40 py-24">
+          <div className="container-pst">
+            <Reveal className="flex flex-wrap items-end justify-between gap-6">
+              <div>
+                <p className="eyebrow">{t("departments.eyebrow")}</p>
+                <h2 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{t("departments.title")}</h2>
+                <p className="mt-3 max-w-xl text-muted-foreground">{t("departments.body")}</p>
+              </div>
+              <Button asChild>
+                <Link href="/apply">{t("departments.cta")}</Link>
+              </Button>
+            </Reveal>
+            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {departments.map((d, i) => (
+                <Reveal key={d.id} delay={Math.min(i, 5) * 0.04}>
+                  <div className="surface h-full p-6 transition-colors hover:border-primary/40">
+                    <span className="font-mono text-xs text-primary">{d.code}</span>
+                    <h3 className="mt-3 text-xl font-semibold tracking-tight">{d.name[locale]}</h3>
+                    <p className="mt-2 text-sm text-muted-foreground">{d.description[locale]}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* PROJETOS */}
+      {projects.length > 0 && (
+        <section className="container-pst py-24">
+          <Reveal>
+            <p className="eyebrow">{t("projects.eyebrow")}</p>
+            <h2 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">{t("projects.title")}</h2>
+          </Reveal>
+          <div className="mt-12 grid gap-5 md:grid-cols-2">
+            {projects.slice(0, 4).map((p, i) => (
+              <Reveal key={p.id} delay={i * 0.05}>
+                <Link href={`/projects/${p.slug}`} className="group surface block overflow-hidden">
+                  <div className="relative aspect-[16/10] bg-muted">
+                    {p.coverUrl && (
+                      <Image src={p.coverUrl} alt="" fill sizes="(min-width:768px) 50vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between gap-4 p-6">
+                    <div>
+                      <h3 className="text-xl font-semibold tracking-tight">{p.name}</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">{p.tagline[locale]}</p>
+                    </div>
+                    <ArrowUpRight className="size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
+                  </div>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* PATROCINADORES */}
+      {topSponsors.length > 0 && (
+        <section className="container-pst pb-24">
+          <Reveal className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow">{t("sponsors.eyebrow")}</p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-tight">{t("sponsors.title")}</h2>
+            </div>
+            <Link href="/sponsors" className="text-sm text-muted-foreground hover:text-foreground">
+              {t("sponsors.cta")} →
+            </Link>
+          </Reveal>
+          <div className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-4">
+            {topSponsors.map((s) => (
+              <div key={s.id} className="flex h-28 items-center justify-center bg-card p-6">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={s.logoLight} alt={s.name} className="max-h-full max-w-full object-contain dark:hidden" loading="lazy" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={s.logoDark ?? s.logoLight} alt={s.name} className="hidden max-h-full max-w-full object-contain dark:block dark:[&:not([src*=dark])]:invert-0" loading="lazy" />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* CTA */}
+      <section className="container-pst">
+        <Reveal>
+          <div className="relative overflow-hidden rounded-[2rem] bg-foreground px-6 py-16 text-background sm:px-14 sm:py-20">
+            <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-primary/50 blur-[110px]" />
+            <h2 className="relative text-balance max-w-2xl text-4xl font-semibold tracking-tight sm:text-5xl">{t("cta.title")}</h2>
+            <p className="relative mt-4 max-w-xl text-background/70">{t("cta.body")}</p>
+            <div className="relative mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                <Link href="/apply">{t("cta.primary")}</Link>
+              </Button>
+              <Button asChild size="lg" variant="ghost" className="text-background hover:bg-background/10 hover:text-background">
+                <Link href="/contact">{t("cta.secondary")}</Link>
+              </Button>
+            </div>
+          </div>
+        </Reveal>
+      </section>
+    </>
+  );
+}

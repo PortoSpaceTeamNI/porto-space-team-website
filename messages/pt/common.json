@@ -1,0 +1,21 @@
+{
+  "theme": "Alternar tema",
+  "nav": {
+    "about": "Sobre",
+    "projects": "Projetos",
+    "competitions": "Competições",
+    "sponsors": "Patrocinadores",
+    "contact": "Contacto",
+    "newsletter": "Newsletter",
+    "apply": "Candidata-te"
+  },
+  "footer": {
+    "tagline": "Equipa estudantil de engenharia aeroespacial da Universidade do Porto. Foguetes, satélites e a próxima geração de engenheiros.",
+    "explore": "Explorar",
+    "legal": "Legal",
+    "privacy": "Privacidade",
+    "terms": "Termos"
+  },
+  "actions": { "learnMore": "Saber mais", "viewAll": "Ver tudo", "back": "Voltar", "send": "Enviar", "next": "Seguinte", "submit": "Submeter" },
+  "notFound": { "title": "Página não encontrada", "body": "A página que procuras não existe ou foi movida.", "cta": "Voltar ao início" }
+}

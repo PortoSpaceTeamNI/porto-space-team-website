@@ -1,104 +1,103 @@
 import { betterAuth } from "better-auth";
-import { mongodbAdapter } from "better-auth/adapters/mongodb";
-import { getClient } from "./db";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { env } from "@/lib/env";
-import { Resend } from "resend";
-import { getVerificationEmailTemplate } from "@/lib/email-templates";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { allowedEmailDomains, env, siteUrl } from "@/lib/env";
+import { sendEmail } from "@/lib/email/send";
+import { verificationEmail } from "@/lib/email/messages";
 
-const resend = new Resend(env.RESEND_API_KEY);
+export const COOKIE_PREFIX = "pst";
 
-/*
- * Cliente do mongoDB, cached para evitar
- * recriar conexões durante o desenvolvimento
- */
-const db = await getClient();
-
-/*
- * Configurações do better-auth. Mais informações:
- * https://www.better-auth.com/docs
- */
 export const auth = betterAuth({
-  baseURL: env.BETTER_AUTH_URL,
-  trustedOrigins: [env.BETTER_AUTH_URL,"https://www.portospaceteam.pt"],
-  database: mongodbAdapter(db, {
-    client: db.client,
-  }),
-  advanced:{
-    cookiePrefix:"porto_space_team",
+  baseURL: siteUrl(),
+  secret: process.env.BETTER_AUTH_SECRET,
+  trustedOrigins: [
+    siteUrl(),
+    "https://portospaceteam.pt",
+    "https://www.portospaceteam.pt",
+    ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL}`] : []),
+    ...(process.env.VERCEL_BRANCH_URL ? [`https://${process.env.VERCEL_BRANCH_URL}`] : []),
+  ],
+  database: drizzleAdapter(db, { provider: "pg", schema }),
+  advanced: {
+    cookiePrefix: COOKIE_PREFIX,
     useSecureCookies: process.env.NODE_ENV === "production",
+    database: { generateId: () => crypto.randomUUID() },
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path === "/sign-up/email") {
-        if (!ctx.body?.email.endsWith("@up.pt")) {
+        const email = String(ctx.body?.email ?? "").toLowerCase();
+        const domain = email.split("@")[1];
+        if (!domain || !allowedEmailDomains().includes(domain)) {
           throw new APIError("BAD_REQUEST", {
-            message: "Email must end with @up.pt",
+            message: `EMAIL_DOMAIN_NOT_ALLOWED:${allowedEmailDomains().join(",")}`,
           });
         }
       }
-
       if (ctx.path === "/sign-in/email") {
-        const email = ctx.body?.email;
-        if (email) {
-          const usersCollection = db.collection("user");
-          const user = await usersCollection.findOne({ email });
-          if (user && user.approvalStatus !== "APPROVED") {
-            throw new APIError("FORBIDDEN", {
-              message: "ACCOUNT_NOT_APPROVED",
-            });
-          }
+        const email = String(ctx.body?.email ?? "").toLowerCase();
+        const [found] = await db
+          .select({ approvalStatus: schema.user.approvalStatus, verified: schema.user.emailVerified })
+          .from(schema.user)
+          .where(eq(schema.user.email, email))
+          .limit(1);
+        // só bloqueia por aprovação depois de verificado (o fluxo de verificação trata do resto)
+        if (found?.verified && found.approvalStatus !== "APPROVED") {
+          throw new APIError("FORBIDDEN", { message: "ACCOUNT_NOT_APPROVED" });
         }
       }
     }),
   },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (u) => {
+          const owner = env().OWNER_EMAIL?.toLowerCase();
+          if (owner && u.email.toLowerCase() === owner) {
+            return {
+              data: { ...u, role: "owner", approvalStatus: "APPROVED", approvedAt: new Date() },
+            };
+          }
+          return { data: u };
+        },
+      },
+    },
+  },
   user: {
     additionalFields: {
-      department: { type: "string", input: true, required: true },
-      approvalStatus: {
-        type: "string",
-        input: false,
-        required: false,
-        defaultValue: "PENDING",
-      },
-      approvedBy: {
-        type: "string",
-        input: false,
-        required: false,
-        defaultValue: null,
-      },
-      approvedAt: {
-        type: "date",
-        input: false,
-        required: false,
-        defaultValue: null,
-      },
+      role: { type: "string", input: false, required: false, defaultValue: "viewer" },
+      approvalStatus: { type: "string", input: false, required: false, defaultValue: "PENDING" },
+      departmentId: { type: "string", input: true, required: false },
+      approvedBy: { type: "string", input: false, required: false },
+      approvedAt: { type: "date", input: false, required: false },
     },
   },
   emailAndPassword: {
     enabled: true,
     autoSignIn: false,
     requireEmailVerification: true,
-    minPasswordLength: 6,
-    maxPasswordLength: 32,
+    minPasswordLength: 8,
+    maxPasswordLength: 64,
   },
   emailVerification: {
     sendOnSignUp: true,
+    sendOnSignIn: true, // tentar entrar sem verificar reenvia o email automaticamente
     autoSignInAfterVerification: false,
     sendVerificationEmail: async ({ user, token }) => {
-      const verificationUrl = `${env.BETTER_AUTH_URL}/verify-email?token=${token}`;
-
-      await resend.emails.send({
-        from: env.EMAIL_FROM,
+      const url = `${siteUrl()}/admin/verify-email?token=${token}`;
+      const msg = verificationEmail({ name: user.name, url });
+      await sendEmail({
         to: user.email,
-        subject: "Verify your email - Porto Space Team",
-        html: getVerificationEmailTemplate({
-          url: verificationUrl,
-          name: user.name,
-        }),
+        template: "verification",
+        ...msg,
+        // sem dedupe: cada reenvio deve sair
       });
     },
   },
   plugins: [nextCookies()],
 });
+
+export type Session = typeof auth.$Infer.Session;

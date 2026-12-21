@@ -1,0 +1,40 @@
+{
+  "hero": {
+    "eyebrow": "FEUP · Universidade do Porto",
+    "title": "Do Porto para o espaço.",
+    "subtitle": "Somos estudantes a construir foguetes e satélites. Projetos reais, competições internacionais e uma equipa que te leva mais longe.",
+    "primary": "Candidata-te",
+    "secondary": "Ver projetos",
+    "photoAlt": "Membros da Porto Space Team com o foguete Invictus II no EuRoC",
+    "badge": "Invictus II · EuRoC"
+  },
+  "countdown": {
+    "label": "Próxima competição",
+    "days": "dias",
+    "hours": "horas",
+    "minutes": "min",
+    "seconds": "seg",
+    "live": "A decorrer agora"
+  },
+  "stats": { "founded": "Fundada em", "members": "Membros", "projects": "Projetos" },
+  "about": {
+    "eyebrow": "Quem somos",
+    "title": "Engenharia a sério, feita por estudantes.",
+    "body": "Juntamos alunos da FEUP e da FCUP para desenvolver foguetes híbridos e nanossatélites, e para formar profissionais de excelência. É no desafio que nasce a verdadeira inovação.",
+    "cta": "A nossa história"
+  },
+  "departments": {
+    "eyebrow": "Departamentos",
+    "title": "Há lugar para ti.",
+    "body": "Da aviónica à gestão, cada departamento é essencial para pôr um foguete no ar.",
+    "cta": "Candidatar-me"
+  },
+  "projects": { "eyebrow": "Projetos", "title": "O que estamos a construir", "viewProject": "Ver projeto" },
+  "sponsors": { "eyebrow": "Apoios", "title": "Quem acredita em nós", "cta": "Todos os patrocinadores" },
+  "cta": {
+    "title": "Pronto para a missão?",
+    "body": "As candidaturas estão abertas. Conta-nos o que sabes fazer e escolhe os departamentos que mais te entusiasmam.",
+    "primary": "Candidata-te agora",
+    "secondary": "Fala connosco"
+  }
+}

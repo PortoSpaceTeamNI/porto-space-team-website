@@ -1,0 +1,21 @@
+{
+  "theme": "Toggle theme",
+  "nav": {
+    "about": "About",
+    "projects": "Projects",
+    "competitions": "Competitions",
+    "sponsors": "Sponsors",
+    "contact": "Contact",
+    "newsletter": "Newsletter",
+    "apply": "Apply"
+  },
+  "footer": {
+    "tagline": "The student aerospace engineering team of the University of Porto. Rockets, satellites and the next generation of engineers.",
+    "explore": "Explore",
+    "legal": "Legal",
+    "privacy": "Privacy",
+    "terms": "Terms"
+  },
+  "actions": { "learnMore": "Learn more", "viewAll": "View all", "back": "Back", "send": "Send", "next": "Next", "submit": "Submit" },
+  "notFound": { "title": "Page not found", "body": "The page you are looking for doesn't exist or has moved.", "cta": "Back to home" }
+}

@@ -1,0 +1,100 @@
+import "server-only";
+import { unstable_cache as cache } from "next/cache";
+import { asc, desc, eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+
+/** Tags de cache. As server actions do admin invalidam-nas (ver lib/refresh.ts). */
+export const TAGS = {
+  departments: "departments",
+  projects: "projects",
+  sponsors: "sponsors",
+  timeline: "timeline",
+  team: "team",
+  competitions: "competitions",
+  settings: "settings",
+} as const;
+
+const HOUR = 3600;
+
+export const getDepartments = cache(
+  async () =>
+    db.select().from(schema.department).where(eq(schema.department.visible, true)).orderBy(asc(schema.department.position)),
+  ["departments"],
+  { tags: [TAGS.departments], revalidate: HOUR },
+);
+
+export const getProjects = cache(
+  async () =>
+    db.select().from(schema.project).where(eq(schema.project.visible, true)).orderBy(asc(schema.project.position)),
+  ["projects"],
+  { tags: [TAGS.projects], revalidate: HOUR },
+);
+
+export const getProject = (slug: string) =>
+  cache(
+    async () => {
+      const [row] = await db.select().from(schema.project).where(eq(schema.project.slug, slug)).limit(1);
+      return row && row.visible ? row : null;
+    },
+    ["project", slug],
+    { tags: [TAGS.projects], revalidate: HOUR },
+  )();
+
+export const getSponsors = cache(
+  async () => {
+    const [categories, sponsors] = await Promise.all([
+      db.select().from(schema.sponsorCategory).orderBy(asc(schema.sponsorCategory.tier), asc(schema.sponsorCategory.position)),
+      db.select().from(schema.sponsor).where(eq(schema.sponsor.visible, true)).orderBy(asc(schema.sponsor.position)),
+    ]);
+    return categories
+      .map((c) => ({ ...c, sponsors: sponsors.filter((s) => s.categoryId === c.id) }))
+      .filter((c) => c.sponsors.length > 0);
+  },
+  ["sponsors"],
+  { tags: [TAGS.sponsors], revalidate: HOUR },
+);
+
+export const getTimeline = cache(
+  async () => db.select().from(schema.timelineItem).orderBy(desc(schema.timelineItem.year), asc(schema.timelineItem.position)),
+  ["timeline"],
+  { tags: [TAGS.timeline], revalidate: HOUR },
+);
+
+export const getTeam = cache(
+  async () => db.select().from(schema.teamMember).where(eq(schema.teamMember.visible, true)).orderBy(asc(schema.teamMember.position)),
+  ["team"],
+  { tags: [TAGS.team], revalidate: HOUR },
+);
+
+export const getCompetitions = cache(
+  async () =>
+    db.select().from(schema.competition).where(eq(schema.competition.visible, true)).orderBy(desc(schema.competition.startsAt)),
+  ["competitions"],
+  { tags: [TAGS.competitions], revalidate: HOUR },
+);
+
+/** Próxima competição (countdown da home). A data é guardada como ISO para serializar na cache. */
+export const getNextCompetition = cache(
+  async () => {
+    const [row] = await db
+      .select()
+      .from(schema.competition)
+      .where(eq(schema.competition.visible, true))
+      .orderBy(asc(schema.competition.startsAt))
+      .then((rows) => rows.filter((r) => r.startsAt >= new Date()));
+    return row ?? null;
+  },
+  ["next-competition"],
+  { tags: [TAGS.competitions], revalidate: 600 },
+);
+
+export type SiteStats = { founded: number; members: number; projects: number };
+export const getSiteStats = cache(
+  async (): Promise<SiteStats> => {
+    const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "stats")).limit(1);
+    return (row?.value as SiteStats) ?? { founded: 2019, members: 60, projects: 3 };
+  },
+  ["site-stats"],
+  { tags: [TAGS.settings], revalidate: HOUR },
+);
+
