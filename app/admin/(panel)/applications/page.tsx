@@ -103,7 +103,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
         actions={
           <>
             <Button asChild variant="outline"><Link href="/admin/applications/board"><KanbanSquare /> Quadro por fases</Link></Button>
-            <Button asChild variant="outline"><Link href="/admin/applications/departments"><FileText /> Textos dos departamentos</Link></Button>
+            <Button asChild variant="outline"><Link href="/admin/applications/departments"><FileText /> Editar departamentos e vagas</Link></Button>
             <RecruitmentSwitch open={recruitmentOpen} canWrite={can(session.role, "applications:write")} />
           </>
         }

@@ -6,7 +6,7 @@ import { requirePage } from "../../../_lib/guard";
 import { ApplyTextsManager } from "./manager";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Textos dos departamentos" };
+export const metadata = { title: "Editar departamentos e vagas" };
 
 export default async function ApplyTextsPage() {
   const session = await requirePage("applications:read");
@@ -14,7 +14,7 @@ export default async function ApplyTextsPage() {
   return (
     <>
       <PageHeader
-        title="Vagas e textos dos departamentos"
+        title="Editar departamentos e vagas"
         description="Abre ou fecha as vagas de cada departamento e edita o texto que o candidato lê ao escolhê-lo (botão «Saber mais»). Nada disto altera o site público. O texto completo é diferente do texto curto que aparece no site, que se edita em Departamentos. Se ficar vazio, mostra-se só o texto curto."
       />
       <ApplyTextsManager

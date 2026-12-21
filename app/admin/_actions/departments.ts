@@ -77,7 +77,7 @@ const applyTexts = z.object({
 });
 export type ApplyTextsInput = z.input<typeof applyTexts>;
 
-/** Textos longos mostrados aos candidatos (Candidaturas → Textos dos departamentos). */
+/** Textos longos mostrados aos candidatos (Candidaturas → Editar departamentos e vagas). */
 export async function saveApplyTexts(data: ApplyTextsInput) {
   return guarded("applications:write", async () => {
     const v = applyTexts.parse(data);
