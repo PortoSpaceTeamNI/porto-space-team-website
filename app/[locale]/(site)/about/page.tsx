@@ -1,4 +1,5 @@
 import Image from "next/image";
+import rocket from "@/public/rocket-horizontal.png";
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -30,16 +31,22 @@ export default async function AboutPage({ params }: Props) {
     <>
       <PageHero eyebrow={t("hero.eyebrow")} title={t("hero.title")} description={t("hero.description")} />
 
-      {brand.aboutBanner && (
-        <section className="container-pst pt-12 sm:pt-16">
-          <Reveal>
+      <section className="container-pst pt-12 sm:pt-16">
+        <Reveal>
+          {brand.aboutBanner ? (
             <div className="relative aspect-[16/9] overflow-hidden rounded-[2rem] border bg-muted shadow-2xl shadow-primary/10 sm:aspect-[21/9]">
               <Image src={brand.aboutBanner} alt={t("banner.alt")} fill priority sizes="(min-width:1152px) 1088px, 94vw" className="object-cover" />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
             </div>
-          </Reveal>
-        </section>
-      )}
+          ) : (
+            <div className="relative flex items-center justify-center overflow-hidden rounded-[2rem] bg-foreground px-6 py-10 sm:py-14">
+              <div className="pointer-events-none absolute -left-24 top-1/2 size-96 -translate-y-1/2 rounded-full bg-primary/50 blur-[110px]" />
+              <div className="pointer-events-none absolute -right-24 top-1/2 size-80 -translate-y-1/2 rounded-full bg-primary/25 blur-[110px]" />
+              <Image src={rocket} alt={t("banner.alt")} priority sizes="(min-width:1152px) 1000px, 90vw" className="relative h-auto w-full max-w-4xl drop-shadow-[0_12px_30px_rgba(0,0,0,0.45)]" />
+            </div>
+          )}
+        </Reveal>
+      </section>
 
       {/* MISSÃO */}
       <section className="container-pst py-20 sm:py-24">
