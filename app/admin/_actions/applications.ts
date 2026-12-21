@@ -106,7 +106,8 @@ export async function archiveCycle(input: { cycleId: string }): Promise<ActionRe
   });
 }
 
-async function deletePrivateBlob(path: string) {
+async function deletePrivateBlob(path: string | null) {
+  if (!path) return;
   try {
     await del(path, { token: env().BLOB_PRIVATE_READ_WRITE_TOKEN ?? env().BLOB_READ_WRITE_TOKEN });
   } catch (e) {
@@ -127,8 +128,16 @@ export async function deleteApplication(input: { applicationId: string; notify: 
       .update(schema.interviewSlot)
       .set({ applicationId: null, meetUrl: null, bookedAt: null })
       .where(eq(schema.interviewSlot.applicationId, app.id));
+    const answerFiles = await db
+      .select({ path: schema.applicationAnswer.filePath })
+      .from(schema.applicationAnswer)
+      .where(eq(schema.applicationAnswer.applicationId, app.id));
     await db.delete(schema.application).where(eq(schema.application.id, app.id));
-    await Promise.all([deletePrivateBlob(app.cvPath), deletePrivateBlob(app.letterPath)]);
+    await Promise.all([
+      deletePrivateBlob(app.cvPath),
+      deletePrivateBlob(app.letterPath),
+      ...answerFiles.map((a) => deletePrivateBlob(a.path)),
+    ]);
 
     // o email só sai depois de a candidatura estar mesmo apagada (nunca avisamos de algo que falhou)
     let email: EmailOutcome = "none";

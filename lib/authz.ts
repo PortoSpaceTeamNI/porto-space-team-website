@@ -21,6 +21,8 @@ export const PERMISSIONS = [
   "partnerships:read",
   "partnerships:write",
   "sponsors:write",
+  "notifications:manage", // quem recebe os avisos internos (só owner/admin)
+  "form:manage", // editar o formulário de candidatura (só owner/admin)
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

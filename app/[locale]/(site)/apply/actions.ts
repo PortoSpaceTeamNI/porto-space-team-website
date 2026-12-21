@@ -5,8 +5,17 @@ import { after } from "next/server";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
-import { DOC_TYPES, MAX_DOC_SIZE, uploadPrivate } from "@/lib/storage";
-import { notifyAddress } from "@/lib/env";
+import { uploadPrivate } from "@/lib/storage";
+import { getFormFields } from "@/lib/data";
+import {
+  MAX_TOTAL_FILE_BYTES,
+  SYSTEM_COLUMNS,
+  activeFields,
+  typeDef,
+  validateFields,
+  type FieldValue,
+} from "@/lib/form-fields";
+import { resolveRecipients } from "@/lib/notifications";
 import { sendEmail } from "@/lib/email/send";
 import {
   applicationInternalEmail,
@@ -25,11 +34,9 @@ import {
   getApplicationView,
 } from "@/lib/applications";
 import {
-  DOC_EXTENSIONS,
-  MAX_TOTAL_BYTES,
   formatWhen,
   issuesToMap,
-  submitSchema,
+  submitMetaSchema,
   type ActionError,
   type ApplicationView,
 } from "@/lib/applications-shared";
@@ -53,36 +60,10 @@ async function ip() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Ficheiros                                                           */
+/* Submeter candidatura (dirigida pela configuração em form_field)      */
 /* ------------------------------------------------------------------ */
 
-function extOf(name: string) {
-  return name.split(".").pop()?.toLowerCase() ?? "";
-}
-
-/** Confirma o conteúdo real (assinatura), não só o nome/MIME declarados. */
-async function looksLikeDoc(file: File): Promise<boolean> {
-  const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-  const starts = (...b: number[]) => b.every((x, i) => head[i] === x);
-  const ext = extOf(file.name);
-  if (ext === "pdf") return starts(0x25, 0x50, 0x44, 0x46); // %PDF
-  if (ext === "docx") return starts(0x50, 0x4b); // PK (zip)
-  if (ext === "doc") return starts(0xd0, 0xcf, 0x11, 0xe0); // OLE2
-  return false;
-}
-
-async function checkFile(file: unknown): Promise<ActionError | null> {
-  if (!(file instanceof File) || file.size === 0) return "badFile";
-  if (file.size > MAX_DOC_SIZE) return "fileTooLarge";
-  if (!(DOC_EXTENSIONS as readonly string[]).includes(extOf(file.name))) return "badFile";
-  if (file.type && file.type !== "application/octet-stream" && !DOC_TYPES.includes(file.type)) return "badFile";
-  if (!(await looksLikeDoc(file))) return "badFile";
-  return null;
-}
-
-/* ------------------------------------------------------------------ */
-/* Submeter candidatura                                                */
-/* ------------------------------------------------------------------ */
+const formKey = (key: string) => `field:${key}`;
 
 export async function submitApplication(formData: FormData): Promise<SubmitResult> {
   // honeypot: bots preenchem; fingimos sucesso
@@ -93,35 +74,44 @@ export async function submitApplication(formData: FormData): Promise<SubmitResul
   const rl = await rateLimit(`apply:${await ip()}`, 3, HOUR);
   if (!rl.ok) return { ok: false, code: "rateLimited", retryAfterSec: rl.retryAfterSec };
 
-  const raw = {
-    name: formData.get("name"),
-    email: formData.get("email"),
-    course: formData.get("course"),
-    yearOfStudy: formData.get("yearOfStudy"),
-    linkedin: formData.get("linkedin") ?? "",
-    github: formData.get("github") ?? "",
-    experience: formData.get("experience") ?? "",
+  const fields = activeFields(await getFormFields());
+  const meta = submitMetaSchema.safeParse({
     choices: formData.getAll("choices").map(String),
     locale: formData.get("locale"),
     consent: formData.get("consent") === "on" || formData.get("consent") === "true",
-  };
-  const parsed = submitSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, code: "validation", fields: issuesToMap(parsed.error.issues) };
-  const data = parsed.data;
-  const locale = data.locale;
+  });
+  const errors: Record<string, string> = meta.success ? {} : issuesToMap(meta.error.issues);
 
-  // ficheiros
-  const cv = formData.get("cv");
-  const letter = formData.get("letter");
-  const fileErr = (await checkFile(cv)) ?? (await checkFile(letter));
-  if (fileErr) return { ok: false, code: fileErr };
-  const cvFile = cv as File;
-  const letterFile = letter as File;
-  if (cvFile.size + letterFile.size > MAX_TOTAL_BYTES) return { ok: false, code: "totalTooLarge" };
+  // validação genérica (tipo → validador do registo) + verificação do conteúdo dos ficheiros
+  const raw: Record<string, FieldValue> = {};
+  for (const f of fields) raw[f.key] = formData.get(formKey(f.key)) as FieldValue;
+  const checked = validateFields(fields, raw);
+  Object.assign(errors, checked.errors);
+  const files: Record<string, File> = {};
+  let total = 0;
+  for (const f of fields) {
+    const def = typeDef(f);
+    const v = raw[f.key];
+    if (!def.upload || errors[f.key] || !(v instanceof File) || v.size === 0) continue;
+    const bad = await def.validateUpload?.(f, v);
+    if (bad) errors[f.key] = bad;
+    else {
+      files[f.key] = v;
+      total += v.size;
+    }
+  }
+  if (Object.keys(errors).length > 0 || !meta.success) return { ok: false, code: "validation", fields: errors };
+  if (total > MAX_TOTAL_FILE_BYTES) return { ok: false, code: "totalTooLarge" };
+  const { choices, locale } = meta.data;
+  const text = checked.values;
+
+  const name = text.name ?? "";
+  const email = text.email ?? "";
+  if (!name || !email) return { ok: false, code: "validation", fields: { name: "required" } };
 
   // departamentos: têm de existir, estar abertos e visíveis
-  const validIds = data.choices.filter(isUuid);
-  if (validIds.length !== data.choices.length) return { ok: false, code: "badDepartments" };
+  const validIds = choices.filter(isUuid);
+  if (validIds.length !== choices.length) return { ok: false, code: "badDepartments" };
   const depts = await db
     .select()
     .from(schema.department)
@@ -132,7 +122,7 @@ export async function submitApplication(formData: FormData): Promise<SubmitResul
         eq(schema.department.visible, true),
       ),
     );
-  if (depts.length !== data.choices.length) return { ok: false, code: "badDepartments" };
+  if (depts.length !== choices.length) return { ok: false, code: "badDepartments" };
 
   // ciclo ativo
   const cycle = await getActiveCycle();
@@ -147,7 +137,7 @@ export async function submitApplication(formData: FormData): Promise<SubmitResul
     .from(schema.application)
     .where(
       and(
-        sql`lower(${schema.application.email}) = ${data.email}`,
+        sql`lower(${schema.application.email}) = ${email}`,
         isNull(schema.application.archivedAt),
         cycle ? eq(schema.application.cycleId, cycle.id) : isNull(schema.application.cycleId),
       ),
@@ -157,39 +147,65 @@ export async function submitApplication(formData: FormData): Promise<SubmitResul
 
   // uploads (privados; guardamos o pathname)
   const ref = generateRef();
-  let cvPath: string;
-  let letterPath: string;
+  const paths: Record<string, string> = {};
   try {
-    [cvPath, letterPath] = await Promise.all([
-      uploadPrivate(cvFile, `applications/${ref}/cv`),
-      uploadPrivate(letterFile, `applications/${ref}/letter`),
-    ]);
+    await Promise.all(
+      Object.entries(files).map(async ([key, file]) => {
+        paths[key] = await uploadPrivate(file, `applications/${ref}/${key}`);
+      }),
+    );
   } catch (e) {
     console.error("[apply] upload falhou:", e);
     return { ok: false, code: "uploadFailed" };
   }
 
+  // campos de origem → colunas de `application`; os restantes → application_answer
+  const columns: Record<string, string | null> = {};
+  const answers: (typeof schema.applicationAnswer.$inferInsert)[] = [];
   const applicationId = crypto.randomUUID();
+  for (const f of fields) {
+    const def = typeDef(f);
+    const stored = def.upload ? (paths[f.key] ?? null) : text[f.key] ? (def.answerText?.(f, text[f.key]) ?? text[f.key]) : null;
+    if (f.system && f.key in SYSTEM_COLUMNS) {
+      // o valor "cru" (ex.: valor da opção) é o que se guarda nas colunas existentes
+      columns[SYSTEM_COLUMNS[f.key as keyof typeof SYSTEM_COLUMNS]] = def.upload ? stored : text[f.key] || null;
+    } else if (stored) {
+      answers.push({
+        applicationId,
+        fieldKey: f.key,
+        type: f.type,
+        label: f.label,
+        value: def.upload ? (files[f.key]?.name.slice(0, 200) ?? null) : stored,
+        filePath: def.upload ? paths[f.key] : null,
+        fileName: def.upload ? (files[f.key]?.name.slice(0, 200) ?? null) : null,
+        fileSize: def.upload ? (files[f.key]?.size ?? null) : null,
+      });
+    }
+  }
+  const yearField = fields.find((f) => f.key === "yearOfStudy");
+  const yearLabel = yearField ? (typeDef(yearField).answerText?.(yearField, text.yearOfStudy ?? "") ?? text.yearOfStudy) : "";
+
   try {
     await db.batch([
       db.insert(schema.application).values({
         id: applicationId,
         ref,
         cycleId: cycle?.id ?? null,
-        name: data.name,
-        email: data.email,
-        course: data.course,
-        yearOfStudy: data.yearOfStudy,
-        linkedin: data.linkedin || null,
-        github: data.github || null,
-        experience: data.experience || null,
-        cvPath,
-        letterPath,
+        name,
+        email,
+        course: columns.course ?? "",
+        yearOfStudy: columns.yearOfStudy ?? "",
+        linkedin: columns.linkedin ?? null,
+        github: columns.github ?? null,
+        experience: columns.experience ?? null,
+        cvPath: columns.cvPath ?? null,
+        letterPath: columns.letterPath ?? null,
         locale,
       }),
       db.insert(schema.applicationChoice).values(
-        data.choices.map((departmentId, i) => ({ applicationId, departmentId, preference: i + 1 })),
+        choices.map((departmentId, i) => ({ applicationId, departmentId, preference: i + 1 })),
       ),
+      ...(answers.length ? [db.insert(schema.applicationAnswer).values(answers)] : []),
     ]);
   } catch (e) {
     console.error("[apply] insert falhou:", e);
@@ -198,43 +214,43 @@ export async function submitApplication(formData: FormData): Promise<SubmitResul
 
   // Emails: exatamente um por destinatário, idempotentes. Falhas nunca falham a submissão.
   const byId = new Map(depts.map((d) => [d.id, d]));
-  const ordered = data.choices.map((id) => byId.get(id)!);
+  const ordered = choices.map((id) => byId.get(id)!);
   after(async () => {
     const received = applicationReceivedEmail({
       locale,
-      name: data.name,
+      name,
       ref,
       departments: ordered.map((d) => d.name[locale] ?? d.name.pt),
     });
     const internal = applicationInternalEmail({
-      name: data.name,
-      email: data.email,
+      name,
+      email,
       ref,
-      course: data.course,
-      year: data.yearOfStudy,
+      course: columns.course ?? "",
+      year: yearLabel ?? "",
       departments: ordered.map((d) => d.name.pt),
       id: applicationId,
     });
     await Promise.all([
       sendEmail({
-        to: data.email,
+        to: email,
         template: "application-received",
         ...received,
         dedupeKey: `application-received:${ref}`,
         applicationId,
       }),
       sendEmail({
-        to: notifyAddress(),
+        to: await resolveRecipients("application", { departmentSlugs: ordered.map((d) => d.slug) }),
         template: "application-internal",
         ...internal,
         dedupeKey: `application-internal:${ref}`,
         applicationId,
-        replyTo: data.email,
+        replyTo: email,
       }),
     ]);
   });
 
-  const view = await getApplicationView(ref, data.email, locale).catch(() => null);
+  const view = await getApplicationView(ref, email, locale).catch(() => null);
   return { ok: true, ref, view };
 }
 
@@ -342,7 +358,7 @@ export async function bookSlot(input: {
     await Promise.all([
       sendEmail({ to: app.email, template: "interview-booked", ...mail, dedupeKey: `interview-booked:${bookedKey}`, applicationId: app.id }),
       sendEmail({
-        to: notifyAddress(),
+        to: await resolveRecipients("interview-booked", { departmentSlugs: [department.slug] }),
         template: "interview-booked-internal",
         ...internal,
         dedupeKey: `interview-booked-internal:${bookedKey}`,
@@ -394,7 +410,7 @@ export async function cancelSlot(input: {
     await Promise.all([
       sendEmail({ to: app.email, template: "interview-cancelled", ...mail, dedupeKey: `interview-cancelled:${key}`, applicationId: app.id }),
       sendEmail({
-        to: notifyAddress(),
+        to: await resolveRecipients("interview-cancelled", { departmentSlugs: department ? [department.slug] : [] }),
         template: "interview-cancelled-internal",
         ...internal,
         dedupeKey: `interview-cancelled-internal:${key}`,

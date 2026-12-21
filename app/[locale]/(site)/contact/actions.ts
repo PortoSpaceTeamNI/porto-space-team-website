@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
-import { notifyAddress } from "@/lib/env";
+import { resolveRecipients } from "@/lib/notifications";
 import { sendEmail } from "@/lib/email/send";
 import { contactInternalEmail, contactReceivedEmail } from "@/lib/email/messages";
 
@@ -98,7 +98,7 @@ export async function submitContact(_prev: ContactState, formData: FormData): Pr
     });
     await Promise.all([
       sendEmail({ to: data.email, template: "contact-received", dedupeKey: `contact-received:${ticket}`, ...confirmation }),
-      sendEmail({ to: notifyAddress(), template: "contact-internal", dedupeKey: `contact-internal:${ticket}`, replyTo: data.email, ...internal }),
+      sendEmail({ to: await resolveRecipients("contact"), template: "contact-internal", dedupeKey: `contact-internal:${ticket}`, replyTo: data.email, ...internal }),
     ]);
 
     return { status: "success", ticket };

@@ -5,6 +5,7 @@ import { Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import type { ApplicationView, DepartmentOption } from "@/lib/applications-shared";
+import type { FormFieldDTO } from "@/lib/form-fields";
 import { ApplyForm } from "./apply-form";
 import { LookupForm } from "./lookup-form";
 import { StatusPanel } from "./status-panel";
@@ -13,10 +14,12 @@ type Mode = "apply" | "status";
 
 export function ApplyShell({
   locale,
+  fields,
   departments,
   initialRef,
 }: {
   locale: string;
+  fields: FormFieldDTO[];
   departments: DepartmentOption[];
   initialRef?: string;
 }) {
@@ -31,6 +34,7 @@ export function ApplyShell({
       {mode === "apply" && (
         <ApplyForm
           locale={locale}
+          fields={fields}
           departments={departments}
           onSubmitted={(v, ref, email) => {
             setView(v);

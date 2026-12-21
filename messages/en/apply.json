@@ -64,7 +64,7 @@
   },
   "files": {
     "title": "Documents",
-    "subtitle": "PDF, DOC or DOCX. Max 5 MB per file (4 MB combined).",
+    "subtitle": "Check the format and maximum size shown on each field.",
     "cv": "Curriculum Vitae",
     "letter": "Cover letter",
     "choose": "Choose file",
@@ -101,8 +101,12 @@
     "consent": "You must accept to continue.",
     "fileRequired": "Attach this file.",
     "fileType": "Unsupported format. Use PDF, DOC or DOCX.",
-    "fileSize": "File exceeds 5 MB.",
-    "totalSize": "Both files together exceed 4 MB. Compress them and try again."
+    "fileSize": "File exceeds {size} MB.",
+    "totalSize": "The files together exceed {total} MB. Compress them and try again.",
+    "invalidOption": "Invalid option.",
+    "fileType_doc": "Unsupported format. Use PDF, DOC or DOCX.",
+    "fileType_pdf": "Unsupported format. Use PDF.",
+    "fileType_image": "Unsupported format. Use JPG, PNG or WEBP."
   },
   "errors": {
     "validation": "Some fields need fixing. Please review the form.",
@@ -110,9 +114,9 @@
     "duplicate": "An application with this email already exists in this cycle. Check its status under “Check status” with the reference we emailed you.",
     "closed": "Applications are currently closed.",
     "badDepartments": "One of the chosen departments is no longer open. Please review your choice.",
-    "badFile": "One of the files is invalid. Use PDF, DOC or DOCX.",
-    "fileTooLarge": "One of the files exceeds 5 MB.",
-    "totalTooLarge": "Both files together exceed 4 MB.",
+    "badFile": "One of the files is invalid.",
+    "fileTooLarge": "One of the files is too large.",
+    "totalTooLarge": "The files together exceed 4 MB.",
     "uploadFailed": "We couldn't upload your files. Please try again.",
     "notFound": "We couldn't find an application with those details. Check the reference and email.",
     "notInterview": "This department hasn't invited you to an interview yet.",

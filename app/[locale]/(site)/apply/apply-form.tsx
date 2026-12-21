@@ -1,63 +1,53 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { Check, FileText, Trash2, Upload } from "lucide-react";
+import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
+import { choicesSchema, type ApplicationView, type DepartmentOption } from "@/lib/applications-shared";
 import {
-  DOC_EXTENSIONS,
-  MAX_FILE_BYTES,
-  MAX_TOTAL_BYTES,
-  YEARS,
-  choicesSchema,
-  issuesToMap,
-  personalSchema,
-  type ApplicationView,
-  type DepartmentOption,
-} from "@/lib/applications-shared";
+  MAX_TOTAL_FILE_BYTES,
+  activeFields,
+  loc,
+  typeDef,
+  validateFields,
+  type FieldValue,
+  type FormFieldDTO,
+} from "@/lib/form-fields";
 import { cn } from "@/lib/utils";
 import { submitApplication } from "./actions";
 import { DepartmentRanker } from "./department-ranker";
 import { useErrorText } from "./status-panel";
 
 const DRAFT_KEY = "pst-apply-draft-v1";
-const STEP_KEYS = ["personal", "departments", "files", "review"] as const;
 
-type Values = {
-  name: string;
-  email: string;
-  course: string;
-  yearOfStudy: string;
-  linkedin: string;
-  github: string;
-  experience: string;
-};
-type Draft = { step: number; values: Values; choices: string[] };
-const EMPTY: Values = { name: "", email: "", course: "", yearOfStudy: "", linkedin: "", github: "", experience: "" };
+type StepKey = "personal" | "departments" | "files" | "review";
+type Values = Record<string, FieldValue>;
+type Draft = { step: number; values: Record<string, string>; choices: string[] };
 
 const noopSubscribe = () => () => {};
 function useHydrated() {
   return useSyncExternalStore(noopSubscribe, () => true, () => false);
 }
 
-function readDraft(validIds: Set<string>): Draft {
+function readDraft(validIds: Set<string>, textKeys: Set<string>): Draft {
   try {
     const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null") as Draft | null;
     if (d) {
+      const values: Record<string, string> = {};
+      for (const [k, v] of Object.entries(d.values ?? {})) if (textKeys.has(k) && typeof v === "string") values[k] = v;
       return {
         step: Math.min(Math.max(d.step ?? 0, 0), 2),
-        values: { ...EMPTY, ...d.values },
+        values,
         choices: (d.choices ?? []).filter((id) => validIds.has(id)),
       };
     }
   } catch {}
-  return { step: 0, values: EMPTY, choices: [] };
+  return { step: 0, values: {}, choices: [] };
 }
 
 export function ApplyForm(props: Props) {
@@ -68,32 +58,38 @@ export function ApplyForm(props: Props) {
 
 type Props = {
   locale: string;
+  fields: FormFieldDTO[];
   departments: DepartmentOption[];
   onSubmitted: (view: ApplicationView | null, ref: string, email: string) => void;
 };
 
-function extOf(n: string) {
-  return n.split(".").pop()?.toLowerCase() ?? "";
-}
-
-function FormInner({ locale, departments, onSubmitted }: Props) {
+function FormInner({ locale, fields: allFields, departments, onSubmitted }: Props) {
   const t = useTranslations("apply");
   const errText = useErrorText();
-  const [initial] = useState(() => readDraft(new Set(departments.map((d) => d.id))));
-  const [step, setStep] = useState(initial.step);
+  const fields = activeFields(allFields);
+  const detailFields = fields.filter((f) => !typeDef(f).upload);
+  const fileFields = fields.filter((f) => typeDef(f).upload);
+  const steps: StepKey[] = ["personal", "departments", ...(fileFields.length ? (["files"] as const) : []), "review"];
+  const stepOf = (k: StepKey) => steps.indexOf(k);
+  const lastDraftStep = steps.length - 2;
+  const [initial] = useState(() =>
+    readDraft(new Set(departments.map((d) => d.id)), new Set(detailFields.map((f) => f.key))),
+  );
+  const [step, setStep] = useState(Math.min(initial.step, lastDraftStep));
   const [values, setValues] = useState<Values>(initial.values);
   const [choices, setChoices] = useState<string[]>(initial.choices);
-  const [cv, setCv] = useState<File | null>(null);
-  const [letter, setLetter] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const topRef = useRef<HTMLDivElement>(null);
+  const current = steps[step];
 
+  /** Só o texto vai para o rascunho (ficheiros nunca ficam guardados). */
+  const textOnly = (v: Values) => Object.fromEntries(Object.entries(v).filter(([, x]) => typeof x === "string")) as Record<string, string>;
   const persist = (next: Partial<Draft>) => {
     try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ step, values, choices, ...next }));
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ step: Math.min(step, lastDraftStep), values: textOnly(values), choices, ...next }));
     } catch {}
   };
   const clearErr = (k: string) =>
@@ -102,34 +98,34 @@ function FormInner({ locale, departments, onSubmitted }: Props) {
       delete n[k];
       return n;
     });
-  const setValue = (k: keyof Values, v: string) => {
+  const setValue = (k: string, v: FieldValue) => {
     const nv = { ...values, [k]: v };
     setValues(nv);
-    persist({ values: nv });
+    persist({ values: textOnly(nv) });
     clearErr(k);
   };
-  const vmsg = (code?: string) => (code ? (t as unknown as (k: string, v?: object) => string)(`validation.${code}`, { max: 3 }) : undefined);
-
-  const fileError = (f: File | null, other: File | null): string | undefined => {
-    if (!f) return "fileRequired";
-    if (!(DOC_EXTENSIONS as readonly string[]).includes(extOf(f.name))) return "fileType";
-    if (f.size > MAX_FILE_BYTES) return "fileSize";
-    if (f.size + (other?.size ?? 0) > MAX_TOTAL_BYTES) return "totalSize";
+  const vmsg = (code?: string, key?: string) => {
+    if (!code) return undefined;
+    const f = key ? fields.find((x) => x.key === key) : undefined;
+    return (t as unknown as (k: string, v?: object) => string)(`validation.${code}`, {
+      max: 3,
+      size: f?.maxMb ?? 4,
+      total: MAX_TOTAL_FILE_BYTES / 1_000_000,
+    });
   };
 
-  const validate = (s: number): boolean => {
+  const validate = (k: StepKey): boolean => {
     let e: Record<string, string> = {};
-    if (s === 0) {
-      const r = personalSchema.safeParse(values);
-      if (!r.success) e = issuesToMap(r.error.issues);
-    } else if (s === 1) {
+    if (k === "personal") e = validateFields(detailFields, values).errors;
+    else if (k === "departments") {
       const r = choicesSchema.safeParse(choices);
       if (!r.success) e = { choices: r.error.issues[0].message };
-    } else if (s === 2) {
-      const a = fileError(cv, letter);
-      const b = fileError(letter, cv);
-      if (a) e.cv = a;
-      if (b) e.letter = b;
+    } else if (k === "files") {
+      e = validateFields(fileFields, values).errors;
+      const withFile = fileFields.filter((f) => values[f.key] instanceof File);
+      const total = withFile.reduce((n, f) => n + (values[f.key] as File).size, 0);
+      const last = withFile.at(-1);
+      if (total > MAX_TOTAL_FILE_BYTES && last && !e[last.key]) e[last.key] = "totalSize";
     } else if (!consent) e = { consent: "consent" };
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -137,18 +133,26 @@ function FormInner({ locale, departments, onSubmitted }: Props) {
 
   const go = (n: number) => {
     setStep(n);
-    persist({ step: Math.min(n, 2) });
+    persist({ step: Math.min(n, lastDraftStep) });
     setFormError(null);
     topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const stepForErrors = (m: Record<string, string>) => {
+    if (m.choices) return stepOf("departments");
+    if (fileFields.some((f) => m[f.key])) return stepOf("files");
+    return stepOf("personal");
+  };
+
   const submit = () => {
-    if (![0, 1, 2, 3].every((s) => validate(s) || (go(s), false))) return;
+    if (!steps.every((k, i) => validate(k) || (go(i), false))) return;
     const fd = new FormData();
-    for (const [k, v] of Object.entries(values)) fd.set(k, v);
+    for (const f of fields) {
+      const v = values[f.key];
+      if (v instanceof File) fd.set(`field:${f.key}`, v);
+      else if (typeof v === "string") fd.set(`field:${f.key}`, v);
+    }
     for (const c of choices) fd.append("choices", c);
-    fd.set("cv", cv!);
-    fd.set("letter", letter!);
     fd.set("locale", locale);
     fd.set("consent", "on");
     fd.set("website", (document.getElementById("hp-website") as HTMLInputElement | null)?.value ?? "");
@@ -160,29 +164,56 @@ function FormInner({ locale, departments, onSubmitted }: Props) {
           try {
             sessionStorage.removeItem(DRAFT_KEY);
           } catch {}
-          onSubmitted(r.view, r.ref, values.email.trim().toLowerCase());
+          onSubmitted(r.view, r.ref, String(values.email ?? "").trim().toLowerCase());
           return;
         }
         if (r.code === "validation" && r.fields) {
           setErrors(r.fields);
-          go(r.fields.choices ? 1 : r.fields.cv || r.fields.letter ? 2 : 0);
+          go(stepForErrors(r.fields));
         }
         setFormError(errText(r.code, r.retryAfterSec));
-        if (r.code === "badDepartments") go(1);
+        if (r.code === "badDepartments") go(stepOf("departments"));
+        if (r.code === "totalTooLarge") go(stepOf("files"));
       } catch {
         setFormError(errText("unknown"));
       }
     });
   };
 
-  const err = (k: string) => vmsg(errors[k]);
+  const renderField = (f: FormFieldDTO) => {
+    const def = typeDef(f);
+    const id = `f-${f.key}`;
+    const help = [loc(f.help, locale), def.describe?.(f, locale)].filter(Boolean).join(" · ");
+    return (
+      <div key={f.key} className={cn("min-w-0", (def.wide || f.key === "name" || f.key === "email") && "sm:col-span-2")}>
+        <Field
+          id={id}
+          label={`${loc(f.label, locale)}${f.required ? "" : ` (${t("personal.optional")})`}`}
+          hint={help || undefined}
+          error={vmsg(errors[f.key], f.key)}
+        >
+          <def.Control
+            field={f}
+            locale={locale}
+            id={id}
+            value={values[f.key]}
+            onChange={(v) => setValue(f.key, v)}
+            invalid={!!errors[f.key]}
+            placeholder={loc(f.placeholder, locale) || (f.type === "select" ? t("personal.yearPlaceholder") : undefined)}
+          />
+        </Field>
+      </div>
+    );
+  };
+
+  const err = (k: string) => vmsg(errors[k], k);
 
   return (
     <div ref={topRef} className="scroll-mt-24">
       {/* progresso */}
-      <nav aria-label={t("steps.progress", { current: step + 1, total: 4 })} className="mb-6">
-        <ol className="grid grid-cols-4 gap-2">
-          {STEP_KEYS.map((k, i) => (
+      <nav aria-label={t("steps.progress", { current: step + 1, total: steps.length })} className="mb-6">
+        <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+          {steps.map((k, i) => (
             <li key={k} className="min-w-0" aria-current={i === step ? "step" : undefined}>
               <div className={cn("h-1.5 rounded-full transition-colors", i <= step ? "bg-primary" : "bg-border")} />
               <p className={cn("mt-2 truncate text-xs", i === step ? "font-medium" : "text-muted-foreground")}>
@@ -192,58 +223,19 @@ function FormInner({ locale, departments, onSubmitted }: Props) {
             </li>
           ))}
         </ol>
-        <p className="mt-1 text-xs text-muted-foreground sm:hidden">{t(`steps.${STEP_KEYS[step]}`)}</p>
+        <p className="mt-1 text-xs text-muted-foreground sm:hidden">{t(`steps.${current}`)}</p>
       </nav>
 
       <div className="surface p-5 sm:p-8">
-        {step === 0 && (
+        {current === "personal" && (
           <fieldset className="space-y-5">
             <legend className="mb-1 text-xl font-semibold tracking-tight">{t("personal.title")}</legend>
             <p className="-mt-3 text-sm text-muted-foreground">{t("personal.subtitle")}</p>
-            <Field id="name" label={t("personal.name")} error={err("name")}>
-              <Input id="name" autoComplete="name" value={values.name} onChange={(e) => setValue("name", e.target.value)} aria-invalid={!!errors.name} />
-            </Field>
-            <Field id="email" label={t("personal.email")} hint={t("personal.emailHint")} error={err("email")}>
-              <Input id="email" type="email" autoComplete="email" value={values.email} onChange={(e) => setValue("email", e.target.value)} aria-invalid={!!errors.email} />
-            </Field>
-            <div className="grid gap-5 sm:grid-cols-[1fr_180px]">
-              <Field id="course" label={t("personal.course")} error={err("course")}>
-                <Input id="course" value={values.course} onChange={(e) => setValue("course", e.target.value)} aria-invalid={!!errors.course} />
-              </Field>
-              <Field id="year" label={t("personal.year")} error={err("yearOfStudy")}>
-                <select
-                  id="year"
-                  value={values.yearOfStudy}
-                  onChange={(e) => setValue("yearOfStudy", e.target.value)}
-                  aria-invalid={!!errors.yearOfStudy}
-                  className="dark:bg-input/30 border-input focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive h-10 w-full rounded-xl border bg-transparent px-3 text-sm outline-none focus-visible:ring-1"
-                >
-                  <option value="" disabled>
-                    {t("personal.yearPlaceholder")}
-                  </option>
-                  {YEARS.map((y) => (
-                    <option key={y} value={y}>
-                      {t(`years.${y}`)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            </div>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <Field id="linkedin" label={`${t("personal.linkedin")} (${t("personal.optional")})`} error={err("linkedin")}>
-                <Input id="linkedin" inputMode="url" autoComplete="url" value={values.linkedin} onChange={(e) => setValue("linkedin", e.target.value)} aria-invalid={!!errors.linkedin} />
-              </Field>
-              <Field id="github" label={`${t("personal.github")} (${t("personal.optional")})`} error={err("github")}>
-                <Input id="github" inputMode="url" value={values.github} onChange={(e) => setValue("github", e.target.value)} aria-invalid={!!errors.github} />
-              </Field>
-            </div>
-            <Field id="experience" label={`${t("personal.experience")} (${t("personal.optional")})`} error={err("experience")}>
-              <Textarea id="experience" rows={5} value={values.experience} placeholder={t("personal.experiencePlaceholder")} onChange={(e) => setValue("experience", e.target.value)} aria-invalid={!!errors.experience} />
-            </Field>
+            <div className="grid gap-5 sm:grid-cols-2">{detailFields.map(renderField)}</div>
           </fieldset>
         )}
 
-        {step === 1 && (
+        {current === "departments" && (
           <div className="space-y-5">
             <div>
               <h2 className="text-xl font-semibold tracking-tight">{t("departments.title")}</h2>
@@ -262,48 +254,40 @@ function FormInner({ locale, departments, onSubmitted }: Props) {
           </div>
         )}
 
-        {step === 2 && (
+        {current === "files" && (
           <div className="space-y-5">
             <div>
               <h2 className="text-xl font-semibold tracking-tight">{t("files.title")}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{t("files.subtitle")}</p>
             </div>
-            <FilePick id="cv" label={t("files.cv")} file={cv} onFile={(f) => { setCv(f); clearErr("cv"); }} error={err("cv")} />
-            <FilePick id="letter" label={t("files.letter")} file={letter} onFile={(f) => { setLetter(f); clearErr("letter"); }} error={err("letter")} />
-            {initial.step === 2 && !cv && !letter && (
-              <p className="text-xs text-muted-foreground">{t("files.reattach")}</p>
-            )}
+            {fileFields.map(renderField)}
           </div>
         )}
 
-        {step === 3 && (
+        {current === "review" && (
           <div className="space-y-6">
             <div>
               <h2 className="text-xl font-semibold tracking-tight">{t("review.title")}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{t("review.subtitle")}</p>
             </div>
-            <ReviewBlock title={t("steps.personal")} onEdit={() => go(0)} editLabel={t("review.edit")}>
+            <ReviewBlock title={t("steps.personal")} onEdit={() => go(stepOf("personal"))} editLabel={t("review.edit")}>
               <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                {(
-                  [
-                    [t("personal.name"), values.name],
-                    [t("personal.email"), values.email],
-                    [t("personal.course"), values.course],
-                    [t("personal.year"), values.yearOfStudy ? t(`years.${values.yearOfStudy as (typeof YEARS)[number]}`) : ""],
-                    [t("personal.linkedin"), values.linkedin],
-                    [t("personal.github"), values.github],
-                  ] as const
-                )
-                  .filter(([, v]) => v)
-                  .map(([k, v]) => (
-                    <div key={k} className="min-w-0">
+                {detailFields
+                  .map((f) => {
+                    const v = String(values[f.key] ?? "");
+                    const shown = f.type === "select" ? loc(f.options?.find((o) => o.value === v)?.label, locale) : v;
+                    return [f.key, loc(f.label, locale), shown] as const;
+                  })
+                  .filter(([, , v]) => v)
+                  .map(([key, k, v]) => (
+                    <div key={key} className="min-w-0">
                       <dt className="text-xs text-muted-foreground">{k}</dt>
                       <dd className="break-words">{v}</dd>
                     </div>
                   ))}
               </dl>
             </ReviewBlock>
-            <ReviewBlock title={t("steps.departments")} onEdit={() => go(1)} editLabel={t("review.edit")}>
+            <ReviewBlock title={t("steps.departments")} onEdit={() => go(stepOf("departments"))} editLabel={t("review.edit")}>
               <ol className="space-y-1.5 text-sm">
                 {choices.map((id, i) => (
                   <li key={id} className="flex items-center gap-2">
@@ -313,12 +297,18 @@ function FormInner({ locale, departments, onSubmitted }: Props) {
                 ))}
               </ol>
             </ReviewBlock>
-            <ReviewBlock title={t("steps.files")} onEdit={() => go(2)} editLabel={t("review.edit")}>
-              <ul className="space-y-1 text-sm">
-                <li className="break-all">{cv?.name}</li>
-                <li className="break-all">{letter?.name}</li>
-              </ul>
-            </ReviewBlock>
+            {fileFields.length > 0 && (
+              <ReviewBlock title={t("steps.files")} onEdit={() => go(stepOf("files"))} editLabel={t("review.edit")}>
+                <ul className="space-y-1 text-sm">
+                  {fileFields.map((f) => (
+                    <li key={f.key} className="break-all">
+                      <span className="text-xs text-muted-foreground">{loc(f.label, locale)}: </span>
+                      {values[f.key] instanceof File ? (values[f.key] as File).name : "—"}
+                    </li>
+                  ))}
+                </ul>
+              </ReviewBlock>
+            )}
 
             <div>
               <div className="flex items-start gap-3">
@@ -354,11 +344,11 @@ function FormInner({ locale, departments, onSubmitted }: Props) {
           <Button type="button" variant="ghost" disabled={step === 0 || pending} onClick={() => go(step - 1)}>
             {t("nav.back")}
           </Button>
-          {step < 3 ? (
+          {step < steps.length - 1 ? (
             <Button
               type="button"
-              disabled={step === 1 && departments.length === 0}
-              onClick={() => validate(step) && go(step + 1)}
+              disabled={current === "departments" && departments.length === 0}
+              onClick={() => validate(current) && go(step + 1)}
             >
               {t("nav.next")}
             </Button>
@@ -408,40 +398,5 @@ function ReviewBlock({ title, onEdit, editLabel, children }: { title: string; on
       </div>
       {children}
     </section>
-  );
-}
-
-function FilePick({ id, label, file, onFile, error }: { id: string; label: string; file: File | null; onFile: (f: File | null) => void; error?: string }) {
-  const t = useTranslations("apply.files");
-  const ref = useRef<HTMLInputElement>(null);
-  return (
-    <div className="min-w-0">
-      <Label htmlFor={id}>{label}</Label>
-      <div className={cn("mt-2 flex min-w-0 items-center gap-3 rounded-2xl border border-dashed p-4", error && "border-destructive")}>
-        <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-        <p className="min-w-0 flex-1 truncate text-sm">{file ? file.name : <span className="text-muted-foreground">{t("none")}</span>}</p>
-        <input
-          ref={ref}
-          id={id}
-          type="file"
-          accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-          className="sr-only"
-          onChange={(e) => onFile(e.target.files?.[0] ?? null)}
-        />
-        <Button type="button" variant="outline" size="sm" onClick={() => ref.current?.click()}>
-          <Upload /> {file ? t("replace") : t("choose")}
-        </Button>
-        {file && (
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={t("remove")} onClick={() => { onFile(null); if (ref.current) ref.current.value = ""; }}>
-            <Trash2 />
-          </Button>
-        )}
-      </div>
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }

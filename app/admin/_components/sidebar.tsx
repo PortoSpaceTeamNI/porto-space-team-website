@@ -6,6 +6,7 @@ import {
   Briefcase,
   Building2,
   CalendarClock,
+  ClipboardList,
   FileText,
   FolderKanban,
   History,
@@ -13,6 +14,7 @@ import {
   LayoutDashboard,
   Handshake,
   Mail,
+  BellRing,
   MailCheck,
   Newspaper,
   Package,
@@ -57,6 +59,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Recrutamento",
     items: [
       { href: "/admin/applications", label: "Candidaturas", icon: Inbox, permission: "applications:read", badge: "applications" },
+      { href: "/admin/form", label: "Formulário", icon: ClipboardList, permission: "form:manage" },
       { href: "/admin/interviews", label: "Entrevistas", icon: CalendarClock, permission: "interviews:manage" },
       { href: "/admin/contacts", label: "Contactos", icon: Mail, permission: "contacts:read", badge: "contacts" },
     ],
@@ -85,6 +88,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Sistema",
     items: [
       { href: "/admin/emails", label: "Emails", icon: MailCheck, permission: "emails:read" },
+      { href: "/admin/notifications", label: "Notificações", icon: BellRing, permission: "notifications:manage" },
       { href: "/admin/users", label: "Utilizadores", icon: UserCog, permission: "users:manage" },
       { href: "/admin/settings", label: "Definições", icon: Settings, permission: "content:write" },
     ],

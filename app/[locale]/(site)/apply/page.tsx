@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Reveal } from "@/components/shared/reveal";
-import { getDepartments } from "@/lib/data";
+import { getDepartments, getFormFields } from "@/lib/data";
 import { MAX_CHOICES } from "@/lib/applications-shared";
 import type { Locale } from "@/i18n/routing";
 import { ApplyShell } from "./apply-shell";
@@ -25,6 +25,7 @@ export default async function ApplyPage({
   const sp = await searchParams;
   const ref = (Array.isArray(sp.ref) ? sp.ref[0] : sp.ref)?.slice(0, 40);
 
+  const fields = (await getFormFields()).filter((f) => f.enabled);
   const departments = (await getDepartments())
     .filter((d) => d.open && d.visible)
     .map((d) => ({
@@ -45,7 +46,7 @@ export default async function ApplyPage({
           <h1 className="text-balance mt-3 text-4xl font-semibold tracking-tighter sm:text-5xl">{t("hero.title")}</h1>
           <p className="text-pretty mt-4 text-muted-foreground">{t("hero.subtitle", { max: MAX_CHOICES })}</p>
         </Reveal>
-        <ApplyShell locale={locale} departments={departments} initialRef={ref} />
+        <ApplyShell locale={locale} fields={fields} departments={departments} initialRef={ref} />
       </div>
     </section>
   );

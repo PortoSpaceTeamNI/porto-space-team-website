@@ -19,7 +19,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
   const [app] = await db.select().from(schema.application).where(eq(schema.application.id, id)).limit(1);
   if (!app) notFound();
 
-  const [choices, slots, emails, cycle] = await Promise.all([
+  const [choices, slots, emails, cycle, answers] = await Promise.all([
     db
       .select({ c: schema.applicationChoice, d: schema.department })
       .from(schema.applicationChoice)
@@ -33,6 +33,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
     app.cycleId
       ? db.select().from(schema.recruitmentCycle).where(eq(schema.recruitmentCycle.id, app.cycleId)).limit(1)
       : Promise.resolve([]),
+    db.select().from(schema.applicationAnswer).where(eq(schema.applicationAnswer.applicationId, id)).orderBy(asc(schema.applicationAnswer.createdAt)),
   ]);
 
   const enc = (p: string) => `/admin/file/${p.split("/").map(encodeURIComponent).join("/")}`;
@@ -51,8 +52,17 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
     archived: !!app.archivedAt,
     createdAt: app.createdAt.toISOString(),
     cycle: cycle[0]?.name ?? null,
-    cvUrl: enc(app.cvPath),
-    letterUrl: enc(app.letterPath),
+    cvUrl: app.cvPath ? enc(app.cvPath) : null,
+    letterUrl: app.letterPath ? enc(app.letterPath) : null,
+    answers: answers.map((a) => ({
+      key: a.fieldKey,
+      type: a.type,
+      label: a.label.pt,
+      value: a.value,
+      fileName: a.fileName,
+      fileSize: a.fileSize,
+      fileUrl: a.filePath ? enc(a.filePath) : null,
+    })),
     choices: choices.map(({ c, d }) => ({
       departmentId: d.id,
       name: d.name.pt,

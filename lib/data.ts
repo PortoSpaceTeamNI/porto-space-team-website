@@ -2,6 +2,7 @@ import "server-only";
 import { unstable_cache as cache } from "next/cache";
 import { asc, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { DEFAULT_FIELDS, type FormFieldDTO } from "@/lib/form-fields";
 
 /** Tags de cache. As server actions do admin invalidam-nas (ver lib/refresh.ts). */
 export const TAGS = {
@@ -12,6 +13,7 @@ export const TAGS = {
   team: "team",
   competitions: "competitions",
   settings: "settings",
+  formFields: "form-fields",
 } as const;
 
 const HOUR = 3600;
@@ -116,3 +118,35 @@ export const getSiteStats = cache(
   { tags: [TAGS.settings], revalidate: HOUR },
 );
 
+
+/** Campos do formulário de candidatura (inclui desativados; o público filtra com `activeFields`). */
+export const getFormFields = cache(
+  async (): Promise<FormFieldDTO[]> => {
+    try {
+      const rows = await db.select().from(schema.formField).orderBy(asc(schema.formField.position), asc(schema.formField.createdAt));
+      return rows.length ? rows.map(toFormFieldDTO) : DEFAULT_FIELDS;
+    } catch (e) {
+      // migração ainda não aplicada: mantém o formulário original a funcionar
+      console.error("[data] form_field indisponível, a usar defaults:", e);
+      return DEFAULT_FIELDS;
+    }
+  },
+  ["form-fields", V],
+  { tags: [TAGS.formFields], revalidate: HOUR },
+);
+
+export const toFormFieldDTO = (r: typeof schema.formField.$inferSelect): FormFieldDTO => ({
+  id: r.id,
+  key: r.key,
+  type: r.type,
+  label: r.label,
+  help: r.help,
+  placeholder: r.placeholder,
+  required: r.required,
+  options: r.options,
+  fileKind: r.fileKind,
+  maxMb: r.maxMb,
+  position: r.position,
+  enabled: r.enabled,
+  system: r.system,
+});

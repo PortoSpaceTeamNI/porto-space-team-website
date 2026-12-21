@@ -37,6 +37,7 @@ import {
 import type { ChoiceStatus } from "@/db/schema";
 import { archiveApplications, deleteApplication, saveNotes, setChoiceStatus } from "../../../_actions/applications";
 import { resendEmail } from "../../../_actions/emails";
+import { typeDef } from "@/lib/form-fields";
 import { PageHeader } from "../../../_components/page-header";
 import { StatusBadge } from "../../../_components/status-badge";
 import { CHOICE_STATUSES, STATUS_LABEL, YEAR_LABEL, dateTimeFmt } from "../../../_lib/labels";
@@ -56,8 +57,10 @@ export type DetailData = {
   archived: boolean;
   createdAt: string;
   cycle: string | null;
-  cvUrl: string;
-  letterUrl: string;
+  cvUrl: string | null;
+  letterUrl: string | null;
+  /** Respostas a campos extra do formulário (config em /admin/form) */
+  answers: { key: string; type: string; label: string; value: string | null; fileName: string | null; fileSize: number | null; fileUrl: string | null }[];
   choices: {
     departmentId: string;
     name: string;
@@ -285,19 +288,42 @@ export function ApplicationDetail({
                 </a>
               )}
               <div className="grid gap-2 pt-2">
-                <Button variant="outline" asChild>
-                  <a href={data.cvUrl} target="_blank" rel="noreferrer">
-                    <FileText /> Currículo <ExternalLink className="ml-auto opacity-50" />
-                  </a>
-                </Button>
-                <Button variant="outline" asChild>
-                  <a href={data.letterUrl} target="_blank" rel="noreferrer">
-                    <FileText /> Carta de motivação <ExternalLink className="ml-auto opacity-50" />
-                  </a>
-                </Button>
+                {data.cvUrl && (
+                  <Button variant="outline" asChild>
+                    <a href={data.cvUrl} target="_blank" rel="noreferrer">
+                      <FileText /> Currículo <ExternalLink className="ml-auto opacity-50" />
+                    </a>
+                  </Button>
+                )}
+                {data.letterUrl && (
+                  <Button variant="outline" asChild>
+                    <a href={data.letterUrl} target="_blank" rel="noreferrer">
+                      <FileText /> Carta de motivação <ExternalLink className="ml-auto opacity-50" />
+                    </a>
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>
+
+          {data.answers.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Outras respostas</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {data.answers.map((a) => {
+                  const Answer = typeDef(a.type).Answer;
+                  return (
+                    <div key={a.key}>
+                      <p className="text-xs text-muted-foreground">{a.label}</p>
+                      <Answer value={a.value} fileName={a.fileName} fileSize={a.fileSize} fileUrl={a.fileUrl} />
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          )}
 
           {data.emails.length > 0 && (
             <Card>

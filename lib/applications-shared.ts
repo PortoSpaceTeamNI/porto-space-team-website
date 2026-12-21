@@ -20,43 +20,18 @@ export { CHANGE_CUTOFF_MS, MIN_BOOK_LEAD_MS } from "@/lib/interviews/rules";
 export { TIMEZONE } from "@/lib/interviews/lisbon-time";
 import { TIMEZONE } from "@/lib/interviews/lisbon-time";
 
-const urlish = z
-  .string()
-  .trim()
-  .max(300, "tooLong")
-  .refine((v) => {
-    if (!v) return true;
-    try {
-      const u = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
-      return u.hostname.includes(".");
-    } catch {
-      return false;
-    }
-  }, "url");
-
-export const personalSchema = z.object({
-  name: z.string().trim().min(2, "required").max(120, "tooLong"),
-  email: z.string().trim().toLowerCase().pipe(z.email("email")).refine((v) => v.length <= 200, "tooLong"),
-  course: z.string().trim().min(2, "required").max(120, "tooLong"),
-  yearOfStudy: z.enum(YEARS, "required"),
-  linkedin: urlish.optional().default(""),
-  github: urlish.optional().default(""),
-  experience: z.string().trim().max(2000, "tooLong").optional().default(""),
-});
-
 export const choicesSchema = z
   .array(z.string().min(1))
   .min(1, "chooseOne")
   .max(MAX_CHOICES, "tooMany")
   .refine((a) => new Set(a).size === a.length, "duplicates");
 
-export const submitSchema = personalSchema.extend({
+/** Parte fixa do formulário (os campos pessoais/ficheiros vêm da configuração: lib/form-fields.ts). */
+export const submitMetaSchema = z.object({
   choices: choicesSchema,
   locale: z.enum(["pt", "en"]),
   consent: z.literal(true, "consent"),
 });
-
-export type PersonalValues = z.input<typeof personalSchema>;
 
 /** Converte as issues do zod num mapa campo → código. */
 export function issuesToMap(issues: z.core.$ZodIssue[]): Record<string, string> {

@@ -64,7 +64,7 @@
   },
   "files": {
     "title": "Documentos",
-    "subtitle": "PDF, DOC ou DOCX. Máximo 5 MB por ficheiro (4 MB no total entre os dois).",
+    "subtitle": "Confirma o formato e o tamanho máximo indicados em cada campo.",
     "cv": "Curriculum Vitae",
     "letter": "Carta de motivação",
     "choose": "Escolher ficheiro",
@@ -101,8 +101,12 @@
     "consent": "Tens de aceitar para continuar.",
     "fileRequired": "Anexa este ficheiro.",
     "fileType": "Formato não suportado. Usa PDF, DOC ou DOCX.",
-    "fileSize": "O ficheiro excede 5 MB.",
-    "totalSize": "Os dois ficheiros juntos excedem 4 MB. Comprime-os e tenta de novo."
+    "fileSize": "O ficheiro excede {size} MB.",
+    "totalSize": "Os ficheiros juntos excedem {total} MB. Comprime-os e tenta de novo.",
+    "invalidOption": "Opção inválida.",
+    "fileType_doc": "Formato não suportado. Usa PDF, DOC ou DOCX.",
+    "fileType_pdf": "Formato não suportado. Usa PDF.",
+    "fileType_image": "Formato não suportado. Usa JPG, PNG ou WEBP."
   },
   "errors": {
     "validation": "Há campos por corrigir. Revê o formulário.",
@@ -110,9 +114,9 @@
     "duplicate": "Já existe uma candidatura com este email neste ciclo. Consulta o estado em “Ver estado”, com a referência que recebeste por email.",
     "closed": "As candidaturas estão fechadas neste momento.",
     "badDepartments": "Um dos departamentos escolhidos já não está aberto. Revê a tua escolha.",
-    "badFile": "Um dos ficheiros é inválido. Usa PDF, DOC ou DOCX.",
-    "fileTooLarge": "Um dos ficheiros excede 5 MB.",
-    "totalTooLarge": "Os dois ficheiros juntos excedem 4 MB.",
+    "badFile": "Um dos ficheiros é inválido.",
+    "fileTooLarge": "Um dos ficheiros é demasiado grande.",
+    "totalTooLarge": "Os ficheiros juntos excedem 4 MB.",
     "uploadFailed": "Não foi possível carregar os ficheiros. Tenta novamente.",
     "notFound": "Não encontrámos nenhuma candidatura com esses dados. Confirma a referência e o email.",
     "notInterview": "Este departamento ainda não te convidou para entrevista.",

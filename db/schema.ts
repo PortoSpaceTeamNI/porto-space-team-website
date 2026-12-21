@@ -187,8 +187,8 @@ export const application = pgTable(
     github: text("github"),
     experience: text("experience"),
     /** Caminhos no Blob PRIVADO (nunca URLs públicos) */
-    cvPath: text("cv_path").notNull(),
-    letterPath: text("letter_path").notNull(),
+    cvPath: text("cv_path"),
+    letterPath: text("letter_path"),
     locale: text("locale").notNull().default("pt"),
     notes: text("notes"),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -222,6 +222,66 @@ export const applicationChoice = pgTable(
     uniqueIndex("choice_pref_unique").on(t.applicationId, t.preference),
     index("choice_department_idx").on(t.departmentId, t.status),
   ],
+);
+
+/** Tipo de campo: texto livre para novos tipos não exigirem migração (registo em lib/form-fields/registry). */
+export type FormFieldType = string;
+
+export type FormFieldOption = { value: string; label: Localized };
+/** Tipos de ficheiro aceites num campo `file`. */
+export type FormFileKind = "doc" | "pdf" | "image";
+
+/**
+ * Campos do formulário de candidatura (editável no admin).
+ * `system` = campo de origem, cuja `key` mapeia para uma coluna de `application`
+ * (name, email, course, yearOfStudy, linkedin, github, experience, cv, letter).
+ * Os restantes guardam respostas em `application_answer`.
+ */
+export const formField = pgTable(
+  "form_field",
+  {
+    id: id(),
+    key: text("key").notNull().unique(),
+    type: text("type").notNull(),
+    label: jsonb("label").$type<Localized>().notNull(),
+    help: jsonb("help").$type<Localized>(),
+    placeholder: jsonb("placeholder").$type<Localized>(),
+    required: boolean("required").notNull().default(false),
+    options: jsonb("options").$type<FormFieldOption[]>(),
+    fileKind: text("file_kind").$type<FormFileKind>(),
+    maxMb: integer("max_mb"),
+    position: integer("position").notNull().default(0),
+    enabled: boolean("enabled").notNull().default(true),
+    system: boolean("system").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("form_field_position_idx").on(t.position)],
+);
+
+/**
+ * Resposta a um campo extra (não-sistema). Sem FK para `form_field` de propósito:
+ * apagar um campo NÃO apaga as respostas já recebidas (guardamos a etiqueta no momento da resposta).
+ */
+export const applicationAnswer = pgTable(
+  "application_answer",
+  {
+    id: id(),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => application.id, { onDelete: "cascade" }),
+    fieldKey: text("field_key").notNull(),
+    type: text("type").notNull(),
+    label: jsonb("label").$type<Localized>().notNull(),
+    /** Texto/URL/valor escolhido (para `file`, o nome original) */
+    value: text("value"),
+    /** Caminho no Blob PRIVADO (só `file`) */
+    filePath: text("file_path"),
+    fileName: text("file_name"),
+    fileSize: integer("file_size"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("answer_app_field_unique").on(t.applicationId, t.fieldKey)],
 );
 
 /** Disponibilidade de entrevista, por departamento. */
@@ -462,6 +522,8 @@ export const sponsorRelations = relations(sponsor, ({ one }) => ({
 
 export type Department = typeof department.$inferSelect;
 export type Application = typeof application.$inferSelect;
+export type FormField = typeof formField.$inferSelect;
+export type ApplicationAnswer = typeof applicationAnswer.$inferSelect;
 export type ApplicationChoice = typeof applicationChoice.$inferSelect;
 export type ChoiceStatus = (typeof choiceStatusEnum.enumValues)[number];
 export type Role = (typeof roleEnum.enumValues)[number];
