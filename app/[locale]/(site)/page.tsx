@@ -150,9 +150,17 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
             <div className="mt-12 space-y-12">
               {groupDepartments(departments).map((g) => (
                 <div key={g.key}>
-                  <div className="flex items-center gap-4">
-                    <h3 className="shrink-0 text-3xl font-semibold tracking-tight sm:text-4xl">{t(`departments.groups.${g.key}`)}</h3>
-                    <span className="h-px flex-1 bg-border" aria-hidden />
+                  <div className="flex items-end gap-5">
+                    <div className="shrink-0">
+                      <p className="eyebrow">{t(`departments.groupsSub.${g.key}`)}</p>
+                      <h3 className="mt-2 text-5xl font-black uppercase leading-none tracking-[0.06em] text-primary sm:text-6xl">
+                        {t(`departments.groups.${g.key}`)}
+                      </h3>
+                    </div>
+                    <span aria-hidden className="mb-2 h-px flex-1 bg-gradient-to-r from-primary/60 via-primary/20 to-transparent" />
+                    <span className="mb-1 shrink-0 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                      {t("departments.count", { n: g.items.length })}
+                    </span>
                   </div>
                   <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {g.items.map((d, i) => (

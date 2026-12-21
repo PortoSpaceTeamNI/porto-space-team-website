@@ -36,7 +36,13 @@
       "invictus": "INVICTUS",
       "icarus": "ICARUS",
       "team": "Operações e Marketing"
-    }
+    },
+    "groupsSub": {
+      "invictus": "Projeto de foguete",
+      "icarus": "Projeto de satélite",
+      "team": "Gestão e comunicação"
+    },
+    "count": "{n} departamentos"
   },
   "projects": {
     "eyebrow": "Projetos",
