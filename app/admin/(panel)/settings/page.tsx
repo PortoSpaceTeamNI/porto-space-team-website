@@ -34,7 +34,7 @@ export default async function SettingsPage() {
   };
   const [invUsers, invInvites] = canInv
     ? await Promise.all([
-        db.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, verified: schema.user.emailVerified }).from(schema.user).where(eq(schema.user.role, "inventory")).orderBy(asc(schema.user.name)),
+        db.select({ id: schema.user.id, name: schema.user.name, email: schema.user.email, verified: schema.user.emailVerified, role: schema.user.role, approval: schema.user.approvalStatus }).from(schema.user).orderBy(asc(schema.user.name)),
         db.select().from(schema.adminInvite).where(and(eq(schema.adminInvite.role, "inventory"), isNull(schema.adminInvite.acceptedAt), gt(schema.adminInvite.expiresAt, new Date()))),
       ])
     : [[], []];
@@ -52,7 +52,9 @@ export default async function SettingsPage() {
       )}
       {canInv && (
         <InventoryAccess
-          users={invUsers.map((u) => ({ ...u, verified: !!u.verified }))}
+          users={invUsers
+            .filter((u) => (u.role === "inventory" || can(u.role, "inventory:read")) && (u.role === "inventory" || u.approval === "APPROVED"))
+            .map((u) => ({ id: u.id, name: u.name, email: u.email, verified: !!u.verified, role: u.role, siteUser: u.role !== "inventory" }))}
           invites={invInvites.map((i) => ({ id: i.id, email: i.email, expiresAt: i.expiresAt.toISOString() }))}
         />
       )}
