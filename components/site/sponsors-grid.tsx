@@ -14,6 +14,14 @@ export type GridSponsor = {
 export type GridGroup = { id: string; name: Loc; tier: number; sponsors: GridSponsor[] };
 
 /** Classes por escalão (1 = maior). Usa container queries para funcionar igual no site e na pré-visualização do admin. */
+/** Título de cada escalão: o maior escalão tem mais destaque. */
+const HEADINGS = {
+  1: "text-4xl sm:text-5xl text-primary",
+  2: "text-3xl sm:text-4xl",
+  3: "text-2xl sm:text-3xl",
+  4: "text-xl sm:text-2xl",
+} as const;
+
 const TIERS = {
   1: { item: "w-full @2xl:w-[calc((100%-1rem)/2)]", tile: "min-h-52 p-6 sm:p-8", logo: "h-24 @2xl:h-28" },
   2: { item: "w-[calc((100%-1rem)/2)] @2xl:w-[calc((100%-2rem)/3)]", tile: "min-h-40 p-5", logo: "h-16 @2xl:h-20" },
@@ -94,19 +102,19 @@ export function SponsorsGrid({
   className?: string;
 }) {
   return (
-    <div className={cn("@container space-y-12", className)}>
+    <div className={cn("@container space-y-16", className)}>
       {groups.map((g) => {
         const tier = tierOf(g.tier);
         return (
           <section key={g.id} aria-labelledby={`cat-${g.id}`}>
             <div className="flex items-center gap-4">
               <span className="h-px flex-1 bg-border" aria-hidden />
-              <h2 id={`cat-${g.id}`} className="eyebrow shrink-0 text-center">
+              <h2 id={`cat-${g.id}`} className={cn("shrink-0 text-center font-semibold uppercase tracking-tight", HEADINGS[tier])}>
                 {g.name[locale] || g.name.pt}
               </h2>
               <span className="h-px flex-1 bg-border" aria-hidden />
             </div>
-            <ul className="mt-5 flex flex-wrap justify-center gap-4">
+            <ul className="mt-7 flex flex-wrap justify-center gap-4">
               {g.sponsors.map((s) => (
                 <li key={s.id} className={cn("min-w-0", TIERS[tier].item)}>
                   <Tile sponsor={s} tier={tier} locale={locale} visitLabel={visitLabel} interactive={interactive} />
