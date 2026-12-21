@@ -20,7 +20,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
     getNextCompetition(),
     getSiteStats(),
   ]);
-  const topSponsors = sponsorGroups.flatMap((g) => g.sponsors).slice(0, 8);
+  const allSponsors = sponsorGroups.flatMap((g) => g.sponsors);
+  const flaggedSponsors = allSponsors.filter((s) => s.showOnHome);
+  const topSponsors = (flaggedSponsors.length > 0 ? flaggedSponsors : allSponsors).slice(0, 12);
 
   return (
     <>

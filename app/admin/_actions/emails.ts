@@ -24,6 +24,7 @@ export async function resendEmail(input: { logId: string }): Promise<ActionResul
     if (!log) fail("Registo não encontrado.");
 
     if (log.template === "access-approved") {
+      await requirePermission("users:manage");
       const [u] = await db.select().from(schema.user).where(eq(schema.user.email, log.to)).limit(1);
       if (!u) fail("Utilizador já não existe.");
       const msg = accessApprovedEmail({ name: u.name });

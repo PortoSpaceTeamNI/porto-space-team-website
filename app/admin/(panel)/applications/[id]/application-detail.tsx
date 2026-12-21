@@ -81,7 +81,12 @@ function ChoiceRow({ appId, c, canWrite }: { appId: string; c: DetailData["choic
 
   function save() {
     start(async () => {
-      const res = await setChoiceStatus({ applicationId: appId, departmentId: c.departmentId, status: draft, notify: notify && canNotify });
+      let res: Awaited<ReturnType<typeof setChoiceStatus>>;
+      try {
+        res = await setChoiceStatus({ applicationId: appId, departmentId: c.departmentId, status: draft, notify: notify && canNotify });
+      } catch {
+        return void toast.error("Erro de ligação. Tenta novamente.");
+      }
       if (!res.ok) return void toast.error(res.error);
       if (res.email === "sent") toast.success("Estado atualizado e candidato notificado");
       else if (res.email === "skipped") toast.success("Estado atualizado (este email já tinha sido enviado)");
@@ -166,12 +171,16 @@ export function ApplicationDetail({
 
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, msg: string, after?: () => void) =>
     start(async () => {
-      const r = await fn();
-      if (r.ok) {
-        toast.success(msg);
-        if (after) after();
-        else router.refresh();
-      } else toast.error(r.error ?? "Erro");
+      try {
+        const r = await fn();
+        if (r.ok) {
+          toast.success(msg);
+          if (after) after();
+          else router.refresh();
+        } else toast.error(r.error ?? "Erro");
+      } catch {
+        toast.error("Erro de ligação. Tenta novamente.");
+      }
     });
 
   return (

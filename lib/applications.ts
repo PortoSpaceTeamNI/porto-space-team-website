@@ -2,7 +2,8 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { CHANGE_CUTOFF_MS, type ApplicationView, type SlotDTO } from "@/lib/applications-shared";
+import { type ApplicationView, type SlotDTO } from "@/lib/applications-shared";
+import { MIN_BOOK_LEAD_MS, canChangeBooking, isBookable, overlaps } from "@/lib/interviews/rules";
 
 export {
   MAX_CHOICES,
@@ -78,7 +79,7 @@ export async function getApplicationView(ref: string, email: string, locale: Loc
             and(
               inArray(schema.interviewSlot.departmentId, interviewDepts),
               isNull(schema.interviewSlot.applicationId),
-              gt(schema.interviewSlot.startsAt, new Date()),
+              gt(schema.interviewSlot.startsAt, new Date(Date.now() + MIN_BOOK_LEAD_MS)),
             ),
           )
           .orderBy(asc(schema.interviewSlot.startsAt))
@@ -112,7 +113,8 @@ export async function getApplicationView(ref: string, email: string, locale: Loc
               startsAt: b.startsAt.toISOString(),
               endsAt: b.endsAt.toISOString(),
               meetUrl: b.meetUrl,
-              canChange: b.startsAt.getTime() - now >= CHANGE_CUTOFF_MS,
+              canChange: canChangeBooking(b.startsAt, now),
+              ended: b.endsAt.getTime() <= now,
             }
           : null,
       };
@@ -122,7 +124,7 @@ export async function getApplicationView(ref: string, email: string, locale: Loc
 
 export type BookResult =
   | { ok: true; slot: typeof schema.interviewSlot.$inferSelect; replacedSlotId?: string }
-  | { ok: false; code: "notFound" | "notInterview" | "slotTaken" | "tooLate" | "alreadyBooked" };
+  | { ok: false; code: "notFound" | "notInterview" | "slotTaken" | "tooLate" | "alreadyBooked" | "archived" | "overlap" };
 
 /**
  * Reserva atómica de um slot. Se já existir reserva neste departamento e ainda for
@@ -136,6 +138,14 @@ export async function bookInterviewSlot(opts: {
 }): Promise<BookResult> {
   const { applicationId, departmentId, slotId } = opts;
 
+  const [appRow] = await db
+    .select({ archivedAt: schema.application.archivedAt })
+    .from(schema.application)
+    .where(eq(schema.application.id, applicationId))
+    .limit(1);
+  if (!appRow) return { ok: false, code: "notFound" };
+  if (appRow.archivedAt) return { ok: false, code: "archived" };
+
   const [choice] = await db
     .select({ status: schema.applicationChoice.status })
     .from(schema.applicationChoice)
@@ -144,16 +154,29 @@ export async function bookInterviewSlot(opts: {
   if (!choice) return { ok: false, code: "notFound" };
   if (choice.status !== "interview") return { ok: false, code: "notInterview" };
 
-  const [existing] = await db
+  // o horário tem de existir, ser deste departamento, estar livre e dar antecedência mínima
+  const [target] = await db
     .select()
     .from(schema.interviewSlot)
-    .where(and(eq(schema.interviewSlot.applicationId, applicationId), eq(schema.interviewSlot.departmentId, departmentId)))
+    .where(and(eq(schema.interviewSlot.id, slotId), eq(schema.interviewSlot.departmentId, departmentId)))
     .limit(1);
+  if (!target) return { ok: false, code: "notFound" };
+  if (target.applicationId || !isBookable(target.startsAt)) return { ok: false, code: "slotTaken" };
+
+  const mine = await db.select().from(schema.interviewSlot).where(eq(schema.interviewSlot.applicationId, applicationId));
+  const existing = mine.find((s) => s.departmentId === departmentId);
   if (existing) {
     if (existing.id === slotId) return { ok: false, code: "alreadyBooked" };
-    if (existing.startsAt.getTime() - Date.now() < CHANGE_CUTOFF_MS) return { ok: false, code: "tooLate" };
-    await releaseSlot(existing.id, applicationId);
+    if (!canChangeBooking(existing.startsAt)) return { ok: false, code: "tooLate" };
   }
+  // a mesma pessoa não pode ter duas entrevistas ao mesmo tempo (noutro departamento)
+  const clash = mine.some(
+    (s) =>
+      s.departmentId !== departmentId &&
+      overlaps(target.startsAt.getTime(), target.endsAt.getTime(), s.startsAt.getTime(), s.endsAt.getTime()),
+  );
+  if (clash) return { ok: false, code: "overlap" };
+  if (existing) await releaseSlot(existing.id, applicationId);
 
   const attempt = async () =>
     db
@@ -164,7 +187,7 @@ export async function bookInterviewSlot(opts: {
           eq(schema.interviewSlot.id, slotId),
           eq(schema.interviewSlot.departmentId, departmentId),
           isNull(schema.interviewSlot.applicationId),
-          gt(schema.interviewSlot.startsAt, new Date()),
+          gt(schema.interviewSlot.startsAt, new Date(Date.now() + MIN_BOOK_LEAD_MS)),
         ),
       )
       .returning();
@@ -185,7 +208,7 @@ export async function bookInterviewSlot(opts: {
   return { ok: true, slot: rows[0], replacedSlotId: existing?.id };
 }
 
-export type CancelResult = { ok: true } | { ok: false; code: "notFound" | "tooLate" };
+export type CancelResult = { ok: true; slot: typeof schema.interviewSlot.$inferSelect } | { ok: false; code: "notFound" | "tooLate" };
 
 /** Cancela uma reserva (libertando o slot) até 24h antes. */
 export async function cancelInterviewSlot(opts: { applicationId: string; departmentId: string }): Promise<CancelResult> {
@@ -195,9 +218,26 @@ export async function cancelInterviewSlot(opts: { applicationId: string; departm
     .where(and(eq(schema.interviewSlot.applicationId, opts.applicationId), eq(schema.interviewSlot.departmentId, opts.departmentId)))
     .limit(1);
   if (!slot) return { ok: false, code: "notFound" };
-  if (slot.startsAt.getTime() - Date.now() < CHANGE_CUTOFF_MS) return { ok: false, code: "tooLate" };
+  if (!canChangeBooking(slot.startsAt)) return { ok: false, code: "tooLate" };
   await releaseSlot(slot.id, opts.applicationId);
-  return { ok: true };
+  return { ok: true, slot };
+}
+
+/** Liberta TODAS as reservas futuras de uma candidatura (opcionalmente só de um departamento). */
+export async function releaseFutureBookings(applicationIds: string[], departmentId?: string) {
+  if (applicationIds.length === 0) return 0;
+  const rows = await db
+    .update(schema.interviewSlot)
+    .set({ applicationId: null, meetUrl: null, bookedAt: null })
+    .where(
+      and(
+        inArray(schema.interviewSlot.applicationId, applicationIds),
+        gt(schema.interviewSlot.startsAt, new Date()),
+        departmentId ? eq(schema.interviewSlot.departmentId, departmentId) : undefined,
+      ),
+    )
+    .returning({ id: schema.interviewSlot.id });
+  return rows.length;
 }
 
 async function releaseSlot(slotId: string, applicationId: string) {

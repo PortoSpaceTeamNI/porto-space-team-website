@@ -23,7 +23,7 @@ export type ContactState =
 
 const input = z.object({
   name: z.string().trim().min(2).max(100),
-  email: z.email().max(200),
+  email: z.string().trim().pipe(z.email()).refine((v) => v.length <= 200),
   subject: z.enum(["sponsorship", "partnership", "media", "other"]),
   message: z.string().trim().min(10).max(5000),
 });

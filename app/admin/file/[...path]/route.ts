@@ -9,13 +9,22 @@ export const dynamic = "force-dynamic";
 export async function GET(_req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const session = await getSession();
   if (!session) return new NextResponse("Não autenticado", { status: 401 });
-  if (!can(session.role, "applications:read") && !can(session.role, "files:manage")) {
+  // CVs/cartas: só quem pode ver candidaturas (files:manage NÃO chega — editores não veem dados pessoais)
+  if (!can(session.role, "applications:read")) {
     return new NextResponse("Sem permissão", { status: 403 });
   }
 
   const { path } = await params;
-  const pathname = path.map(decodeURIComponent).join("/");
-  if (!pathname || pathname.includes("..")) return new NextResponse("Pedido inválido", { status: 400 });
+  let pathname: string;
+  try {
+    pathname = path.map(decodeURIComponent).join("/");
+  } catch {
+    return new NextResponse("Pedido inválido", { status: 400 });
+  }
+  // só documentos de candidaturas (applications/<ref>/{cv,letter}/...)
+  if (!pathname.startsWith("applications/") || pathname.split("/").some((s) => s === ".." || s === "." || s === "")) {
+    return new NextResponse("Pedido inválido", { status: 400 });
+  }
 
   try {
     const result = await readPrivate(pathname);

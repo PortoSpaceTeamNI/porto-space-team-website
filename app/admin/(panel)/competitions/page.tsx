@@ -1,11 +1,13 @@
 import { desc } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { requirePage } from "../../_lib/guard";
 import { PageHeader } from "../../_components/page-header";
 import { CompetitionsManager } from "./manager";
 
 export const dynamic = "force-dynamic";
 
 export default async function CompetitionsPage() {
+  await requirePage("content:write");
   const rows = await db.select().from(schema.competition).orderBy(desc(schema.competition.startsAt));
   return (
     <>

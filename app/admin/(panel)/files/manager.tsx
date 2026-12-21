@@ -54,7 +54,7 @@ export function FilesManager({
             </div>
             <div className="space-y-1 p-2.5">
               <p className="truncate text-xs font-medium" title={f.pathname}>{f.pathname}</p>
-              <p className="text-xs text-muted-foreground">{kb(f.size)} · {new Date(f.uploadedAt).toLocaleDateString("pt-PT")}</p>
+              <p className="text-xs text-muted-foreground">{kb(f.size)} · {new Date(f.uploadedAt).toLocaleDateString("pt-PT", { timeZone: "Europe/Lisbon" })}</p>
               <div className="flex gap-1">
                 <Button
                   size="xs"

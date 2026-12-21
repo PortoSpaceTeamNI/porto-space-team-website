@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, ExternalLink, RefreshCw, Video, X } from "lucide-react";
+import { CalendarPlus, Check, Clock, Copy, ExternalLink, Globe, RefreshCw, Video, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { formatWhen, type ActionError, type ApplicationView, type ChoiceView } from "@/lib/applications-shared";
+import { formatLongDay, formatTime, formatWhen, type ActionError, type ApplicationView, type BookingDTO, type ChoiceView } from "@/lib/applications-shared";
+import { buildIcs } from "@/lib/interviews/ics";
+import { CHANGE_CUTOFF_MS } from "@/lib/interviews/rules";
 import { cn } from "@/lib/utils";
 import { bookSlot, cancelSlot, refreshView, type ViewResult } from "./actions";
 import { SlotPicker } from "./slot-picker";
@@ -56,6 +58,132 @@ function Roadmap({ status }: { status: ChoiceView["status"] }) {
   );
 }
 
+function downloadIcs(choice: ChoiceView, b: BookingDTO, title: string, description: string) {
+  const ics = buildIcs({
+    uid: `${b.slotId}@portospaceteam.pt`,
+    start: new Date(b.startsAt),
+    end: new Date(b.endsAt),
+    title,
+    description,
+    url: b.meetUrl ?? undefined,
+    location: b.meetUrl ?? "Online",
+    alarmMinutes: 30,
+  });
+  const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `entrevista-pst-${choice.code.toLowerCase()}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function BookedCard({
+  choice,
+  b,
+  locale,
+  pending,
+  onChange,
+  onCancel,
+}: {
+  choice: ChoiceView;
+  b: BookingDTO;
+  locale: string;
+  pending: boolean;
+  onChange: () => void;
+  onCancel: () => void;
+}) {
+  const t = useTranslations("apply.interview");
+  const [copied, setCopied] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const deadline = formatWhen(new Date(new Date(b.startsAt).getTime() - CHANGE_CUTOFF_MS).toISOString(), locale);
+
+  return (
+    <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 sm:p-5">
+      <p className="flex items-center gap-2 text-sm font-medium" role="status">
+        <Check className="size-4 text-primary" aria-hidden /> {b.ended ? t("ended") : t("booked")}
+      </p>
+      <p className="mt-3 text-lg font-semibold tracking-tight first-letter:capitalize">{formatLongDay(b.startsAt, locale)}</p>
+      <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <span className="inline-flex items-center gap-1.5 font-mono">
+          <Clock className="size-4 text-primary" aria-hidden /> {formatTime(b.startsAt, locale)}–{formatTime(b.endsAt, locale)}
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Globe className="size-3.5" aria-hidden /> {t("tzShort")}
+        </span>
+      </p>
+
+      {!b.ended && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {b.meetUrl && (
+            <Button asChild size="sm">
+              <a href={b.meetUrl} target="_blank" rel="noopener noreferrer">
+                <Video /> {t("joinMeeting")} <ExternalLink />
+              </a>
+            </Button>
+          )}
+          <Button type="button" variant="outline" size="sm" onClick={() => downloadIcs(choice, b, t("calendarTitle", { dept: choice.name }), t("calendarDescription"))}>
+            <CalendarPlus /> {t("addToCalendar")}
+          </Button>
+          {b.meetUrl && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() =>
+                navigator.clipboard?.writeText(b.meetUrl!).then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                })
+              }
+            >
+              {copied ? <Check /> : <Copy />} {copied ? t("copied") : t("copyLink")}
+            </Button>
+          )}
+        </div>
+      )}
+
+      {!b.ended &&
+        (b.canChange ? (
+          <div className="mt-4 border-t pt-3">
+            <p className="text-xs text-muted-foreground">{t("changeNote", { deadline })}</p>
+            {confirmCancel ? (
+              <div className="mt-3 space-y-3" role="alert">
+                <p className="text-sm">{t("confirmCancel")}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="destructive" size="sm" disabled={pending} onClick={onCancel}>
+                    {pending ? (
+                      <>
+                        <Spinner /> {t("cancelling")}
+                      </>
+                    ) : (
+                      t("cancel")
+                    )}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => setConfirmCancel(false)}>
+                    {t("keep")}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={onChange}>
+                  {t("change")}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmCancel(true)}>
+                  {t("cancel")}
+                </Button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="mt-4 border-t pt-3 text-xs text-muted-foreground">{t("lockedNote")}</p>
+        ))}
+    </div>
+  );
+}
+
 function InterviewBlock({
   view,
   choice,
@@ -70,89 +198,70 @@ function InterviewBlock({
   const t = useTranslations("apply.interview");
   const errText = useErrorText();
   const [pending, start] = useTransition();
+  const [refreshing, startRefresh] = useTransition();
   const [changing, setChanging] = useState(false);
-  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const b = choice.booking;
   const base = { ref: view.ref, email: view.email, departmentId: choice.departmentId, locale };
+
+  const reload = () =>
+    startRefresh(async () => {
+      const x = await refreshView({ ref: view.ref, email: view.email, locale });
+      if (x.ok) onView(x.view);
+      else setError(errText(x.code, x.retryAfterSec));
+    });
 
   const handle = (r: ViewResult, okMsg: string) => {
     if (r.ok) {
       onView(r.view);
       setChanging(false);
-      setConfirmCancel(false);
+      setError(null);
       toast.success(okMsg);
       return;
     }
-    toast.error(errText(r.code, r.retryAfterSec));
-    if (r.code === "slotTaken" || r.code === "alreadyBooked") {
+    const msg = errText(r.code, r.retryAfterSec);
+    setError(msg);
+    toast.error(msg);
+    // o estado mudou entretanto (horário ocupado, reserva já existente, antecedência…): sincroniza
+    if (["slotTaken", "alreadyBooked", "tooLate", "notInterview", "notFound", "overlap"].includes(r.code)) {
       refreshView({ ref: view.ref, email: view.email, locale }).then((x) => x.ok && onView(x.view));
     }
   };
 
   if (b && !changing) {
     return (
-      <div className="rounded-2xl border bg-muted/40 p-4">
-        <p className="flex items-center gap-2 text-sm font-medium">
-          <Check className="size-4 text-primary" /> {t("booked")}
-        </p>
-        <p className="mt-2 text-sm first-letter:capitalize">{formatWhen(b.startsAt, locale)}</p>
-        {b.meetUrl && (
-          <Button asChild size="sm" className="mt-3">
-            <a href={b.meetUrl} target="_blank" rel="noopener noreferrer">
-              <Video /> {t("joinMeeting")} <ExternalLink />
-            </a>
-          </Button>
-        )}
-        <p className="mt-3 text-xs text-muted-foreground">{b.canChange ? t("changeNote") : t("lockedNote")}</p>
-        {b.canChange &&
-          (confirmCancel ? (
-            <div className="mt-3 space-y-3" role="alert">
-              <p className="text-sm">{t("confirmCancel")}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  disabled={pending}
-                  onClick={() => start(async () => handle(await cancelSlot(base), t("cancelled")))}
-                >
-                  {pending ? (
-                    <>
-                      <Spinner /> {t("cancelling")}
-                    </>
-                  ) : (
-                    t("cancel")
-                  )}
-                </Button>
-                <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => setConfirmCancel(false)}>
-                  {t("keep")}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => setChanging(true)}>
-                {t("change")}
-              </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmCancel(true)}>
-                {t("cancel")}
-              </Button>
-            </div>
-          ))}
-      </div>
+      <BookedCard
+        choice={choice}
+        b={b}
+        locale={locale}
+        pending={pending}
+        onChange={() => {
+          setError(null);
+          setChanging(true);
+        }}
+        onCancel={() => start(async () => handle(await cancelSlot(base), t("cancelled")))}
+      />
     );
   }
 
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 space-y-3">
+      {changing && b && (
+        <p className="rounded-xl border bg-muted/40 p-3 text-sm">
+          {t("currentBooking", { when: formatWhen(b.startsAt, locale) })}
+        </p>
+      )}
       <SlotPicker
         slots={choice.slots}
         locale={locale}
         pending={pending}
+        error={error}
+        refreshing={refreshing}
+        onRefresh={reload}
         onBook={(slotId) => start(async () => handle(await bookSlot({ ...base, slotId }), t("bookedOk")))}
       />
       {changing && (
-        <Button type="button" variant="ghost" size="sm" className="mt-3" onClick={() => setChanging(false)}>
+        <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setChanging(false)}>
           {t("keep")}
         </Button>
       )}

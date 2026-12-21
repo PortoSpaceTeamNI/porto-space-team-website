@@ -76,7 +76,12 @@ export function ApplicationsView({
 
   const bulkArchive = (archived: boolean) =>
     start(async () => {
-      const res = await archiveApplications({ ids: [...selected], archived });
+      let res: Awaited<ReturnType<typeof archiveApplications>>;
+      try {
+        res = await archiveApplications({ ids: [...selected], archived });
+      } catch {
+        return void toast.error("Erro de ligação. Tenta novamente.");
+      }
       if (res.ok) {
         toast.success(archived ? `${selected.size} arquivadas` : `${selected.size} restauradas`);
         setSelected(new Set());

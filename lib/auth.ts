@@ -109,7 +109,7 @@ export const auth = betterAuth({
   },
   user: {
     additionalFields: {
-      role: { type: "string", input: false, required: false, defaultValue: "viewer" },
+      role: { type: "string", input: false, required: false, defaultValue: "member" },
       approvalStatus: { type: "string", input: false, required: false, defaultValue: "PENDING" },
       departmentId: { type: "string", input: true, required: false },
       approvedBy: { type: "string", input: false, required: false },
@@ -125,6 +125,7 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: true,
+    expiresIn: 60 * 60 * 24, // 24h (o padrão, 1h, expirava antes de abrirem o email)
     sendOnSignIn: true, // tentar entrar sem verificar reenvia o email automaticamente
     autoSignInAfterVerification: false,
     sendVerificationEmail: async ({ user, token }) => {

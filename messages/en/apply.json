@@ -1,12 +1,25 @@
 {
-  "meta": { "title": "Apply", "description": "Apply to Porto Space Team and follow the status of your application." },
+  "meta": {
+    "title": "Apply",
+    "description": "Apply to Porto Space Team and follow the status of your application."
+  },
   "hero": {
     "eyebrow": "Recruitment",
     "title": "Build the future of space with us",
     "subtitle": "Pick up to {max} departments in order of preference, upload your CV and cover letter, and follow everything right here."
   },
-  "tabs": { "apply": "New application", "status": "Check status", "label": "Section" },
-  "steps": { "personal": "About you", "departments": "Departments", "files": "Files", "review": "Review", "progress": "Step {current} of {total}" },
+  "tabs": {
+    "apply": "New application",
+    "status": "Check status",
+    "label": "Section"
+  },
+  "steps": {
+    "personal": "About you",
+    "departments": "Departments",
+    "files": "Files",
+    "review": "Review",
+    "progress": "Step {current} of {total}"
+  },
   "personal": {
     "title": "Tell us about you",
     "subtitle": "We use your email to contact you about your application.",
@@ -22,7 +35,16 @@
     "experience": "Relevant experience",
     "experiencePlaceholder": "Projects, competitions, internships, technologies you know…"
   },
-  "years": { "1": "1st year", "2": "2nd year", "3": "3rd year", "4": "4th year", "5": "5th year", "msc": "Master's", "phd": "PhD", "other": "Other" },
+  "years": {
+    "1": "1st year",
+    "2": "2nd year",
+    "3": "3rd year",
+    "4": "4th year",
+    "5": "5th year",
+    "msc": "Master's",
+    "phd": "PhD",
+    "other": "Other"
+  },
   "departments": {
     "title": "Choose and rank departments",
     "subtitle": "Pick up to {max}. Order matters: your 1st choice is your favourite.",
@@ -35,7 +57,10 @@
     "moveDown": "Move {name} down",
     "choice": "Choice #{n}",
     "maxReached": "You reached the maximum of {max} departments. Remove one to add another.",
-    "empty": { "title": "No open departments", "body": "We're not accepting applications right now. Follow us on social media to know when they open." },
+    "empty": {
+      "title": "No open departments",
+      "body": "We're not accepting applications right now. Follow us on social media to know when they open."
+    },
     "counter": "{count} of {max} chosen"
   },
   "files": {
@@ -58,8 +83,14 @@
     "submit": "Submit application",
     "submitting": "Sending…"
   },
-  "nav": { "back": "Back", "next": "Continue" },
-  "draft": { "saved": "Draft saved in this tab", "clear": "Clear draft" },
+  "nav": {
+    "back": "Back",
+    "next": "Continue"
+  },
+  "draft": {
+    "saved": "Draft saved in this tab",
+    "clear": "Clear draft"
+  },
   "validation": {
     "required": "Required field.",
     "email": "Enter a valid email.",
@@ -86,10 +117,12 @@
     "uploadFailed": "We couldn't upload your files. Please try again.",
     "notFound": "We couldn't find an application with those details. Check the reference and email.",
     "notInterview": "This department hasn't invited you to an interview yet.",
-    "slotTaken": "That slot was just taken. Please pick another.",
-    "tooLate": "The interview is less than 24 hours away. Reply to the email to change it.",
+    "slotTaken": "That slot is no longer available. Pick another one.",
+    "tooLate": "Less than 24 hours remain before the interview. Reply to the email to change it.",
     "alreadyBooked": "You already have this slot, or an interview booked for this department.",
-    "unknown": "Something went wrong. Please try again in a moment."
+    "unknown": "Something went wrong. Please try again in a moment.",
+    "archived": "This application belongs to a previous cycle and no longer accepts bookings.",
+    "overlap": "You already have another interview at that time in a different department. Pick a different slot."
   },
   "success": {
     "title": "Application received!",
@@ -133,8 +166,8 @@
   "interview": {
     "title": "Interview",
     "pickDay": "Pick a day",
-    "pickTime": "Pick a time (Lisbon time)",
-    "noSlots": "There are no available times right now. We'll email you when there are.",
+    "pickTime": "Pick a time",
+    "noSlots": "There are no open time slots for this department yet. We'll notify you when slots become available — you can also check back later.",
     "book": "Book {time}",
     "booking": "Booking…",
     "booked": "Interview booked",
@@ -143,12 +176,32 @@
     "cancel": "Cancel interview",
     "cancelling": "Cancelling…",
     "keep": "Keep booking",
-    "lockedNote": "Less than 24 hours to go. To change it, reply to the confirmation email.",
-    "changeNote": "You can reschedule or cancel up to 24 hours before.",
+    "lockedNote": "Less than 24 hours to go, so it can no longer be changed here. If you need to, reply to the confirmation email.",
+    "changeNote": "You can reschedule or cancel until {deadline} (24 hours before).",
     "confirmCancel": "Cancel this interview? The slot will be freed for other candidates.",
     "cancelled": "Interview cancelled. You can pick another time.",
     "bookedOk": "Interview booked! We emailed you the details.",
     "selected": "selected",
-    "slotsCount": "{count} slots"
+    "slotsCount": "{count, plural, one {# slot} other {# slots}}",
+    "emptyTitle": "No time slots yet",
+    "checkAgain": "Check again",
+    "tzNote": "Times are in Lisbon time ({tz}).",
+    "deviceTime": "on your device: {time} ({zone})",
+    "continueAt": "Continue with {time}",
+    "selectATime": "Pick a time",
+    "confirmTitle": "Confirm your interview",
+    "confirm": "Confirm booking",
+    "back": "Back",
+    "minutes": "{n} min",
+    "lockedWarning": "This slot starts in less than 24 hours: once confirmed you won't be able to reschedule or cancel online.",
+    "cutoffExplain": "You can reschedule or cancel up to 24 hours before the start. We'll email you a confirmation with the meeting link.",
+    "ended": "Interview completed",
+    "tzShort": "Lisbon time",
+    "addToCalendar": "Add to calendar",
+    "calendarTitle": "Porto Space Team interview · {dept}",
+    "calendarDescription": "Online interview with a Porto Space Team department. Join the room a few minutes early.",
+    "copyLink": "Copy link",
+    "copied": "Copied",
+    "currentBooking": "Current booking: {when}. It is only replaced once you confirm a new time."
   }
 }

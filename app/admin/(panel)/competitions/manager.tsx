@@ -75,7 +75,7 @@ export function CompetitionsManager({ items, nextId }: { items: Item[]; nextId?:
                 {!c.visible && <Badge variant="secondary">Escondida</Badge>}
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
-                {new Date(c.startsAt).toLocaleString("pt-PT", { dateStyle: "long", timeStyle: "short" })}
+                {new Date(c.startsAt).toLocaleString("pt-PT", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Lisbon" })}
                 {c.location ? ` · ${c.location}` : ""}
               </p>
             </div>

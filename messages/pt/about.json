@@ -23,7 +23,24 @@
   "timeline": {
     "eyebrow": "A nossa jornada",
     "title": "A Porto Space Team ao longo dos anos",
-    "empty": "A nossa jornada está apenas a começar. Volta em breve para novidades!"
+    "empty": "A nossa jornada está apenas a começar. Volta em breve para novidades!",
+    "tags": {
+      "competition": "Competição",
+      "launch": "Lançamento",
+      "team": "Equipa",
+      "partnership": "Parceria",
+      "award": "Prémio",
+      "milestone": "Marco"
+    },
+    "gallery": {
+      "open": "Ampliar imagem {n}",
+      "prev": "Imagem anterior",
+      "next": "Imagem seguinte",
+      "counter": "{n} / {total}",
+      "more": "+{n}",
+      "photos": "{n} fotografias"
+    },
+    "emptyTitle": "A nossa história está a ser escrita"
   },
   "team": {
     "eyebrow": "A nossa equipa",

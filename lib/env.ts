@@ -42,6 +42,7 @@ export function allowedEmailDomains(): string[] {
 
 /** Endereço puro do remetente, ex.: "Nome <a@b.pt>" → "a@b.pt" */
 export function notifyAddress(): string {
-  const raw = env().EMAIL_NOTIFY_TO ?? env().EMAIL_FROM;
+  // por omissão, a direção (nunca o remetente: enviar para o próprio no-reply perderia os avisos)
+  const raw = env().EMAIL_NOTIFY_TO?.trim() || "direcao@portospaceteam.pt";
   return raw.match(/<(.+)>/)?.[1] ?? raw;
 }

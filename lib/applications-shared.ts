@@ -15,9 +15,10 @@ export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const MAX_TOTAL_BYTES = 4_200_000;
 export const DOC_EXTENSIONS = ["pdf", "doc", "docx"] as const;
 export const YEARS = ["1", "2", "3", "4", "5", "msc", "phd", "other"] as const;
-/** Só se pode remarcar/cancelar com pelo menos esta antecedência. */
-export const CHANGE_CUTOFF_MS = 24 * 3600 * 1000;
-export const TIMEZONE = "Europe/Lisbon";
+/** Só se pode remarcar/cancelar com pelo menos esta antecedência (ver lib/interviews/rules.ts). */
+export { CHANGE_CUTOFF_MS, MIN_BOOK_LEAD_MS } from "@/lib/interviews/rules";
+export { TIMEZONE } from "@/lib/interviews/lisbon-time";
+import { TIMEZONE } from "@/lib/interviews/lisbon-time";
 
 const urlish = z
   .string()
@@ -77,7 +78,10 @@ export type BookingDTO = {
   startsAt: string;
   endsAt: string;
   meetUrl: string | null;
+  /** Ainda faltam ≥ 24h: pode remarcar/cancelar */
   canChange: boolean;
+  /** A entrevista já terminou */
+  ended: boolean;
 };
 export type ChoiceView = {
   departmentId: string;
@@ -116,6 +120,8 @@ export type ActionError =
   | "slotTaken"
   | "tooLate"
   | "alreadyBooked"
+  | "archived"
+  | "overlap"
   | "unknown";
 
 /* ------------------------------------------------------------------ */

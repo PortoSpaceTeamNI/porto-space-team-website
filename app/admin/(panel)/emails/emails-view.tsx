@@ -101,7 +101,7 @@ export function EmailsView({ rows, status, q, canResend }: { rows: EmailRow[]; s
                           disabled={pending}
                           onClick={() =>
                             start(async () => {
-                              const r = await resendEmail({ logId: e.id });
+                              const r = await resendEmail({ logId: e.id }).catch(() => ({ ok: false as const, error: "Erro de ligação. Tenta novamente." }));
                               if (r.ok) {
                                 toast.success("Email reenviado");
                                 router.refresh();

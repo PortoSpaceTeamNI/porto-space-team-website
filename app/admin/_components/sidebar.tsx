@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Briefcase,
   Building2,
   CalendarClock,
   FileText,
@@ -14,6 +15,7 @@ import {
   Mail,
   MailCheck,
   Newspaper,
+  Package,
   Settings,
   Trophy,
   UserCog,
@@ -60,12 +62,19 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     ],
   },
   {
+    label: "Operações",
+    items: [
+      { href: "/admin/partnerships", label: "Parcerias", icon: Briefcase, permission: "partnerships:read" },
+      { href: "/admin/inventory", label: "Inventário", icon: Package, permission: "inventory:read" },
+    ],
+  },
+  {
     label: "Conteúdo",
     items: [
       { href: "/admin/departments", label: "Departamentos", icon: Building2, permission: "content:write" },
       { href: "/admin/projects", label: "Projetos", icon: FolderKanban, permission: "content:write" },
       { href: "/admin/competitions", label: "Competições", icon: Trophy, permission: "content:write" },
-      { href: "/admin/sponsors", label: "Patrocinadores", icon: Handshake, permission: "content:write" },
+      { href: "/admin/sponsors", label: "Patrocinadores", icon: Handshake, permission: "sponsors:write" },
       { href: "/admin/timeline", label: "História", icon: History, permission: "content:write" },
       { href: "/admin/team", label: "Equipa", icon: Users, permission: "content:write" },
       { href: "/admin/newsletter", label: "Newsletter", icon: Newspaper, permission: "newsletter:manage" },

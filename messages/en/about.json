@@ -23,7 +23,24 @@
   "timeline": {
     "eyebrow": "Our journey",
     "title": "Porto Space Team through the years",
-    "empty": "Our journey is just beginning. Check back soon for updates!"
+    "empty": "Our journey is just beginning. Check back soon for updates!",
+    "tags": {
+      "competition": "Competition",
+      "launch": "Launch",
+      "team": "Team",
+      "partnership": "Partnership",
+      "award": "Award",
+      "milestone": "Milestone"
+    },
+    "gallery": {
+      "open": "Enlarge image {n}",
+      "prev": "Previous image",
+      "next": "Next image",
+      "counter": "{n} / {total}",
+      "more": "+{n}",
+      "photos": "{n} photos"
+    },
+    "emptyTitle": "Our story is being written"
   },
   "team": {
     "eyebrow": "Our team",

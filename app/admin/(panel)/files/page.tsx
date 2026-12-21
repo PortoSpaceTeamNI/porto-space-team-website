@@ -1,5 +1,6 @@
 import { list } from "@vercel/blob";
 import { env } from "@/lib/env";
+import { requirePage } from "../../_lib/guard";
 import { PageHeader } from "../../_components/page-header";
 import { FilesManager } from "./manager";
 
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 const FOLDERS = ["", "sponsors", "projects", "competitions", "timeline", "team", "newsletter", "misc"];
 
 export default async function FilesPage({ searchParams }: { searchParams: Promise<{ folder?: string; cursor?: string }> }) {
+  await requirePage("files:manage");
   const sp = await searchParams;
   const folder = FOLDERS.includes(sp.folder ?? "") ? (sp.folder ?? "") : "";
   let result: Awaited<ReturnType<typeof list>> | null = null;
@@ -30,7 +32,7 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
         folder={folder}
         error={error}
         nextCursor={result?.hasMore ? (result.cursor ?? null) : null}
-        files={(result?.blobs ?? []).map((b) => ({
+        files={(result?.blobs ?? []).filter((b) => !b.pathname.startsWith("applications/")).map((b) => ({
           url: b.url,
           pathname: b.pathname,
           size: b.size,

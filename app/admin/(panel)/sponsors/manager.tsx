@@ -1,27 +1,35 @@
 "use client";
 
-import { EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ExternalLink, EyeOff, Home, Layers, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
+import type { GridGroup } from "@/components/site/sponsors-grid";
 import {
+  createRecommendedCategories,
   deleteSponsor,
   deleteSponsorCategory,
-  moveSponsor,
-  moveSponsorCategory,
+  reorderSponsorCategories,
+  reorderSponsors,
   saveSponsor,
   saveSponsorCategory,
+  setSponsorFlags,
 } from "../../_actions/sponsors";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
+import { EmptyState } from "../../_components/page-header";
 import { FormDialog } from "../../_components/form-dialog";
 import { ImageUpload } from "../../_components/image-upload";
 import { emptyLocalized, LocalizedField, type Localized } from "../../_components/localized-field";
-import { MoveButtons } from "../../_components/move-buttons";
+import { SortableList } from "../../_components/sortable-list";
 import { useAction } from "../../_components/use-action";
+import { LogoPreview } from "./logo-preview";
+import { SPONSOR_PRESETS, TIER_INFO } from "./presets";
+import { SponsorsPreview } from "./preview";
+import { TierHint } from "./tier-hint";
 
 type Category = { id: string; name: Localized; tier: number; position: number };
 type Sponsor = {
@@ -34,6 +42,7 @@ type Sponsor = {
   description: Localized | null;
   position: number;
   visible: boolean;
+  showOnHome: boolean;
 };
 type CatDraft = { id?: string; name: Localized; tier: number };
 type SpDraft = {
@@ -45,137 +54,375 @@ type SpDraft = {
   logoDark: string | null;
   description: Localized;
   visible: boolean;
+  showOnHome: boolean;
 };
+type Errors = Partial<Record<"name" | "url" | "logoLight" | "categoryId" | "tierName", string>>;
+
+const FieldError = ({ id, msg }: { id: string; msg?: string }) =>
+  msg ? (
+    <p id={id} role="alert" className="text-xs font-medium text-destructive">
+      {msg}
+    </p>
+  ) : null;
+
+function validUrl(v: string) {
+  return /^https?:\/\/[^\s]+\.[^\s]+$/i.test(v.trim());
+}
+
+function CheckerThumb({ src }: { src: string }) {
+  return (
+    <div
+      className="flex h-11 w-14 shrink-0 items-center justify-center rounded-md border p-1"
+      style={{
+        backgroundColor: "#fff",
+        backgroundImage: "conic-gradient(#ececec 25%, transparent 0 50%, #ececec 0 75%, transparent 0)",
+        backgroundSize: "10px 10px",
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" className="max-h-full max-w-full object-contain" />
+    </div>
+  );
+}
 
 export function SponsorsManager({ categories, sponsors }: { categories: Category[]; sponsors: Sponsor[] }) {
   const { run, pending } = useAction();
+  const [cats, setCats] = useState(categories);
+  const [sps, setSps] = useState(sponsors);
+  const [seen, setSeen] = useState({ categories, sponsors });
+  if (seen.categories !== categories || seen.sponsors !== sponsors) {
+    setSeen({ categories, sponsors });
+    setCats(categories);
+    setSps(sponsors);
+  }
   const [cat, setCat] = useState<CatDraft | null>(null);
   const [sp, setSp] = useState<SpDraft | null>(null);
+  const [errors, setErrors] = useState<Errors>({});
+
+  const revert = () => {
+    setCats(categories);
+    setSps(sponsors);
+  };
+
+  const groups: GridGroup[] = useMemo(
+    () =>
+      cats
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          tier: c.tier,
+          sponsors: sps
+            .filter((s) => s.categoryId === c.id && s.visible)
+            .map((s) => ({ id: s.id, name: s.name || "—", url: s.url, logoLight: s.logoLight, logoDark: s.logoDark, description: s.description })),
+        }))
+        .filter((g) => g.sponsors.length > 0),
+    [cats, sps],
+  );
+  const hiddenCount = sps.filter((s) => !s.visible).length;
+  const homeCount = sps.filter((s) => s.showOnHome && s.visible).length;
+
+  function reorderCats(next: Category[]) {
+    setCats(next);
+    run(async () => {
+      const r = await reorderSponsorCategories(next.map((c) => c.id));
+      if (!r.ok) revert();
+      return r;
+    }, "Ordem dos tipos guardada");
+  }
+  function reorderIn(categoryId: string, next: Sponsor[]) {
+    setSps((prev) => [...prev.filter((s) => s.categoryId !== categoryId), ...next]);
+    run(async () => {
+      const r = await reorderSponsors(categoryId, next.map((s) => s.id));
+      if (!r.ok) revert();
+      return r;
+    }, "Ordem guardada");
+  }
+  function flag(s: Sponsor, patch: { visible?: boolean; showOnHome?: boolean }) {
+    setSps((prev) => prev.map((x) => (x.id === s.id ? { ...x, ...patch } : x)));
+    run(async () => {
+      const r = await setSponsorFlags(s.id, patch);
+      if (!r.ok) revert();
+      return r;
+    });
+  }
+
+  function openSponsor(categoryId?: string, s?: Sponsor) {
+    setErrors({});
+    setSp(
+      s
+        ? { ...s, url: s.url ?? "", description: s.description ?? emptyLocalized() }
+        : { categoryId: categoryId ?? cats[0].id, name: "", url: "", logoLight: null, logoDark: null, description: emptyLocalized(), visible: true, showOnHome: false },
+    );
+  }
+
+  function submitSponsor() {
+    if (!sp) return;
+    const e: Errors = {};
+    if (!sp.name.trim()) e.name = "Indica o nome do patrocinador.";
+    if (sp.url.trim() && !validUrl(sp.url)) e.url = "O link tem de começar por http:// ou https:// (ex.: https://empresa.pt).";
+    if (!sp.logoLight) e.logoLight = "Carrega o logótipo — é obrigatório.";
+    if (!cats.some((c) => c.id === sp.categoryId)) e.categoryId = "Escolhe o tipo de patrocínio.";
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    run(() => saveSponsor({ ...sp, logoLight: sp.logoLight ?? "" }), "Patrocinador guardado", () => setSp(null));
+  }
+
+  function submitCategory() {
+    if (!cat) return;
+    if (!cat.name.pt.trim() || !cat.name.en.trim()) {
+      setErrors({ tierName: "Preenche o nome em português e em inglês (separadores PT / EN)." });
+      return;
+    }
+    setErrors({});
+    run(() => saveSponsorCategory({ id: cat.id, name: cat.name, tier: cat.tier }), "Tipo guardado", () => setCat(null));
+  }
+
+  const draftCategory = cats.find((c) => c.id === sp?.categoryId);
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap justify-end gap-2">
-        <Button variant="outline" onClick={() => setCat({ name: emptyLocalized(), tier: 1 })}><Plus /> Nova categoria</Button>
-        <Button
-          disabled={categories.length === 0}
-          onClick={() => setSp({ categoryId: categories[0].id, name: "", url: "", logoLight: null, logoDark: null, description: emptyLocalized(), visible: true })}
-        >
-          <Plus /> Novo patrocinador
-        </Button>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {sps.length} patrocinador(es) · {cats.length} tipo(s) · {homeCount} na página inicial
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {cats.length > 0 && (
+            <Button variant="outline" disabled={pending} onClick={() => run(() => createRecommendedCategories(), "Tipos recomendados adicionados")}>
+              <Sparkles /> Tipos recomendados
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => (setErrors({}), setCat({ name: emptyLocalized(), tier: 3 }))}>
+            <Layers /> Novo tipo
+          </Button>
+          <Button disabled={cats.length === 0} onClick={() => openSponsor()}>
+            <Plus /> Novo patrocinador
+          </Button>
+        </div>
       </div>
 
-      <div className="space-y-6">
-        {categories.map((c, ci) => {
-          const list = sponsors.filter((s) => s.categoryId === c.id);
-          return (
-            <section key={c.id} className="space-y-2">
-              <div className="flex items-center gap-2">
-                <MoveButtons first={ci === 0} last={ci === categories.length - 1} disabled={pending} onMove={(d) => run(() => moveSponsorCategory(c.id, d))} />
-                <h2 className="font-semibold">{c.name.pt}</h2>
-                <Badge variant="outline">Escalão {c.tier}</Badge>
-                <Button variant="ghost" size="icon-xs" aria-label="Editar categoria" onClick={() => setCat(c)}><Pencil /></Button>
-                <ConfirmDialog
-                  destructive
-                  title={`Apagar categoria "${c.name.pt}"?`}
-                  description={list.length ? "Ainda tem patrocinadores — terás de os mover ou apagar primeiro." : undefined}
-                  confirmLabel="Apagar"
-                  onConfirm={() => run(() => deleteSponsorCategory(c.id), "Categoria apagada")}
-                  trigger={<Button variant="ghost" size="icon-xs" aria-label="Apagar categoria"><Trash2 /></Button>}
-                />
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                {list.map((s, i) => (
-                  <Card key={s.id} className="flex items-center gap-3 p-3">
-                    <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-md bg-muted/60 p-1">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={s.logoLight} alt="" className="max-h-full max-w-full object-contain" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 truncate font-medium">
-                        {s.name}
-                        {!s.visible && <EyeOff className="size-3.5 text-muted-foreground" aria-label="Escondido" />}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">{s.url ?? "sem link"}</p>
-                    </div>
-                    <div className="flex flex-col items-end">
-                      <MoveButtons first={i === 0} last={i === list.length - 1} disabled={pending} onMove={(d) => run(() => moveSponsor(s.id, d))} />
-                      <div className="flex">
-                        <Button variant="ghost" size="icon-xs" aria-label="Editar" onClick={() => setSp({ ...s, url: s.url ?? "", description: s.description ?? emptyLocalized() })}><Pencil /></Button>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem] 2xl:grid-cols-[minmax(0,1fr)_32rem]">
+        <div className="min-w-0">
+          {cats.length === 0 ? (
+            <EmptyState icon={Layers} title="Ainda não há tipos de patrocínio" description="Os tipos (Principal, Ouro, Prata…) agrupam os patrocinadores e definem o tamanho dos logótipos no site.">
+              <Button disabled={pending} onClick={() => run(() => createRecommendedCategories(), "Tipos recomendados criados")}>
+                <Sparkles /> Criar tipos recomendados
+              </Button>
+              <Button variant="outline" onClick={() => (setErrors({}), setCat({ name: emptyLocalized(), tier: 3 }))}>
+                Criar um tipo manualmente
+              </Button>
+            </EmptyState>
+          ) : (
+            <SortableList
+              items={cats}
+              getId={(c) => c.id}
+              onReorder={reorderCats}
+              disabled={pending}
+              label="tipo de patrocínio"
+              className="space-y-4"
+              renderItem={(c, ctx) => {
+                const list = sps.filter((s) => s.categoryId === c.id);
+                return (
+                  <section className={"rounded-xl border bg-card"} aria-label={`Tipo ${c.name.pt}`}>
+                    <header className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-2 py-2 sm:px-3">
+                      {ctx.handle}
+                      <div className="min-w-0 flex-1">
+                        <h2 className="truncate font-semibold leading-tight">{c.name.pt}</h2>
+                        <p className="truncate text-xs text-muted-foreground">{c.name.en}</p>
+                      </div>
+                      <TierHint tier={c.tier} label className="hidden sm:inline-flex" />
+                      <Badge variant="outline">Tamanho {c.tier}</Badge>
+                      <div className="flex items-center">
+                        {ctx.buttons}
+                        <Button variant="ghost" size="icon-xs" aria-label={`Editar tipo ${c.name.pt}`} onClick={() => (setErrors({}), setCat(c))}>
+                          <Pencil />
+                        </Button>
                         <ConfirmDialog
                           destructive
-                          title={`Apagar ${s.name}?`}
+                          title={`Apagar o tipo "${c.name.pt}"?`}
+                          description={list.length ? "Ainda tem patrocinadores — move-os para outro tipo ou apaga-os primeiro." : undefined}
                           confirmLabel="Apagar"
-                          onConfirm={() => run(() => deleteSponsor(s.id), "Patrocinador apagado")}
-                          trigger={<Button variant="ghost" size="icon-xs" aria-label="Apagar"><Trash2 /></Button>}
+                          onConfirm={() => run(() => deleteSponsorCategory(c.id), "Tipo apagado")}
+                          trigger={
+                            <Button variant="ghost" size="icon-xs" aria-label={`Apagar tipo ${c.name.pt}`}>
+                              <Trash2 />
+                            </Button>
+                          }
                         />
                       </div>
+                    </header>
+                    <div className="p-2 sm:p-3">
+                      {list.length === 0 ? (
+                        <p className="rounded-lg border border-dashed px-3 py-5 text-center text-sm text-muted-foreground">Sem patrocinadores neste tipo.</p>
+                      ) : (
+                        <SortableList
+                          items={list}
+                          getId={(s) => s.id}
+                          onReorder={(next) => reorderIn(c.id, next)}
+                          disabled={pending}
+                          label="patrocinador"
+                          className="space-y-2"
+                          itemClassName="bg-card"
+                          renderItem={(s, sc) => (
+                            <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-2 rounded-lg border bg-background p-2", !s.visible && "opacity-70")}>
+                              {sc.handle}
+                              <CheckerThumb src={s.logoLight} />
+                              <div className="min-w-0 flex-1 basis-32">
+                                <p className="flex items-center gap-1.5 truncate text-sm font-medium">
+                                  <span className="truncate">{s.name}</span>
+                                  {!s.visible && <EyeOff className="size-3.5 shrink-0 text-muted-foreground" aria-label="Escondido" />}
+                                </p>
+                                {s.url ? (
+                                  <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 truncate text-xs text-muted-foreground hover:text-foreground">
+                                    <span className="truncate">{s.url.replace(/^https?:\/\//, "")}</span>
+                                    <ExternalLink className="size-3 shrink-0" aria-hidden />
+                                  </a>
+                                ) : (
+                                  <p className="text-xs text-muted-foreground">sem link</p>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                                <label className="flex cursor-pointer items-center gap-1.5">
+                                  <Switch size="sm" checked={s.visible} disabled={pending} onCheckedChange={(visible) => flag(s, { visible })} aria-label={`Visível no site: ${s.name}`} />
+                                  Visível
+                                </label>
+                                <label className="flex cursor-pointer items-center gap-1.5">
+                                  <Switch size="sm" checked={s.showOnHome} disabled={pending || !s.visible} onCheckedChange={(showOnHome) => flag(s, { showOnHome })} aria-label={`Mostrar na página inicial: ${s.name}`} />
+                                  <Home className="size-3" aria-hidden /> Início
+                                </label>
+                              </div>
+                              <div className="ml-auto flex items-center">
+                                {sc.buttons}
+                                <Button variant="ghost" size="icon-xs" aria-label={`Editar ${s.name}`} onClick={() => openSponsor(c.id, s)}>
+                                  <Pencil />
+                                </Button>
+                                <ConfirmDialog
+                                  destructive
+                                  title={`Apagar ${s.name}?`}
+                                  confirmLabel="Apagar"
+                                  onConfirm={() => run(() => deleteSponsor(s.id), "Patrocinador apagado")}
+                                  trigger={
+                                    <Button variant="ghost" size="icon-xs" aria-label={`Apagar ${s.name}`}>
+                                      <Trash2 />
+                                    </Button>
+                                  }
+                                />
+                              </div>
+                            </div>
+                          )}
+                        />
+                      )}
+                      <Button variant="ghost" size="sm" className="mt-2" onClick={() => openSponsor(c.id)}>
+                        <Plus /> Adicionar a {c.name.pt}
+                      </Button>
                     </div>
-                  </Card>
-                ))}
-                {list.length === 0 && <p className="text-sm text-muted-foreground">Sem patrocinadores nesta categoria.</p>}
-              </div>
-            </section>
-          );
-        })}
-        {categories.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Cria primeiro uma categoria (ex.: Patrocinador Principal).</p>}
+                  </section>
+                );
+              }}
+            />
+          )}
+        </div>
+
+        <div className="min-w-0 xl:sticky xl:top-4">
+          <SponsorsPreview groups={groups} hidden={hiddenCount} />
+          <p className="mt-2 text-xs text-muted-foreground">
+            A ordem dos tipos e dos patrocinadores é a mesma do site. “Início” escolhe os que aparecem na faixa da página inicial (se nenhum for escolhido, mostram-se os primeiros).
+          </p>
+        </div>
       </div>
 
-      <FormDialog
-        open={!!cat}
-        onClose={() => setCat(null)}
-        title={cat?.id ? "Editar categoria" : "Nova categoria"}
-        pending={pending}
-        onSubmit={() => cat && run(() => saveSponsorCategory({ id: cat.id, name: cat.name, tier: cat.tier }), "Categoria guardada", () => setCat(null))}
-      >
+      {/* Tipo de patrocínio */}
+      <FormDialog open={!!cat} onClose={() => setCat(null)} title={cat?.id ? "Editar tipo de patrocínio" : "Novo tipo de patrocínio"} pending={pending} onSubmit={submitCategory}>
         {cat && (
           <>
-            <LocalizedField label="Nome" required value={cat.name} onChange={(name) => setCat({ ...cat, name })} />
+            {!cat.id && (
+              <div className="space-y-1.5">
+                <Label>Começar por um modelo</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {SPONSOR_PRESETS.map((p) => (
+                    <Button key={p.name.pt} type="button" variant="outline" size="xs" onClick={() => setCat({ ...cat, name: { ...p.name }, tier: p.tier })}>
+                      {p.name.pt}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <LocalizedField label="Nome do tipo" required value={cat.name} onChange={(name) => setCat({ ...cat, name })} hint="Aparece como título da secção no site." />
+            <FieldError id="cat-err" msg={errors.tierName} />
             <div className="space-y-1.5">
-              <Label>Escalão (1 = maior destaque)</Label>
-              <Input type="number" min={1} max={9} value={cat.tier} onChange={(e) => setCat({ ...cat, tier: Number(e.target.value) })} />
+              <Label id="tier-label">Tamanho dos logótipos no site</Label>
+              <div role="radiogroup" aria-labelledby="tier-label" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {TIER_INFO.map((t) => (
+                  <button
+                    key={t.tier}
+                    type="button"
+                    role="radio"
+                    aria-checked={cat.tier === t.tier}
+                    onClick={() => setCat({ ...cat, tier: t.tier })}
+                    className={cn(
+                      "flex min-w-0 flex-col items-start gap-2 rounded-lg border p-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none",
+                      cat.tier === t.tier ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted",
+                    )}
+                  >
+                    <TierHint tier={t.tier} />
+                    <span className="text-xs font-medium">{t.tier} · {t.label}</span>
+                    <span className="text-[11px] leading-snug text-muted-foreground">{t.hint}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </>
         )}
       </FormDialog>
 
-      <FormDialog
-        open={!!sp}
-        onClose={() => setSp(null)}
-        title={sp?.id ? "Editar patrocinador" : "Novo patrocinador"}
-        pending={pending}
-        onSubmit={() =>
-          sp &&
-          run(
-            () => saveSponsor({ ...sp, logoLight: sp.logoLight ?? "" }),
-            "Patrocinador guardado",
-            () => setSp(null),
-          )
-        }
-      >
+      {/* Patrocinador */}
+      <FormDialog wide open={!!sp} onClose={() => setSp(null)} title={sp?.id ? "Editar patrocinador" : "Novo patrocinador"} pending={pending} onSubmit={submitSponsor}>
         {sp && (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Nome *</Label>
-                <Input required value={sp.name} onChange={(e) => setSp({ ...sp, name: e.target.value })} />
+                <Label htmlFor="sp-name">Nome <span className="text-primary">*</span></Label>
+                <Input id="sp-name" value={sp.name} aria-invalid={!!errors.name} aria-describedby="sp-name-err" onChange={(e) => setSp({ ...sp, name: e.target.value })} />
+                <FieldError id="sp-name-err" msg={errors.name} />
               </div>
               <div className="space-y-1.5">
-                <Label>Categoria *</Label>
-                <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={sp.categoryId} onChange={(e) => setSp({ ...sp, categoryId: e.target.value })}>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name.pt}</option>)}
+                <Label htmlFor="sp-cat">Tipo de patrocínio <span className="text-primary">*</span></Label>
+                <select id="sp-cat" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={sp.categoryId} onChange={(e) => setSp({ ...sp, categoryId: e.target.value })}>
+                  {cats.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name.pt}</option>
+                  ))}
                 </select>
+                {draftCategory && <TierHint tier={draftCategory.tier} label />}
+                <FieldError id="sp-cat-err" msg={errors.categoryId} />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Website</Label>
-              <Input type="url" placeholder="https://" value={sp.url} onChange={(e) => setSp({ ...sp, url: e.target.value })} />
+              <Label htmlFor="sp-url">Website</Label>
+              <Input id="sp-url" inputMode="url" placeholder="https://empresa.pt" value={sp.url} aria-invalid={!!errors.url} aria-describedby="sp-url-err" onChange={(e) => setSp({ ...sp, url: e.target.value })} />
+              <FieldError id="sp-url-err" msg={errors.url} />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <ImageUpload contain label="Logótipo (modo claro) *" folder="sponsors" value={sp.logoLight} onChange={(logoLight) => setSp({ ...sp, logoLight })} />
-              <ImageUpload contain label="Logótipo (modo escuro)" folder="sponsors" value={sp.logoDark} onChange={(logoDark) => setSp({ ...sp, logoDark })} />
+              <div>
+                <ImageUpload contain label="Logótipo (modo claro) *" folder="sponsors" value={sp.logoLight} onChange={(logoLight) => setSp({ ...sp, logoLight })} />
+                <FieldError id="sp-logo-err" msg={errors.logoLight} />
+              </div>
+              <ImageUpload contain label="Logótipo (modo escuro) — opcional" folder="sponsors" value={sp.logoDark} onChange={(logoDark) => setSp({ ...sp, logoDark })} />
             </div>
-            <LocalizedField label="Descrição (opcional)" multiline rows={3} value={sp.description} onChange={(description) => setSp({ ...sp, description })} />
-            <label className="flex items-center gap-2 text-sm"><Switch checked={sp.visible} onCheckedChange={(visible) => setSp({ ...sp, visible })} /> Visível no site</label>
+            {sp.logoLight && (
+              <div className="space-y-1.5">
+                <Label>Como o logótipo se vê</Label>
+                <LogoPreview light={sp.logoLight} dark={sp.logoDark} />
+                {!sp.logoDark && <p className="text-xs text-muted-foreground">Sem versão escura, o site mostra o logótipo sobre um cartão branco no modo escuro.</p>}
+              </div>
+            )}
+            <LocalizedField label="Descrição (opcional)" multiline rows={3} value={sp.description} onChange={(description) => setSp({ ...sp, description })} hint="Só aparece nos tipos de tamanho 1 e 2." />
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="flex items-center gap-2 rounded-lg border p-3 text-sm">
+                <Switch checked={sp.visible} onCheckedChange={(visible) => setSp({ ...sp, visible })} /> Visível no site
+              </label>
+              <label className="flex items-center gap-2 rounded-lg border p-3 text-sm">
+                <Switch checked={sp.showOnHome} onCheckedChange={(showOnHome) => setSp({ ...sp, showOnHome })} /> Mostrar na página inicial
+              </label>
+            </div>
           </>
         )}
       </FormDialog>

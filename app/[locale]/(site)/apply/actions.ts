@@ -13,6 +13,8 @@ import {
   applicationReceivedEmail,
   interviewBookedEmail,
   interviewBookedInternalEmail,
+  interviewCancelledEmail,
+  interviewCancelledInternalEmail,
 } from "@/lib/email/messages";
 import {
   bookInterviewSlot,
@@ -335,6 +337,7 @@ export async function bookSlot(input: {
       when: formatWhen(startsIso, "pt"),
       meetUrl,
       id: app.id,
+      rescheduled: !!result.replacedSlotId,
     });
     await Promise.all([
       sendEmail({ to: app.email, template: "interview-booked", ...mail, dedupeKey: `interview-booked:${bookedKey}`, applicationId: app.id }),
@@ -367,6 +370,39 @@ export async function cancelSlot(input: {
   if (!isUuid(String(input.departmentId))) return { ok: false, code: "notFound" };
   const res = await cancelInterviewSlot({ applicationId: app.id, departmentId: String(input.departmentId) });
   if (!res.ok) return { ok: false, code: res.code };
+
+  const cancelled = res.slot;
+  after(async () => {
+    const [department] = await db.select().from(schema.department).where(eq(schema.department.id, cancelled.departmentId)).limit(1);
+    const startsIso = cancelled.startsAt.toISOString();
+    const key = `${cancelled.id}:${cancelled.bookedAt?.getTime() ?? 0}`;
+    const mail = interviewCancelledEmail({
+      locale: toLocale(app.locale),
+      name: app.name,
+      ref: app.ref,
+      department: department?.name[toLocale(app.locale)] ?? department?.name.pt ?? "",
+      when: formatWhen(startsIso, app.locale),
+      byTeam: false,
+    });
+    const internal = interviewCancelledInternalEmail({
+      name: app.name,
+      email: app.email,
+      department: department?.name.pt ?? "",
+      when: formatWhen(startsIso, "pt"),
+      id: app.id,
+    });
+    await Promise.all([
+      sendEmail({ to: app.email, template: "interview-cancelled", ...mail, dedupeKey: `interview-cancelled:${key}`, applicationId: app.id }),
+      sendEmail({
+        to: notifyAddress(),
+        template: "interview-cancelled-internal",
+        ...internal,
+        dedupeKey: `interview-cancelled-internal:${key}`,
+        applicationId: app.id,
+        replyTo: app.email,
+      }),
+    ]);
+  });
 
   const view = await getApplicationView(app.ref, app.email, locale);
   return view ? { ok: true, view } : { ok: false, code: "unknown" };

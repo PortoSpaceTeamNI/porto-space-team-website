@@ -1,11 +1,13 @@
 import { asc } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { requirePage } from "../../_lib/guard";
 import { PageHeader } from "../../_components/page-header";
 import { DepartmentsManager } from "./manager";
 
 export const dynamic = "force-dynamic";
 
 export default async function DepartmentsPage() {
+  await requirePage("content:write");
   const [departments, counts] = await Promise.all([
     db.select().from(schema.department).orderBy(asc(schema.department.position)),
     db

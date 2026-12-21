@@ -1,12 +1,14 @@
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db, schema } from "@/db";
+import { requirePage } from "../../../_lib/guard";
 import { PageHeader } from "../../../_components/page-header";
 import { ProjectEditor, type ProjectDraft } from "./editor";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProjectEditorPage({ params }: { params: Promise<{ slug: string }> }) {
+  await requirePage("content:write");
   const { slug } = await params;
   let initial: ProjectDraft | null = null;
   if (slug !== "new") {
@@ -28,7 +30,7 @@ export default async function ProjectEditorPage({ params }: { params: Promise<{ 
   return (
     <>
       <PageHeader title={initial ? `Editar ${initial.name}` : "Novo projeto"} />
-      <ProjectEditor initial={initial} />
+      <ProjectEditor key={initial?.id ?? "new"} initial={initial} />
     </>
   );
 }

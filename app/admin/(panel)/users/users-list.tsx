@@ -18,7 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ROLE_LABELS } from "@/lib/authz";
+import { ASSIGNABLE_ROLES, ROLE_LABELS } from "@/lib/authz";
 import type { Role } from "@/db/schema";
 import { approveUser, changeRole, rejectUser, removeUser } from "../../_actions/users";
 import { dateFmt } from "../../_lib/labels";
@@ -35,7 +35,7 @@ export type UserRow = {
   department: string | null;
 };
 
-const ROLES = Object.keys(ROLE_LABELS) as Role[];
+const ROLES = ASSIGNABLE_ROLES;
 
 function RoleSelect({ value, onChange, disabled }: { value: Role; onChange: (r: Role) => void; disabled?: boolean }) {
   return (
@@ -59,17 +59,21 @@ function RoleSelect({ value, onChange, disabled }: { value: Role; onChange: (r: 
 function UserCard({ u, meId }: { u: UserRow; meId: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [role, setRole] = useState<Role>(u.approvalStatus === "APPROVED" ? u.role : "viewer");
+  const [role, setRole] = useState<Role>(u.approvalStatus === "APPROVED" ? u.role : "member");
   const [confirmRemove, setConfirmRemove] = useState(false);
   const self = u.id === meId;
 
   const exec = (fn: () => Promise<{ ok: boolean; error?: string }>, okMsg: string) =>
     start(async () => {
-      const r = await fn();
-      if (r.ok) {
-        toast.success(okMsg);
-        router.refresh();
-      } else toast.error(r.error ?? "Erro");
+      try {
+        const r = await fn();
+        if (r.ok) {
+          toast.success(okMsg);
+          router.refresh();
+        } else toast.error(r.error ?? "Erro");
+      } catch {
+        toast.error("Erro de ligação. Tenta novamente.");
+      }
     });
 
   return (
@@ -99,8 +103,11 @@ function UserCard({ u, meId }: { u: UserRow; meId: string }) {
                   const prev = role;
                   setRole(r);
                   start(async () => {
-                    const res = await changeRole({ userId: u.id, role: r });
-                    if (res.ok) {
+                    const res = await changeRole({ userId: u.id, role: r }).catch(() => null);
+                    if (!res) {
+                      setRole(prev);
+                      toast.error("Erro de ligação. Tenta novamente.");
+                    } else if (res.ok) {
                       toast.success("Role atualizado");
                       router.refresh();
                     } else {

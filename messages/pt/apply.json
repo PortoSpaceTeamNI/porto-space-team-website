@@ -1,12 +1,25 @@
 {
-  "meta": { "title": "Candidata-te", "description": "Candidata-te à Porto Space Team e acompanha o estado da tua candidatura." },
+  "meta": {
+    "title": "Candidata-te",
+    "description": "Candidata-te à Porto Space Team e acompanha o estado da tua candidatura."
+  },
   "hero": {
     "eyebrow": "Recrutamento",
     "title": "Constrói o futuro do espaço connosco",
     "subtitle": "Escolhe até {max} departamentos por ordem de preferência, envia o teu CV e carta de motivação e acompanha tudo aqui."
   },
-  "tabs": { "apply": "Nova candidatura", "status": "Ver estado", "label": "Secção" },
-  "steps": { "personal": "Sobre ti", "departments": "Departamentos", "files": "Ficheiros", "review": "Revisão", "progress": "Passo {current} de {total}" },
+  "tabs": {
+    "apply": "Nova candidatura",
+    "status": "Ver estado",
+    "label": "Secção"
+  },
+  "steps": {
+    "personal": "Sobre ti",
+    "departments": "Departamentos",
+    "files": "Ficheiros",
+    "review": "Revisão",
+    "progress": "Passo {current} de {total}"
+  },
   "personal": {
     "title": "Fala-nos de ti",
     "subtitle": "Usamos o email para te contactar sobre a candidatura.",
@@ -22,7 +35,16 @@
     "experience": "Experiência relevante",
     "experiencePlaceholder": "Projetos, competições, estágios, tecnologias que dominas…"
   },
-  "years": { "1": "1.º ano", "2": "2.º ano", "3": "3.º ano", "4": "4.º ano", "5": "5.º ano", "msc": "Mestrado", "phd": "Doutoramento", "other": "Outro" },
+  "years": {
+    "1": "1.º ano",
+    "2": "2.º ano",
+    "3": "3.º ano",
+    "4": "4.º ano",
+    "5": "5.º ano",
+    "msc": "Mestrado",
+    "phd": "Doutoramento",
+    "other": "Outro"
+  },
   "departments": {
     "title": "Escolhe e ordena os departamentos",
     "subtitle": "Escolhe até {max}. A ordem importa: a 1.ª opção é a tua preferida.",
@@ -35,7 +57,10 @@
     "moveDown": "Descer {name}",
     "choice": "{n}.ª opção",
     "maxReached": "Atingiste o máximo de {max} departamentos. Remove um para adicionar outro.",
-    "empty": { "title": "Sem departamentos abertos", "body": "De momento não estamos a receber candidaturas. Segue-nos nas redes sociais para saberes quando abrirem." },
+    "empty": {
+      "title": "Sem departamentos abertos",
+      "body": "De momento não estamos a receber candidaturas. Segue-nos nas redes sociais para saberes quando abrirem."
+    },
     "counter": "{count} de {max} escolhidos"
   },
   "files": {
@@ -58,8 +83,14 @@
     "submit": "Submeter candidatura",
     "submitting": "A enviar…"
   },
-  "nav": { "back": "Voltar", "next": "Continuar" },
-  "draft": { "saved": "Rascunho guardado neste separador", "clear": "Limpar rascunho" },
+  "nav": {
+    "back": "Voltar",
+    "next": "Continuar"
+  },
+  "draft": {
+    "saved": "Rascunho guardado neste separador",
+    "clear": "Limpar rascunho"
+  },
   "validation": {
     "required": "Campo obrigatório.",
     "email": "Introduz um email válido.",
@@ -86,10 +117,12 @@
     "uploadFailed": "Não foi possível carregar os ficheiros. Tenta novamente.",
     "notFound": "Não encontrámos nenhuma candidatura com esses dados. Confirma a referência e o email.",
     "notInterview": "Este departamento ainda não te convidou para entrevista.",
-    "slotTaken": "Esse horário acabou de ser ocupado. Escolhe outro.",
+    "slotTaken": "Esse horário já não está disponível. Escolhe outro.",
     "tooLate": "Já só faltam menos de 24 horas para a entrevista. Responde ao email para a alterar.",
     "alreadyBooked": "Já tens este horário reservado ou uma entrevista marcada neste departamento.",
-    "unknown": "Algo correu mal. Tenta novamente dentro de instantes."
+    "unknown": "Algo correu mal. Tenta novamente dentro de instantes.",
+    "archived": "Esta candidatura pertence a um ciclo anterior e já não aceita marcações.",
+    "overlap": "Já tens outra entrevista marcada a essa hora noutro departamento. Escolhe um horário diferente."
   },
   "success": {
     "title": "Candidatura recebida!",
@@ -133,8 +166,8 @@
   "interview": {
     "title": "Entrevista",
     "pickDay": "Escolhe o dia",
-    "pickTime": "Escolhe a hora (hora de Lisboa)",
-    "noSlots": "De momento não há horários disponíveis. Voltaremos a avisar-te por email quando houver.",
+    "pickTime": "Escolhe a hora",
+    "noSlots": "Ainda não há horários abertos para este departamento. Notificamos-te quando houver horários — também podes voltar aqui mais tarde.",
     "book": "Marcar às {time}",
     "booking": "A marcar…",
     "booked": "Entrevista marcada",
@@ -143,12 +176,32 @@
     "cancel": "Cancelar entrevista",
     "cancelling": "A cancelar…",
     "keep": "Manter marcação",
-    "lockedNote": "Faltam menos de 24 horas. Para alterar, responde ao email de confirmação.",
-    "changeNote": "Podes remarcar ou cancelar até 24 horas antes.",
+    "lockedNote": "Faltam menos de 24 horas, por isso já não é possível alterar aqui. Se precisares, responde ao email de confirmação.",
+    "changeNote": "Podes remarcar ou cancelar até {deadline} (24 horas antes).",
     "confirmCancel": "Cancelar esta entrevista? O horário volta a ficar livre para outros candidatos.",
     "cancelled": "Entrevista cancelada. Podes escolher outro horário.",
     "bookedOk": "Entrevista marcada! Enviámos os detalhes por email.",
     "selected": "selecionado",
-    "slotsCount": "{count} horários"
+    "slotsCount": "{count, plural, one {# horário} other {# horários}}",
+    "emptyTitle": "Ainda não há horários disponíveis",
+    "checkAgain": "Verificar de novo",
+    "tzNote": "Horas em Lisboa ({tz}).",
+    "deviceTime": "no teu dispositivo: {time} ({zone})",
+    "continueAt": "Continuar com as {time}",
+    "selectATime": "Escolhe uma hora",
+    "confirmTitle": "Confirma a tua entrevista",
+    "confirm": "Confirmar marcação",
+    "back": "Voltar",
+    "minutes": "{n} min",
+    "lockedWarning": "Faltam menos de 24 horas para este horário: depois de confirmares já não poderás remarcar nem cancelar online.",
+    "cutoffExplain": "Podes remarcar ou cancelar até 24 horas antes do início. Enviamos-te um email de confirmação com a ligação da reunião.",
+    "ended": "Entrevista realizada",
+    "tzShort": "Hora de Lisboa",
+    "addToCalendar": "Adicionar ao calendário",
+    "calendarTitle": "Entrevista Porto Space Team · {dept}",
+    "calendarDescription": "Entrevista online com o departamento da Porto Space Team. Entra na sala alguns minutos antes.",
+    "copyLink": "Copiar ligação",
+    "copied": "Copiado",
+    "currentBooking": "Marcação atual: {when}. Só é substituída quando confirmares um novo horário."
   }
 }

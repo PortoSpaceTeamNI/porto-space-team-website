@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { and, asc, count, eq, gte, isNull, lte } from "drizzle-orm";
 import { AlertTriangle, CalendarClock, Inbox, Mail } from "lucide-react";
 import { db, schema } from "@/db";
@@ -27,7 +28,8 @@ function Stat({ label, value, icon: Icon, href, tone }: { label: string; value: 
 }
 
 export default async function DashboardPage() {
-  const session = (await getSession())!;
+  const session = await getSession();
+  if (!session) redirect("/admin/sign-in");
   const role = session.role;
   const week = new Date(nowMs() - 7 * 24 * 3600 * 1000);
 
@@ -69,7 +71,7 @@ export default async function DashboardPage() {
           .innerJoin(schema.department, eq(schema.department.id, schema.interviewSlot.departmentId))
           .where(and(gte(schema.interviewSlot.startsAt, new Date()), lte(schema.interviewSlot.startsAt, new Date(nowMs() + 14 * 86400_000))))
           .orderBy(asc(schema.interviewSlot.startsAt))
-          .limit(8)
+          .limit(50)
       : [],
     can(role, "emails:read")
       ? db
@@ -143,7 +145,7 @@ export default async function DashboardPage() {
                 <p className="text-sm text-muted-foreground">Sem entrevistas marcadas nos próximos 14 dias.</p>
               ) : (
                 <ul className="divide-y">
-                  {upcoming.map(({ s, a, d }) => (
+                  {upcoming.slice(0, 8).map(({ s, a, d }) => (
                     <li key={s.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                       <Link href={`/admin/applications/${a.id}`} className="min-w-0 truncate font-medium hover:underline">
                         {a.name}

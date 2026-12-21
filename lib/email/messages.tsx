@@ -236,8 +236,8 @@ export function interviewBookedEmail(p: {
         title={pick(l, { pt: "Entrevista confirmada", en: "Interview confirmed" })}
         paragraphs={[
           pick(l, {
-            pt: "Está tudo marcado. Entra na sala alguns minutos antes da hora.",
-            en: "You're all set. Join the room a few minutes before the start time.",
+            pt: "Está tudo marcado. Entra na sala alguns minutos antes da hora. A hora indicada é a de Lisboa. Podes remarcar ou cancelar até 24 horas antes, na página da candidatura.",
+            en: "You're all set. Join the room a few minutes before the start time. Times are Lisbon time. You can reschedule or cancel up to 24 hours before, from your application page.",
           }),
         ]}
         details={[
@@ -257,19 +257,85 @@ export function interviewBookedInternalEmail(p: {
   when: string;
   meetUrl: string;
   id: string;
+  /** Substituiu uma reserva anterior */
+  rescheduled?: boolean;
 }): Message {
   return {
-    subject: `Entrevista marcada: ${p.name} · ${p.department} · ${p.when}`,
+    subject: `${p.rescheduled ? "Entrevista remarcada" : "Entrevista marcada"}: ${p.name} · ${p.department} · ${p.when}`,
     react: (
       <Notice
         preview={`${p.name} marcou entrevista`}
-        title="Nova entrevista marcada"
-        paragraphs={[`${p.name} reservou um horário.`]}
+        title={p.rescheduled ? "Entrevista remarcada" : "Nova entrevista marcada"}
+        paragraphs={[p.rescheduled ? `${p.name} remarcou a entrevista para um novo horário.` : `${p.name} reservou um horário.`]}
         details={[
           ["Email", p.email],
           ["Departamento", p.department],
           ["Quando", p.when],
           ["Sala", p.meetUrl],
+        ]}
+        cta={{ label: "Ver candidatura", url: `${siteUrl()}/admin/applications/${p.id}` }}
+      />
+    ),
+  };
+}
+
+/** Reserva libertada: `byTeam` = a equipa libertou o horário; senão é a confirmação do cancelamento pedido pelo candidato. */
+export function interviewCancelledEmail(p: {
+  locale: Locale;
+  name: string;
+  ref: string;
+  department: string;
+  when: string;
+  byTeam: boolean;
+}): Message {
+  const l = p.locale;
+  const title = pick(l, { pt: "Entrevista cancelada", en: "Interview cancelled" });
+  return {
+    subject: `[${p.ref}] ${title} · ${p.department}`,
+    react: (
+      <Notice
+        locale={l}
+        preview={title}
+        title={title}
+        paragraphs={[
+          p.byTeam
+            ? pick(l, {
+                pt: `Olá ${p.name}, a equipa teve de libertar o teu horário de entrevista. Pedimos desculpa pelo incómodo — escolhe um novo horário quando te der jeito.`,
+                en: `Hi ${p.name}, the team had to release your interview slot. Sorry for the inconvenience — please pick a new time whenever suits you.`,
+              })
+            : pick(l, {
+                pt: "A tua entrevista foi cancelada, como pediste. Podes escolher outro horário quando quiseres.",
+                en: "Your interview was cancelled, as you requested. You can pick another time whenever you like.",
+              }),
+        ]}
+        details={[
+          [pick(l, { pt: "Departamento", en: "Department" }), p.department],
+          [pick(l, { pt: "Era em", en: "Was on" }), p.when],
+        ]}
+        cta={{ label: pick(l, { pt: "Escolher novo horário", en: "Pick a new time" }), url: `${siteUrl()}/${l}/apply?ref=${encodeURIComponent(p.ref)}` }}
+      />
+    ),
+  };
+}
+
+export function interviewCancelledInternalEmail(p: {
+  name: string;
+  email: string;
+  department: string;
+  when: string;
+  id: string;
+}): Message {
+  return {
+    subject: `Entrevista cancelada: ${p.name} · ${p.department} · ${p.when}`,
+    react: (
+      <Notice
+        preview={`${p.name} cancelou a entrevista`}
+        title="Entrevista cancelada pelo candidato"
+        paragraphs={[`${p.name} cancelou a entrevista. O horário voltou a ficar livre.`]}
+        details={[
+          ["Email", p.email],
+          ["Departamento", p.department],
+          ["Era em", p.when],
         ]}
         cta={{ label: "Ver candidatura", url: `${siteUrl()}/admin/applications/${p.id}` }}
       />

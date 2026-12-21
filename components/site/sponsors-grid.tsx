@@ -1,0 +1,120 @@
+import { ArrowUpRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { SponsorLogo } from "@/components/site/sponsor-logo";
+
+type Loc = { en: string; pt: string };
+export type GridSponsor = {
+  id: string;
+  name: string;
+  url: string | null;
+  logoLight: string;
+  logoDark: string | null;
+  description: Loc | null;
+};
+export type GridGroup = { id: string; name: Loc; tier: number; sponsors: GridSponsor[] };
+
+/** Classes por escalão (1 = maior). Usa container queries para funcionar igual no site e na pré-visualização do admin. */
+const TIERS = {
+  1: { list: "grid-cols-1 @2xl:grid-cols-2", tile: "min-h-52 p-6 sm:p-8", logo: "h-24 @2xl:h-28" },
+  2: { list: "grid-cols-2 @2xl:grid-cols-3", tile: "min-h-40 p-5", logo: "h-16 @2xl:h-20" },
+  3: { list: "grid-cols-2 @lg:grid-cols-3 @3xl:grid-cols-4", tile: "min-h-32 p-4", logo: "h-12 @2xl:h-14" },
+  4: { list: "grid-cols-3 @lg:grid-cols-4 @3xl:grid-cols-6", tile: "min-h-24 p-3", logo: "h-8 @2xl:h-10" },
+} as const;
+
+export function tierOf(tier: number): 1 | 2 | 3 | 4 {
+  return Math.min(4, Math.max(1, Math.round(tier) || 1)) as 1 | 2 | 3 | 4;
+}
+
+function Tile({
+  sponsor,
+  tier,
+  locale,
+  visitLabel,
+  interactive,
+}: {
+  sponsor: GridSponsor;
+  tier: 1 | 2 | 3 | 4;
+  locale: "pt" | "en";
+  visitLabel: (name: string) => string;
+  interactive: boolean;
+}) {
+  const cfg = TIERS[tier];
+  const description = tier <= 2 ? sponsor.description?.[locale]?.trim() : "";
+  const linked = interactive && !!sponsor.url;
+  const body = (
+    <>
+      <div className={cn("w-full", cfg.logo)}>
+        <SponsorLogo name={sponsor.name} light={sponsor.logoLight} dark={sponsor.logoDark} />
+      </div>
+      {tier === 1 && <p className="mt-4 text-center text-base font-semibold tracking-tight">{sponsor.name}</p>}
+      {description && <p className="mt-1 max-w-prose text-center text-sm text-muted-foreground">{description}</p>}
+    </>
+  );
+  const cls = cn(
+    "surface flex h-full flex-col items-center justify-center text-center transition-all duration-300",
+    cfg.tile,
+    linked && "hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5",
+  );
+  if (!linked) {
+    return (
+      <div className={cls} title={sponsor.name}>
+        {body}
+      </div>
+    );
+  }
+  return (
+    <a
+      href={sponsor.url!}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={visitLabel(sponsor.name)}
+      className={cn(cls, "group relative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary")}
+    >
+      {body}
+      <ArrowUpRight
+        className="absolute right-3 top-3 size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        aria-hidden
+      />
+    </a>
+  );
+}
+
+/** Layout público dos patrocinadores, partilhado pelo site e pela pré-visualização do admin. */
+export function SponsorsGrid({
+  groups,
+  locale,
+  visitLabel,
+  interactive = true,
+  className,
+}: {
+  groups: GridGroup[];
+  locale: "pt" | "en";
+  visitLabel: (name: string) => string;
+  interactive?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={cn("@container space-y-12", className)}>
+      {groups.map((g) => {
+        const tier = tierOf(g.tier);
+        return (
+          <section key={g.id} aria-labelledby={`cat-${g.id}`}>
+            <div className="flex items-center gap-4">
+              <h2 id={`cat-${g.id}`} className="eyebrow shrink-0">
+                {g.name[locale] || g.name.pt}
+              </h2>
+              <span className="h-px flex-1 bg-border" aria-hidden />
+            </div>
+            <ul className={cn("mt-5 grid gap-3 @lg:gap-4", TIERS[tier].list)}>
+              {g.sponsors.map((s) => (
+                <li key={s.id} className="min-w-0">
+                  <Tile sponsor={s} tier={tier} locale={locale} visitLabel={visitLabel} interactive={interactive} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

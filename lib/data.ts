@@ -43,7 +43,7 @@ export const getProject = (slug: string) =>
 export const getSponsors = cache(
   async () => {
     const [categories, sponsors] = await Promise.all([
-      db.select().from(schema.sponsorCategory).orderBy(asc(schema.sponsorCategory.tier), asc(schema.sponsorCategory.position)),
+      db.select().from(schema.sponsorCategory).orderBy(asc(schema.sponsorCategory.position)),
       db.select().from(schema.sponsor).where(eq(schema.sponsor.visible, true)).orderBy(asc(schema.sponsor.position)),
     ]);
     return categories

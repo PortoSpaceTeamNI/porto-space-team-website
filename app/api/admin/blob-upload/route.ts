@@ -6,7 +6,12 @@ import { getSession } from "@/lib/session";
 
 /** Upload direto do browser para o Blob (PDFs da newsletter; contorna o limite de 4.5 MB dos pedidos). */
 export async function POST(request: Request) {
-  const body = (await request.json()) as HandleUploadBody;
+  let body: HandleUploadBody;
+  try {
+    body = (await request.json()) as HandleUploadBody;
+  } catch {
+    return NextResponse.json({ error: "Pedido inválido" }, { status: 400 });
+  }
   try {
     const json = await handleUpload({
       body,

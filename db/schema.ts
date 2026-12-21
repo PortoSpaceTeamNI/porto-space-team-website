@@ -31,7 +31,7 @@ const updatedAt = () =>
 /* Enums                                                               */
 /* ------------------------------------------------------------------ */
 
-export const roleEnum = pgEnum("role", ["owner", "admin", "recruiter", "editor", "viewer"]);
+export const roleEnum = pgEnum("role", ["owner", "admin", "recruiter", "editor", "viewer", "member"]);
 export const approvalEnum = pgEnum("approval_status", ["PENDING", "APPROVED", "REJECTED"]);
 
 /** Estado de uma candidatura NUM departamento (cada departamento avalia à parte). */
@@ -321,6 +321,8 @@ export const sponsor = pgTable(
     description: jsonb("description").$type<Localized>(),
     position: integer("position").notNull().default(0),
     visible: boolean("visible").notNull().default(true),
+    /** Mostrar na faixa de patrocinadores da página inicial */
+    showOnHome: boolean("show_on_home").notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [index("sponsor_cat_idx").on(t.categoryId, t.position)],
@@ -365,6 +367,8 @@ export const timelineItem = pgTable("timeline_item", {
   title: jsonb("title").$type<Localized>().notNull(),
   subtitle: jsonb("subtitle").$type<Localized>().notNull(),
   images: jsonb("images").$type<string[]>().notNull().default([]),
+  /** Categoria opcional (chave: competition, launch, team, ...) */
+  tag: text("tag"),
   position: integer("position").notNull().default(0),
 });
 
@@ -461,3 +465,137 @@ export type Application = typeof application.$inferSelect;
 export type ApplicationChoice = typeof applicationChoice.$inferSelect;
 export type ChoiceStatus = (typeof choiceStatusEnum.enumValues)[number];
 export type Role = (typeof roleEnum.enumValues)[number];
+
+/* ------------------------------------------------------------------ */
+/* Inventário da equipa                                                */
+/* ------------------------------------------------------------------ */
+
+export const inventoryItem = pgTable(
+  "inventory_item",
+  {
+    id: id(),
+    /** Código curto legível, ex.: PST-0042 (etiqueta/QR). */
+    code: text("code").notNull().unique(),
+    name: text("name").notNull(),
+    category: text("category").notNull().default("Geral"),
+    description: text("description"),
+    quantity: integer("quantity").notNull().default(1),
+    /** Abaixo disto aparece como "stock baixo" (consumíveis). */
+    minQuantity: integer("min_quantity"),
+    location: text("location"),
+    /** available | in_use | loaned | maintenance | damaged | lost | retired */
+    status: text("status").notNull().default("available"),
+    departmentId: uuid("department_id").references(() => department.id, { onDelete: "set null" }),
+    serialNumber: text("serial_number"),
+    /** Valor unitário em cêntimos. */
+    valueCents: integer("value_cents"),
+    acquiredAt: timestamp("acquired_at", { withTimezone: true }),
+    supplier: text("supplier"),
+    photoUrl: text("photo_url"),
+    notes: text("notes"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("inventory_item_status_idx").on(t.status), index("inventory_item_category_idx").on(t.category)],
+);
+
+export const inventoryLoan = pgTable(
+  "inventory_loan",
+  {
+    id: id(),
+    itemId: uuid("item_id").notNull().references(() => inventoryItem.id, { onDelete: "cascade" }),
+    borrowerName: text("borrower_name").notNull(),
+    borrowerEmail: text("borrower_email"),
+    quantity: integer("quantity").notNull().default(1),
+    loanedAt: timestamp("loaned_at", { withTimezone: true }).notNull().defaultNow(),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    returnedAt: timestamp("returned_at", { withTimezone: true }),
+    notes: text("notes"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("inventory_loan_item_idx").on(t.itemId), index("inventory_loan_open_idx").on(t.returnedAt)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Parcerias (CRM interno de empresas, institutos e associações)       */
+/* ------------------------------------------------------------------ */
+
+export const partnerCompany = pgTable(
+  "partner_company",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    /** company | institute | association */
+    kind: text("kind").notNull().default("company"),
+    sector: text("sector"),
+    website: text("website"),
+    contactName: text("contact_name"),
+    contactEmail: text("contact_email"),
+    contactPhone: text("contact_phone"),
+    /** prospect | contacted | negotiating | confirmed | declined | inactive */
+    stage: text("stage").notNull().default("prospect"),
+    ownerId: text("owner_id").references(() => user.id, { onDelete: "set null" }),
+    nextStep: text("next_step"),
+    nextStepAt: timestamp("next_step_at", { withTimezone: true }),
+    /** Valor esperado/acordado em cêntimos. */
+    valueCents: integer("value_cents"),
+    season: text("season"), // ex.: "2026/27"
+    notes: text("notes"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("partner_company_stage_idx").on(t.stage)],
+);
+
+export const partnerCommunication = pgTable(
+  "partner_communication",
+  {
+    id: id(),
+    companyId: uuid("company_id").notNull().references(() => partnerCompany.id, { onDelete: "cascade" }),
+    /** email | phone | whatsapp | meeting | other */
+    channel: text("channel").notNull().default("email"),
+    /** out = nós → empresa, in = empresa → nós */
+    direction: text("direction").notNull().default("out"),
+    summary: text("summary").notNull(),
+    /** Projeto/área em nome do qual se falou (ex.: Invictus). */
+    onBehalfOf: text("on_behalf_of"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+    authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("partner_comm_company_idx").on(t.companyId), index("partner_comm_when_idx").on(t.occurredAt)],
+);
+
+export const partnerTask = pgTable(
+  "partner_task",
+  {
+    id: id(),
+    companyId: uuid("company_id").references(() => partnerCompany.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    assigneeId: text("assignee_id").references(() => user.id, { onDelete: "set null" }),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("partner_task_assignee_idx").on(t.assigneeId)],
+);
+
+/** O que a equipa precisa (material, serviços, dinheiro) e que se procura junto de parceiros. */
+export const partnerNeed = pgTable("partner_need", {
+  id: id(),
+  title: text("title").notNull(),
+  description: text("description"),
+  /** Departamento/projeto que precisa. */
+  area: text("area"),
+  /** low | medium | high */
+  priority: text("priority").notNull().default("medium"),
+  /** open | in_progress | covered */
+  status: text("status").notNull().default("open"),
+  /** Parceiro que poderá cobrir. */
+  companyId: uuid("company_id").references(() => partnerCompany.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});

@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { TAGS } from "@/lib/data";
@@ -12,7 +12,8 @@ const input = z.object({
   year: z.number().int().min(2000).max(2100),
   title: loc,
   subtitle: loc,
-  images: z.array(z.string().min(1)),
+  images: z.array(z.string().min(1)).max(40, "Máximo de 40 imagens"),
+  tag: z.string().trim().max(40).nullable().optional().transform((v) => v || null),
 });
 export type TimelineInput = z.input<typeof input>;
 
@@ -32,6 +33,20 @@ export async function moveTimelineItem(id: string, dir: "up" | "down") {
     const [row] = await db.select({ y: schema.timelineItem.year }).from(schema.timelineItem).where(eq(schema.timelineItem.id, id));
     if (!row) return;
     await movePosition(schema.timelineItem, id, dirSchema.parse(dir), eq(schema.timelineItem.year, row.y));
+    refresh(TAGS.timeline);
+  });
+}
+
+/** Guarda a ordem de todos os marcos de um ano de uma só vez. */
+export async function reorderTimeline(year: number, ids: string[]) {
+  return guarded("content:write", async () => {
+    const y = z.number().int().parse(year);
+    const list = z.array(idSchema).max(500).parse(ids);
+    await Promise.all(
+      list.map((id, i) =>
+        db.update(schema.timelineItem).set({ position: i }).where(and(eq(schema.timelineItem.id, id), eq(schema.timelineItem.year, y))),
+      ),
+    );
     refresh(TAGS.timeline);
   });
 }

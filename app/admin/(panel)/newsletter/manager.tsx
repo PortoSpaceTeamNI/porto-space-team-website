@@ -20,7 +20,7 @@ import { useAction } from "../../_components/use-action";
 type Sub = { id: string; email: string; name: string; locale: string; subscribedAt: string; active: boolean };
 type Issue = { id: string; number: number; title: Localized; pdfUrl: string; sentAt: string | null; sentCount: number };
 
-const fmt = (iso: string) => new Date(iso).toLocaleDateString("pt-PT", { dateStyle: "medium" });
+const fmt = (iso: string) => new Date(iso).toLocaleDateString("pt-PT", { dateStyle: "medium", timeZone: "Europe/Lisbon" });
 
 function exportCsv(subs: Sub[]) {
   const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
@@ -39,6 +39,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
   const [q, setQ] = useState("");
   const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; fileName: string; notify: boolean } | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [progress, setProgress] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -181,12 +182,21 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
         open={!!draft}
         onClose={() => setDraft(null)}
         title="Nova edição"
-        pending={pending || uploading}
+        pending={pending || uploading || creating}
         onSubmit={() => {
           if (!draft?.pdfUrl) return toast.error("Carrega o PDF");
           const d = draft;
+          if (creating) return;
+          setCreating(true);
           void (async () => {
-            const r = await createIssue({ title: d.title, pdfUrl: d.pdfUrl! });
+            let r: Awaited<ReturnType<typeof createIssue>>;
+            try {
+              r = await createIssue({ title: d.title, pdfUrl: d.pdfUrl! });
+            } catch {
+              return toast.error("Erro de ligação. Tenta novamente.");
+            } finally {
+              setCreating(false);
+            }
             if (!r.ok) return toast.error(r.error);
             setDraft(null);
             toast.success(`Edição #${r.number} criada`);

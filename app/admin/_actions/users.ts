@@ -11,7 +11,7 @@ import { allowedEmailDomains, siteUrl } from "@/lib/env";
 import { ROLE_LABELS } from "@/lib/authz";
 import { fail, run, type ActionResult } from "../_lib/result";
 
-const roleSchema = z.enum(["owner", "admin", "recruiter", "editor", "viewer"]);
+const roleSchema = z.enum(["owner", "admin", "recruiter", "editor", "viewer", "member"]);
 const idSchema = z.string().min(1);
 
 async function ownerCount() {
@@ -116,9 +116,9 @@ export async function inviteUser(input: { email: string; role: z.infer<typeof ro
       invitedBy: session.user.id,
       expiresAt: new Date(Date.now() + INVITE_TTL_MS),
     });
-    const sent = await sendInvite(data, session.user.name);
-    if (!sent.ok) fail("Convite criado, mas o email falhou: " + sent.error);
     revalidatePath("/admin/users");
+    const sent = await sendInvite(data, session.user.name);
+    if (!sent.ok) fail("Convite criado, mas o email falhou: " + sent.error + " (usa «Reenviar» na lista de convites)");
     return {};
   });
 }

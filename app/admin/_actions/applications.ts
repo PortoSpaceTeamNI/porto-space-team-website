@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { del } from "@vercel/blob";
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { requirePermission } from "@/lib/session";
+import { releaseFutureBookings } from "@/lib/applications";
 import { sendEmail } from "@/lib/email/send";
 import { applicationRemovedEmail } from "@/lib/email/messages";
 import { env } from "@/lib/env";
@@ -50,6 +51,8 @@ export async function setChoiceStatus(input: {
       )
       .returning({ d: schema.applicationChoice.departmentId });
     if (updated.length === 0) fail("O candidato não escolheu este departamento.");
+    // uma reserva futura só faz sentido enquanto o estado for "entrevista": liberta o horário
+    if (p.status !== "interview") await releaseFutureBookings([p.applicationId], p.departmentId);
     refresh(p.applicationId);
 
     if (!p.notify || !isStatusKind(p.status)) return { email: "none" as EmailOutcome };
@@ -80,6 +83,7 @@ export async function archiveApplications(input: { ids: string[]; archived: bool
       .update(schema.application)
       .set({ archivedAt: p.archived ? new Date() : null })
       .where(inArray(schema.application.id, p.ids));
+    if (p.archived) await releaseFutureBookings(p.ids); // candidaturas arquivadas não ocupam horários
     refresh();
     for (const id of p.ids.slice(0, 20)) revalidatePath(`/admin/applications/${id}`);
     return {};
@@ -96,6 +100,7 @@ export async function archiveCycle(input: { cycleId: string }): Promise<ActionRe
       .set({ archivedAt: new Date() })
       .where(and(eq(schema.application.cycleId, p.cycleId), isNull(schema.application.archivedAt)))
       .returning({ id: schema.application.id });
+    await releaseFutureBookings(rows.map((r) => r.id));
     refresh();
     return { count: rows.length };
   });
@@ -117,12 +122,15 @@ export async function deleteApplication(input: { applicationId: string; notify: 
     const [app] = await db.select().from(schema.application).where(eq(schema.application.id, p.applicationId)).limit(1);
     if (!app) fail("Candidatura não encontrada.");
 
-    // libertar entrevistas reservadas (a FK só limpa o applicationId)
+    // libertar entrevistas reservadas (a FK só limparia o applicationId; aqui limpamos também a sala/hora)
     await db
       .update(schema.interviewSlot)
       .set({ applicationId: null, meetUrl: null, bookedAt: null })
       .where(eq(schema.interviewSlot.applicationId, app.id));
+    await db.delete(schema.application).where(eq(schema.application.id, app.id));
+    await Promise.all([deletePrivateBlob(app.cvPath), deletePrivateBlob(app.letterPath)]);
 
+    // o email só sai depois de a candidatura estar mesmo apagada (nunca avisamos de algo que falhou)
     let email: EmailOutcome = "none";
     if (p.notify) {
       const locale = app.locale === "en" ? "en" : "pt";
@@ -130,9 +138,6 @@ export async function deleteApplication(input: { applicationId: string; notify: 
       const res = await sendEmail({ to: app.email, template: "application-removed", ...msg, dedupeKey: `removed:${app.id}` });
       email = res.ok ? "sent" : "failed";
     }
-
-    await db.delete(schema.application).where(eq(schema.application.id, app.id));
-    await Promise.all([deletePrivateBlob(app.cvPath), deletePrivateBlob(app.letterPath)]);
     refresh();
     return { email };
   });
@@ -151,9 +156,11 @@ export async function createCycle(input: { name: string; active: boolean }): Pro
   });
 }
 
+/** Um único UPDATE (atómico, sem transações no Neon-http): ativa `id` e desativa todos os outros. */
 async function setActive(id: string) {
-  await db.update(schema.recruitmentCycle).set({ active: false }).where(ne(schema.recruitmentCycle.id, id));
-  await db.update(schema.recruitmentCycle).set({ active: true }).where(eq(schema.recruitmentCycle.id, id));
+  const [exists] = await db.select({ id: schema.recruitmentCycle.id }).from(schema.recruitmentCycle).where(eq(schema.recruitmentCycle.id, id)).limit(1);
+  if (!exists) fail("Ciclo não encontrado.");
+  await db.update(schema.recruitmentCycle).set({ active: sql`(${schema.recruitmentCycle.id} = ${id})` });
 }
 
 export async function setActiveCycle(input: { cycleId: string }): Promise<ActionResult> {

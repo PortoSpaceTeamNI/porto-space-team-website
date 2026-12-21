@@ -11,25 +11,25 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ROLE_LABELS } from "@/lib/authz";
+import { ASSIGNABLE_ROLES, ROLE_LABELS } from "@/lib/authz";
 import type { Role } from "@/db/schema";
 import { inviteUser, resendInvite, revokeInvite } from "../../_actions/users";
 import { dateFmt } from "../../_lib/labels";
 
 export type InviteRow = { id: string; email: string; role: Role; expiresAt: string };
 
-const ROLES = Object.keys(ROLE_LABELS) as Role[];
+const ROLES = ASSIGNABLE_ROLES;
 
 export function Invites({ invites }: { invites: InviteRow[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<Role>("recruiter");
+  const [role, setRole] = useState<Role>("member");
 
   function act(fn: () => Promise<{ ok: boolean; error?: string }>, okMsg: string, after?: () => void) {
     start(async () => {
-      const r = await fn();
+      const r = await fn().catch(() => ({ ok: false, error: "Erro de ligação. Tenta novamente." }));
       if (!r.ok) return void toast.error(r.error ?? "Erro");
       toast.success(okMsg);
       after?.();

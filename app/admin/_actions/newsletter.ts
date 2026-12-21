@@ -15,7 +15,21 @@ export async function removeSubscriber(id: string) {
   });
 }
 
-const issue = z.object({ title: loc, pdfUrl: z.string().url("PDF em falta") });
+const issue = z.object({
+  title: loc,
+  // só PDFs carregados para o nosso Blob público (evita links arbitrários em emails enviados a todos os subscritores)
+  pdfUrl: z
+    .string()
+    .url("PDF em falta")
+    .refine((u) => {
+      try {
+        const x = new URL(u);
+        return x.protocol === "https:" && x.hostname.endsWith(".public.blob.vercel-storage.com");
+      } catch {
+        return false;
+      }
+    }, "PDF inválido: carrega o ficheiro pelo painel"),
+});
 
 /** Cria a edição com o próximo número (#X). Repete se houver corrida entre dois admins. */
 export async function createIssue(data: z.input<typeof issue>) {
@@ -49,11 +63,11 @@ export async function deleteIssue(id: string) {
   });
 }
 
-const CHUNK = 25;
+const CHUNK = 20;
 export type SendChunk = { sent: number; skipped: number; failed: number; next: number | null; total: number };
 
 /**
- * Envia uma edição por lotes de 25 (cada chamada fica bem abaixo do limite de tempo).
+ * Envia uma edição por lotes de 20 (cada chamada fica bem abaixo do limite de tempo).
  * O cliente chama em ciclo com `cursor = next` até `next === null`.
  * Idempotente: `dedupeKey` por subscritor impede duplicados se reenviares.
  */
@@ -74,24 +88,28 @@ export async function sendIssueChunk(issueId: string, cursor: number) {
       .offset(cursor);
 
     const base = siteUrl();
-    const results = await Promise.all(
-      subs.map(async (s) => {
-        const locale = s.locale === "en" ? "en" : "pt";
-        const unsubscribeUrl = `${base}/pt/newsletter/unsubscribe?token=${s.token}`;
-        const msg = newsletterIssueEmail({ locale, number: nl.number, title: nl.title[locale], pdfUrl: nl.pdfUrl, unsubscribeUrl });
-        return sendEmail({
+    // em série: o Resend limita o ritmo de pedidos por segundo; em paralelo os lotes davam 429
+    const results: Awaited<ReturnType<typeof sendEmail>>[] = [];
+    for (const s of subs) {
+      const locale = s.locale === "en" ? "en" : "pt";
+      const unsubscribeUrl = `${base}/${locale}/newsletter/unsubscribe?token=${encodeURIComponent(s.token)}`;
+      // one-click (RFC 8058): o URL do cabeçalho tem de aceitar POST → route handler
+      const oneClickUrl = `${base}/api/newsletter/unsubscribe?token=${encodeURIComponent(s.token)}`;
+      const msg = newsletterIssueEmail({ locale, number: nl.number, title: nl.title[locale], pdfUrl: nl.pdfUrl, unsubscribeUrl });
+      results.push(
+        await sendEmail({
           to: s.email,
           template: "newsletter-issue",
           subject: msg.subject,
           react: msg.react,
           dedupeKey: `newsletter:${nl.id}:${s.id}`,
           headers: {
-            "List-Unsubscribe": `<${unsubscribeUrl}>`,
+            "List-Unsubscribe": `<${oneClickUrl}>`,
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
           },
-        });
-      }),
-    );
+        }),
+      );
+    }
 
     const sent = results.filter((r) => r.ok && !r.skipped).length;
     const skipped = results.filter((r) => r.ok && r.skipped).length;

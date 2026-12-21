@@ -16,6 +16,11 @@ export const PERMISSIONS = [
   "files:manage",
   "users:manage",
   "emails:read",
+  "inventory:read",
+  "inventory:write",
+  "partnerships:read",
+  "partnerships:write",
+  "sponsors:write",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -31,14 +36,17 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "interviews:manage",
     "contacts:read",
     "emails:read",
+    "inventory:read",
   ],
-  editor: ["content:write", "newsletter:manage", "files:manage", "contacts:read"],
-  viewer: ["applications:read", "contacts:read"],
+  editor: ["content:write", "newsletter:manage", "files:manage", "contacts:read", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
+  member: ["sponsors:write", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
+  viewer: ["applications:read", "contacts:read", "inventory:read", "partnerships:read"],
 };
 
 export const ROLE_LABELS: Record<Role, { label: string; description: string }> = {
-  owner: { label: "Owner", description: "Acesso total, incluindo gestão de utilizadores e roles." },
-  admin: { label: "Admin", description: "Tudo exceto gerir utilizadores." },
+  owner: { label: "Superadmin", description: "Acesso total. Único que adiciona e remove pessoas e define roles." },
+  admin: { label: "Admin", description: "Gere e edita tudo, mas não pode adicionar nem remover pessoas." },
+  member: { label: "Membro", description: "Não edita nem apaga informação do site. Só edita parcerias, patrocinadores e inventário." },
   recruiter: {
     label: "Recrutamento",
     description: "Candidaturas, entrevistas e contactos. Sem acesso a conteúdo do site.",
@@ -49,6 +57,9 @@ export const ROLE_LABELS: Record<Role, { label: string; description: string }> =
   },
   viewer: { label: "Leitor", description: "Só leitura de candidaturas e contactos." },
 };
+
+/** Roles oferecidos ao convidar/alterar utilizadores (os restantes são antigos). */
+export const ASSIGNABLE_ROLES: Role[] = ["owner", "admin", "member"];
 
 export function can(role: Role | undefined | null, permission: Permission): boolean {
   return !!role && ROLE_PERMISSIONS[role].includes(permission);

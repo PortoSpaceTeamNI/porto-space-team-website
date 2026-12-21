@@ -1,11 +1,15 @@
 import { desc } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { requirePage } from "../../_lib/guard";
 import { PageHeader } from "../../_components/page-header";
 import { NewsletterManager } from "./manager";
 
 export const dynamic = "force-dynamic";
+// as server actions de envio (lotes em série) correm sob o limite desta página
+export const maxDuration = 60;
 
 export default async function NewsletterPage() {
+  await requirePage("newsletter:manage");
   const [subs, issues] = await Promise.all([
     db.select().from(schema.newsletterSubscriber).orderBy(desc(schema.newsletterSubscriber.subscribedAt)),
     db.select().from(schema.newsletter).orderBy(desc(schema.newsletter.createdAt)),

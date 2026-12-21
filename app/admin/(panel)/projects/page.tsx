@@ -3,12 +3,14 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { db, schema } from "@/db";
 import { Button } from "@/components/ui/button";
+import { requirePage } from "../../_lib/guard";
 import { PageHeader } from "../../_components/page-header";
 import { ProjectsList } from "./list";
 
 export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
+  await requirePage("content:write");
   const rows = await db
     .select({
       id: schema.project.id,

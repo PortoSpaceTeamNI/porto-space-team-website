@@ -7,6 +7,8 @@ import type { Locale } from "@/i18n/routing";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/shared/reveal";
 import { PageHero } from "@/components/site/page-hero";
+import { StoryTimeline } from "@/components/site/story-timeline";
+import { isTimelineTag } from "@/lib/timeline-tags";
 import { getSiteStats, getTeam, getTimeline } from "@/lib/data";
 import { pageMetadata } from "@/lib/seo";
 import teamPhoto from "@/public/2025-team.webp";
@@ -74,31 +76,30 @@ export default async function AboutPage({ params }: Props) {
           </Reveal>
 
           {timeline.length === 0 ? (
-            <p className="mt-10 text-muted-foreground">{t("timeline.empty")}</p>
+            <div className="surface mt-10 flex flex-col items-center gap-2 px-6 py-14 text-center">
+              <span className="size-2 rounded-full bg-primary" aria-hidden />
+              <p className="text-lg font-semibold tracking-tight">{t("timeline.emptyTitle")}</p>
+              <p className="max-w-md text-muted-foreground">{t("timeline.empty")}</p>
+            </div>
           ) : (
-            <ol className="relative mt-14 space-y-10 border-l pl-8 sm:pl-12">
-              {timeline.map((item, i) => (
-                <li key={item.id} className="relative">
-                  <span className="absolute -left-[2.45rem] top-1.5 grid size-4 place-items-center rounded-full border bg-background sm:-left-[3.45rem]" aria-hidden>
-                    <span className="size-1.5 rounded-full bg-primary" />
-                  </span>
-                  <Reveal delay={Math.min(i, 4) * 0.04}>
-                    <p className="font-mono text-sm text-primary">{item.year}</p>
-                    <h3 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{item.title[locale]}</h3>
-                    <p className="mt-2 max-w-2xl text-muted-foreground">{item.subtitle[locale]}</p>
-                    {item.images.length > 0 && (
-                      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        {item.images.slice(0, 3).map((src, n) => (
-                          <div key={src} className="relative aspect-[4/3] overflow-hidden rounded-xl border bg-muted">
-                            <Image src={src} alt={`${item.title[locale]} (${n + 1})`} fill sizes="(min-width:640px) 220px, 45vw" className="object-cover" />
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </Reveal>
-                </li>
-              ))}
-            </ol>
+            <StoryTimeline
+              labels={{
+                open: t("timeline.gallery.open"),
+                prev: t("timeline.gallery.prev"),
+                next: t("timeline.gallery.next"),
+                counter: t("timeline.gallery.counter"),
+                more: t("timeline.gallery.more"),
+                photos: t("timeline.gallery.photos"),
+              }}
+              items={timeline.map((item) => ({
+                id: item.id,
+                year: item.year,
+                title: item.title[locale],
+                subtitle: item.subtitle[locale],
+                images: item.images,
+                tagLabel: isTimelineTag(item.tag) ? t(`timeline.tags.${item.tag}`) : null,
+              }))}
+            />
           )}
         </div>
       </section>
@@ -122,32 +123,30 @@ export default async function AboutPage({ params }: Props) {
             {team.map((m, i) => (
               <li key={m.id}>
                 <Reveal delay={Math.min(i, 7) * 0.03}>
-                  <div className="surface h-full p-4">
+                  <div className="surface group relative h-full overflow-hidden p-3">
                     <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
                       {m.photoUrl ? (
-                        <Image src={m.photoUrl} alt={t("team.memberPhotoAlt", { name: m.name })} fill sizes="(min-width:1024px) 240px, (min-width:640px) 30vw, 45vw" className="object-cover" />
+                        <Image src={m.photoUrl} alt={t("team.memberPhotoAlt", { name: m.name })} fill sizes="(min-width:1152px) 260px, (min-width:640px) 30vw, 45vw" className="object-cover object-top transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" />
                       ) : (
-                        <span className="grid size-full place-items-center text-3xl font-semibold text-muted-foreground" aria-hidden>
+                        <span className="grid size-full place-items-center text-4xl font-semibold text-muted-foreground" aria-hidden>
                           {initials(m.name)}
                         </span>
                       )}
-                    </div>
-                    <div className="mt-4 flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium">{m.name}</p>
-                        <p className="text-sm text-muted-foreground">{m.role[locale]}</p>
-                      </div>
                       {m.linkedin && (
                         <a
                           href={m.linkedin}
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={t("team.linkedin", { name: m.name })}
-                          className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                          className="absolute right-2 bottom-2 grid size-8 place-items-center rounded-full bg-background/90 text-foreground shadow transition hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-primary"
                         >
                           <Linkedin className="size-4" />
                         </a>
                       )}
+                    </div>
+                    <div className="px-1 pt-3 pb-1">
+                      <p className="truncate font-medium">{m.name}</p>
+                      <p className="line-clamp-2 text-sm text-muted-foreground">{m.role[locale]}</p>
                     </div>
                   </div>
                 </Reveal>
