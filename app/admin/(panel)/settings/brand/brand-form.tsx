@@ -39,6 +39,11 @@ export function BrandForm({ initial, defaultLogo }: { initial: Brand; defaultLog
         <ImageUpload label={v.logo ? "Logótipo atual (carregado por ti)" : "Substituir logótipo"} folder="brand" value={v.logo} onChange={(x) => set("logo", x)} contain />
       </Card>
       <Card className="space-y-4 p-5 sm:p-6">
+        <h2 className="font-semibold">Imagem larga do Sobre</h2>
+        <p className="text-sm text-muted-foreground">Faixa de imagem entre o topo e a missão da página Sobre (ex.: o foguete deitado). Sem imagem, a faixa não aparece. Funciona melhor em formato panorâmico (21:9). O texto alternativo edita-se em Textos → Sobre.</p>
+        <ImageUpload label={v.aboutBanner ? "Imagem atual" : "Carregar imagem"} folder="brand" value={v.aboutBanner} onChange={(x) => set("aboutBanner", x)} />
+      </Card>
+      <Card className="space-y-4 p-5 sm:p-6">
         <h2 className="font-semibold">Contacto e redes sociais</h2>
         {text("email", "Email de contacto", "Mostrado na página de Contacto.")}
         {text("instagram", "Instagram")}

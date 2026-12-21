@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -8,7 +9,7 @@ import { Reveal } from "@/components/shared/reveal";
 import { PageHero } from "@/components/site/page-hero";
 import { StoryTimeline } from "@/components/site/story-timeline";
 import { isTimelineTag } from "@/lib/timeline-tags";
-import { getSiteStats, getTimeline } from "@/lib/data";
+import { getBrand, getSiteStats, getTimeline } from "@/lib/data";
 import { pageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: Locale }> };
@@ -23,11 +24,22 @@ export default async function AboutPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("about");
-  const [timeline, stats] = await Promise.all([getTimeline(), getSiteStats()]);
+  const [timeline, stats, brand] = await Promise.all([getTimeline(), getSiteStats(), getBrand()]);
 
   return (
     <>
       <PageHero eyebrow={t("hero.eyebrow")} title={t("hero.title")} description={t("hero.description")} />
+
+      {brand.aboutBanner && (
+        <section className="container-pst pt-12 sm:pt-16">
+          <Reveal>
+            <div className="relative aspect-[16/9] overflow-hidden rounded-[2rem] border bg-muted shadow-2xl shadow-primary/10 sm:aspect-[21/9]">
+              <Image src={brand.aboutBanner} alt={t("banner.alt")} fill priority sizes="(min-width:1152px) 1088px, 94vw" className="object-cover" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+            </div>
+          </Reveal>
+        </section>
+      )}
 
       {/* MISSÃO */}
       <section className="container-pst py-20 sm:py-24">

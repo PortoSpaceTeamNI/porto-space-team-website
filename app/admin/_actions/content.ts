@@ -68,6 +68,7 @@ const blob = z
 const brand = z.object({
   logo: blob.nullable(),
   aboutPhoto: blob.nullable(),
+  aboutBanner: blob.nullable().optional().transform((v) => v ?? null),
   email: z.string().trim().toLowerCase().email("Email inválido").max(120),
   instagram: url,
   facebook: url,

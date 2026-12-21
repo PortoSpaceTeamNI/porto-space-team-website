@@ -21,7 +21,7 @@ export const TAGS = {
 
 const HOUR = 3600;
 /** Muda quando o conteúdo é alterado diretamente na BD (import/seed), para ignorar cache antigo. */
-const V = "v15";
+const V = "v16";
 
 export const getDepartments = cache(
   async () =>
@@ -153,6 +153,7 @@ export const getSiteStats = cache(
 export type Brand = {
   logo: string | null;
   aboutPhoto: string | null;
+  aboutBanner: string | null;
   email: string;
   instagram: string;
   facebook: string;
@@ -167,6 +168,7 @@ export const getBrand = cache(
     return {
       logo: v.logo ?? null,
       aboutPhoto: v.aboutPhoto ?? null,
+      aboutBanner: v.aboutBanner ?? null,
       email: v.email || DEFAULT_CONTACT_EMAIL,
       instagram: v.instagram || SOCIAL.instagram,
       facebook: v.facebook || SOCIAL.facebook,
