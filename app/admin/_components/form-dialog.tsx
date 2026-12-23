@@ -11,6 +11,7 @@ export function FormDialog({
   pending,
   children,
   wide,
+  submitLabel = "Guardar",
 }: {
   open: boolean;
   onClose: () => void;
@@ -19,6 +20,7 @@ export function FormDialog({
   pending?: boolean;
   children: React.ReactNode;
   wide?: boolean;
+  submitLabel?: string;
 }) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -36,7 +38,7 @@ export function FormDialog({
           {children}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={pending}>Guardar</Button>
+            <Button type="submit" disabled={pending}>{submitLabel}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -51,6 +51,11 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
   const [q, setQ] = useState("");
   const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; previewUrl: string | null; months: number[]; fileName: string; notify: boolean } | null>(null);
   const [editing, setEditing] = useState<{ id: string; number: string; title: Localized; previewUrl: string | null; months: number[]; date: string } | null>(null);
+  const [sendFor, setSendFor] = useState<Issue | null>(null);
+  const [mode, setMode] = useState<"all" | "pick">("all");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [pickQ, setPickQ] = useState("");
+  const [again, setAgain] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
@@ -70,6 +75,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
     return [...map.entries()].sort((x, y) => y[0].localeCompare(x[0]));
   })();
 
+  const pickable = subscribers.filter((s) => s.active && s.confirmed && `${s.email} ${s.name}`.toLowerCase().includes(pickQ.toLowerCase()));
   const filtered = subscribers.filter((s) => `${s.email} ${s.name}`.toLowerCase().includes(q.toLowerCase()));
   const activeCount = subscribers.filter((s) => s.active && s.confirmed).length;
 
@@ -91,14 +97,14 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
     }
   }
 
-  async function send(issue: { id: string }) {
+  async function send(issue: { id: string }, opts?: { subscriberIds?: string[]; resendTag?: string }) {
     setSendingId(issue.id);
     const totals = { sent: 0, skipped: 0, failed: 0 };
     let cursor: number | null = 0;
     let total = 0;
     try {
       while (cursor !== null) {
-        const r = await sendIssueChunk(issue.id, cursor);
+        const r = await sendIssueChunk(issue.id, cursor, opts);
         if (!r.ok) {
           toast.error(`${r.error} (enviados até agora: ${totals.sent})`);
           break;
@@ -173,17 +179,14 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
                   >
                     <Pencil />
                   </Button>
-                  <ConfirmDialog
-                    title={i.sentAt ? "Enviar novamente?" : "Enviar esta edição?"}
-                    description={`Vai ser enviada para ${activeCount} subscritores ativos, cada um na sua língua.${i.sentAt ? " Quem já a recebeu não recebe duplicados; só serão tentados os que falharam e os novos subscritores." : ""}`}
-                    confirmLabel="Enviar"
-                    onConfirm={() => send(i)}
-                    trigger={
-                      <Button variant={i.sentAt ? "outline" : "default"} size="sm" disabled={!!sendingId || activeCount === 0}>
-                        {sendingId === i.id ? <><Loader2 className="animate-spin" /> {progress || "A enviar…"}</> : <><Send /> {i.sentAt ? "Reenviar" : "Enviar"}</>}
-                      </Button>
-                    }
-                  />
+                  <Button
+                    variant={i.sentAt ? "outline" : "default"}
+                    size="sm"
+                    disabled={!!sendingId || activeCount === 0}
+                    onClick={() => { setSendFor(i); setMode("all"); setPicked(new Set()); setPickQ(""); setAgain(false); }}
+                  >
+                    {sendingId === i.id ? <><Loader2 className="animate-spin" /> {progress || "A enviar…"}</> : <><Send /> {i.sentAt ? "Reenviar" : "Enviar"}</>}
+                  </Button>
                   <ConfirmDialog
                     destructive
                     title="Apagar edição?"
@@ -237,6 +240,74 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
         </TabsContent>
       </Tabs>
 
+      <FormDialog
+        open={!!sendFor}
+        onClose={() => setSendFor(null)}
+        title={sendFor ? `${sendFor.sentAt ? "Reenviar" : "Enviar"} edição #${sendFor.number}` : "Enviar"}
+        submitLabel={mode === "all" ? `Enviar a ${activeCount}` : `Enviar a ${picked.size}`}
+        wide
+        onSubmit={() => {
+          if (!sendFor) return;
+          if (mode === "pick" && picked.size === 0) return toast.error("Seleciona pelo menos um email");
+          const issue = sendFor;
+          const opts = {
+            ...(mode === "pick" ? { subscriberIds: [...picked] } : {}),
+            ...(again ? { resendTag: Math.random().toString(36).slice(2, 10) } : {}),
+          };
+          setSendFor(null);
+          void send(issue, opts);
+        }}
+      >
+        {sendFor && (
+          <>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {([
+                ["all", `Todos os subscritores ativos (${activeCount})`],
+                ["pick", "Escolher os emails"],
+              ] as const).map(([m, label]) => (
+                <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-xl border p-3 text-sm ${mode === m ? "border-primary bg-primary/5" : ""}`}>
+                  <input type="radio" name="send-mode" checked={mode === m} onChange={() => { setMode(m); if (m === "pick") setAgain(true); }} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {mode === "pick" && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input placeholder="Procurar por nome ou email…" value={pickQ} onChange={(e) => setPickQ(e.target.value)} className="min-w-0 flex-1" />
+                  <Button type="button" variant="outline" size="sm" onClick={() => setPicked((p) => new Set([...p, ...pickable.map((s) => s.id)]))}>Selecionar visíveis</Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setPicked(new Set())}>Limpar</Button>
+                </div>
+                <div className="max-h-64 divide-y overflow-y-auto rounded-xl border">
+                  {pickable.map((s) => (
+                    <label key={s.id} className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-muted/50">
+                      <input
+                        type="checkbox"
+                        checked={picked.has(s.id)}
+                        onChange={() => setPicked((p) => { const n = new Set(p); if (n.has(s.id)) n.delete(s.id); else n.add(s.id); return n; })}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate">{s.email}</span>
+                        {s.name && <span className="block truncate text-xs text-muted-foreground">{s.name}</span>}
+                      </span>
+                      <span className="text-xs uppercase text-muted-foreground">{s.locale}</span>
+                    </label>
+                  ))}
+                  {pickable.length === 0 && <p className="p-4 text-center text-sm text-muted-foreground">Nenhum subscritor ativo encontrado.</p>}
+                </div>
+                <p className="text-xs text-muted-foreground">{picked.size} selecionado(s). Só aparecem subscritores ativos que confirmaram o email.</p>
+              </div>
+            )}
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={again} onChange={(e) => setAgain(e.target.checked)} />
+              <span>
+                Enviar também a quem já recebeu esta edição
+                <span className="block text-xs text-muted-foreground">Desligado: quem já a recebeu é ignorado, e só recebem os novos e os que falharam.</span>
+              </span>
+            </label>
+          </>
+        )}
+      </FormDialog>
       <FormDialog
         open={!!editing}
         onClose={() => setEditing(null)}

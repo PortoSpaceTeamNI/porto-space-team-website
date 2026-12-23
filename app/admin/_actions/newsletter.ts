@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, count, eq, isNotNull, isNull, like, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -114,14 +114,28 @@ export type SendChunk = { sent: number; skipped: number; failed: number; next: n
  * O cliente chama em ciclo com `cursor = next` até `next === null`.
  * Idempotente: `dedupeKey` por subscritor impede duplicados se reenviares.
  */
-export async function sendIssueChunk(issueId: string, cursor: number) {
+const sendOpts = z
+  .object({
+    /** Só estes subscritores (têm de estar ativos e confirmados). Sem isto: todos. */
+    subscriberIds: z.array(idSchema).min(1).max(5000).optional(),
+    /** Se preenchido, envia mesmo a quem já recebeu (a chave anti-duplicado muda com esta etiqueta). */
+    resendTag: z.string().regex(/^[a-z0-9]{4,24}$/).optional(),
+  })
+  .optional();
+
+export async function sendIssueChunk(issueId: string, cursor: number, opts?: z.input<typeof sendOpts>) {
   return guarded<SendChunk>("newsletter:manage", async () => {
     idSchema.parse(issueId);
+    const o = sendOpts.parse(opts);
     const [nl] = await db.select().from(schema.newsletter).where(eq(schema.newsletter.id, issueId));
     if (!nl) throw new z.ZodError([{ code: "custom", path: [], message: "Edição não encontrada" }]);
 
     // só recebe quem está ativo E confirmou o email (duplo consentimento)
-    const active = and(isNull(schema.newsletterSubscriber.unsubscribedAt), isNotNull(schema.newsletterSubscriber.confirmedAt));
+    const active = and(
+      isNull(schema.newsletterSubscriber.unsubscribedAt),
+      isNotNull(schema.newsletterSubscriber.confirmedAt),
+      o?.subscriberIds ? inArray(schema.newsletterSubscriber.id, o.subscriberIds) : undefined,
+    );
     const [{ total }] = await db.select({ total: count() }).from(schema.newsletterSubscriber).where(active);
     const subs = await db
       .select()
@@ -146,7 +160,7 @@ export async function sendIssueChunk(issueId: string, cursor: number) {
           template: "newsletter-issue",
           subject: msg.subject,
           react: msg.react,
-          dedupeKey: `newsletter:${nl.id}:${s.id}`,
+          dedupeKey: `newsletter:${nl.id}:${s.id}${o?.resendTag ? `:${o.resendTag}` : ""}`,
           headers: {
             "List-Unsubscribe": `<${oneClickUrl}>`,
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -166,7 +180,7 @@ export async function sendIssueChunk(issueId: string, cursor: number) {
         .select({ n: count() })
         .from(schema.emailLog)
         .where(and(like(schema.emailLog.dedupeKey, `newsletter:${nl.id}:%`), eq(schema.emailLog.status, "sent")));
-      await db.update(schema.newsletter).set({ sentAt: new Date(), sentCount: n }).where(eq(schema.newsletter.id, nl.id));
+      await db.update(schema.newsletter).set({ sentAt: nl.sentAt ?? new Date(), sentCount: n }).where(eq(schema.newsletter.id, nl.id));
     }
     return { sent, skipped, failed, next, total };
   });
