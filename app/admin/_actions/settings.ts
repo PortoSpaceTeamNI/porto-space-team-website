@@ -49,7 +49,13 @@ const home = z.object({
       }
     }, "Imagem inválida: carrega-a pelo painel")
     .nullable(),
-  heroBadge: z.object({ pt: z.string().trim().max(60), en: z.string().trim().max(60) }).nullable(),
+  heroBadge: z
+    .object({ pt: z.string().trim().max(60), en: z.string().trim().max(60) })
+    .superRefine((v, ctx) => {
+      if (v.pt && !v.en) ctx.addIssue({ code: "custom", path: ["en"], message: "Preenche a versão em inglês do selo" });
+      else if (v.en && !v.pt) ctx.addIssue({ code: "custom", path: ["pt"], message: "Preenche a versão em português do selo" });
+    })
+    .nullable(),
 });
 export type HomeInput = z.input<typeof home>;
 

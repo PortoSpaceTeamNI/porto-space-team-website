@@ -12,7 +12,13 @@ export const loc = z.object({
   en: z.string().trim().min(1, "Preenche a versão em inglês"),
   pt: z.string().trim().min(1, "Preenche a versão em português"),
 });
-export const locOpt = z.object({ en: z.string().trim(), pt: z.string().trim() });
+/** Opcional, mas se uma língua estiver preenchida a outra também tem de estar (o inglês nunca fica em branco). */
+export const locOpt = z
+  .object({ en: z.string().trim(), pt: z.string().trim() })
+  .superRefine((v, ctx) => {
+    if (v.pt && !v.en) ctx.addIssue({ code: "custom", path: ["en"], message: "Preenche a versão em inglês" });
+    else if (v.en && !v.pt) ctx.addIssue({ code: "custom", path: ["pt"], message: "Preenche a versão em português" });
+  });
 export const optUrl = z
   .string()
   .trim()

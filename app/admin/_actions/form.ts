@@ -15,7 +15,7 @@ const optLoc = locOpt.nullable().optional().transform((v) => (v && (v.pt || v.en
 
 const optionSchema = z.object({
   value: z.string(),
-  label: z.object({ pt: z.string(), en: z.string() }),
+  label: loc,
 });
 
 const input = z.object({

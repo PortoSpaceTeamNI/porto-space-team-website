@@ -43,7 +43,7 @@ export async function saveContent(data: ContentInput) {
       if (!(path in defaults.pt)) continue; // só chaves que existem nesta página
       for (const loc of ["pt", "en"] as const) {
         const text = val[loc].replace(/\r\n/g, "\n");
-        if (text.trim() === "") throw new z.ZodError([{ code: "custom", path: [], message: "Há campos vazios. Para voltar ao texto original usa “Repor”." }]);
+        if (text.trim() === "") throw new z.ZodError([{ code: "custom", path: [], message: loc === "en" ? `Falta a versão em inglês (${path}). Para voltar ao texto original usa “Repor”.` : `Falta a versão em português (${path}). Para voltar ao texto original usa “Repor”.` }]);
         if (text === defaults[loc][path]) delete next[loc][own(path)];
         else next[loc][own(path)] = text;
       }

@@ -65,6 +65,11 @@ export function LocalizedField({
         rows={multiline ? rows : undefined}
         onChange={(e) => onChange({ ...value, [lang]: e.target.value })}
       />
+      {!value.en.trim() && (required || value.pt.trim()) && (
+        <p className="flex items-center gap-1.5 text-xs font-medium text-primary" role="alert">
+          <span className="size-1.5 rounded-full bg-primary" aria-hidden /> Falta a versão em inglês (não dá para guardar sem ela).
+        </p>
+      )}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
