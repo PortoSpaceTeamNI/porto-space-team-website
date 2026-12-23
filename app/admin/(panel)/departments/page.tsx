@@ -1,5 +1,8 @@
+import Link from "next/link";
 import { asc } from "drizzle-orm";
+import { Type } from "lucide-react";
 import { db, schema } from "@/db";
+import { Button } from "@/components/ui/button";
 import { can } from "@/lib/authz";
 import { ReadOnly } from "../../_components/read-only";
 import { requirePage } from "../../_lib/guard";
@@ -24,6 +27,9 @@ export default async function DepartmentsPage() {
       <PageHeader
         title="Departamentos"
         description="Aqui editas o que aparece no site público (aparece de imediato, sem redeploy). As vagas abertas e o texto que o candidato lê ao escolher o departamento editam-se em Candidaturas → Editar departamentos e vagas."
+        actions={
+          <Button asChild variant="outline"><Link href="/admin/settings/texts/home"><Type /> Títulos dos grupos (INVICTUS / ICARUS)</Link></Button>
+        }
       />
       <ReadOnly enabled={!can(session.role, "departments:write")}>
       <DepartmentsManager
