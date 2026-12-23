@@ -79,5 +79,6 @@
     "invalid": "O link é inválido ou expirou. Volta a subscrever no site.",
     "error": "Ocorreu um erro. Tenta novamente mais tarde.",
     "home": "Voltar ao início"
-  }
+  },
+  "year": "Ano letivo {year}"
 }

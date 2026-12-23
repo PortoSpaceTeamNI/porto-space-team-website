@@ -21,7 +21,7 @@ import { emptyLocalized, LocalizedField, type Localized } from "../../_component
 import { useAction } from "../../_components/use-action";
 
 type Sub = { id: string; email: string; name: string; locale: string; source: string; confirmed: boolean; subscribedAt: string; active: boolean };
-type Issue = { id: string; number: number; title: Localized; pdfUrl: string; previewUrl: string | null; sentAt: string | null; sentCount: number };
+type Issue = { id: string; number: number; title: Localized; pdfUrl: string; previewUrl: string | null; createdAt: string; sentAt: string | null; sentCount: number };
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("pt-PT", { dateStyle: "medium", timeZone: "Europe/Lisbon" });
 
@@ -54,6 +54,18 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
   const [progress, setProgress] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState<{ text: string; locale: "pt" | "en" } | null>(null);
+
+  // agrupar por ano letivo (começa em setembro) da data de publicação, ou de criação se ainda não publicada
+  const years = (() => {
+    const map = new Map<string, Issue[]>();
+    for (const i of [...issues].sort((x, y) => +new Date(y.sentAt ?? y.createdAt) - +new Date(x.sentAt ?? x.createdAt))) {
+      const d = new Date(i.sentAt ?? i.createdAt);
+      const start = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
+      const key = `${start}/${String(start + 1).slice(2)}`;
+      map.set(key, [...(map.get(key) ?? []), i]);
+    }
+    return [...map.entries()].sort((x, y) => y[0].localeCompare(x[0]));
+  })();
 
   const filtered = subscribers.filter((s) => `${s.email} ${s.name}`.toLowerCase().includes(q.toLowerCase()));
   const activeCount = subscribers.filter((s) => s.active && s.confirmed).length;
@@ -120,47 +132,64 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
           <div className="flex justify-end">
             <Button onClick={() => setDraft({ title: emptyLocalized(), pdfUrl: null, previewUrl: null, fileName: "", notify: true })}><Plus /> Nova edição</Button>
           </div>
-          {issues.map((i) => (
-            <Card key={i.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-              <FileText className="size-8 shrink-0 text-primary" />
-              <div className="min-w-0 flex-1">
-                <p className="font-medium"><span className="text-primary">#{i.number}</span> {i.title.pt}</p>
-                <p className="text-sm text-muted-foreground">{i.title.en}</p>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                  {i.sentAt ? <Badge variant="secondary">Enviada a {fmt(i.sentAt)} · {i.sentCount} emails</Badge> : <Badge variant="outline">Rascunho</Badge>}
-                  <a href={i.pdfUrl} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">Ver PDF</a>
+          {years.map(([year, list]) => (
+            <section key={year} aria-label={`Ano letivo ${year}`} className="space-y-3 pt-2">
+              <h2 className="text-sm font-medium text-muted-foreground">Ano letivo {year} <span className="text-xs">({list.length})</span></h2>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {list.map((i) => (
+                  <Card key={i.id} className="flex flex-col overflow-hidden p-0">
+                    <div className="relative aspect-[4/3] bg-muted">
+                      {i.previewUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={i.previewUrl} alt="" className="size-full object-cover object-top" />
+                      ) : (
+                        <div className="grid size-full place-items-center"><FileText className="size-10 text-primary/60" /></div>
+                      )}
+                      <span className="absolute left-3 top-3 rounded-full bg-background/90 px-2.5 py-1 font-mono text-xs font-semibold text-primary shadow-sm">#{i.number}</span>
+                    </div>
+                    <div className="flex flex-1 flex-col gap-3 p-4">
+                      <div className="min-w-0">
+                        <p className="font-medium">{i.title.pt}</p>
+                        <p className="text-sm text-muted-foreground">{i.title.en}</p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                          {i.sentAt ? <Badge variant="secondary">Publicada a {fmt(i.sentAt)} · {i.sentCount} emails</Badge> : <Badge variant="outline">Rascunho</Badge>}
+                          <a href={i.pdfUrl} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">Ver PDF</a>
+                        </div>
+                      </div>
+              <div className="mt-auto flex items-center justify-end gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Editar"
+                    onClick={() => setEditing({ id: i.id, number: String(i.number), title: i.title, previewUrl: i.previewUrl, date: i.sentAt ? toDateInput(i.sentAt) : "" })}
+                  >
+                    <Pencil />
+                  </Button>
+                  <ConfirmDialog
+                    title={i.sentAt ? "Enviar novamente?" : "Enviar esta edição?"}
+                    description={`Vai ser enviada para ${activeCount} subscritores ativos, cada um na sua língua.${i.sentAt ? " Quem já a recebeu não recebe duplicados; só serão tentados os que falharam e os novos subscritores." : ""}`}
+                    confirmLabel="Enviar"
+                    onConfirm={() => send(i)}
+                    trigger={
+                      <Button variant={i.sentAt ? "outline" : "default"} size="sm" disabled={!!sendingId || activeCount === 0}>
+                        {sendingId === i.id ? <><Loader2 className="animate-spin" /> {progress || "A enviar…"}</> : <><Send /> {i.sentAt ? "Reenviar" : "Enviar"}</>}
+                      </Button>
+                    }
+                  />
+                  <ConfirmDialog
+                    destructive
+                    title="Apagar edição?"
+                    description="O PDF também é removido. Os emails já enviados mantêm o link, que deixa de funcionar."
+                    confirmLabel="Apagar"
+                    onConfirm={() => run(() => deleteIssue(i.id), "Edição apagada")}
+                    trigger={<Button variant="ghost" size="icon-sm" aria-label="Apagar"><Trash2 /></Button>}
+                  />
                 </div>
+                    </div>
+                  </Card>
+                ))}
               </div>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Editar"
-                  onClick={() => setEditing({ id: i.id, number: String(i.number), title: i.title, previewUrl: i.previewUrl, date: i.sentAt ? toDateInput(i.sentAt) : "" })}
-                >
-                  <Pencil />
-                </Button>
-                <ConfirmDialog
-                  title={i.sentAt ? "Enviar novamente?" : "Enviar esta edição?"}
-                  description={`Vai ser enviada para ${activeCount} subscritores ativos, cada um na sua língua.${i.sentAt ? " Quem já a recebeu não recebe duplicados; só serão tentados os que falharam e os novos subscritores." : ""}`}
-                  confirmLabel="Enviar"
-                  onConfirm={() => send(i)}
-                  trigger={
-                    <Button variant={i.sentAt ? "outline" : "default"} size="sm" disabled={!!sendingId || activeCount === 0}>
-                      {sendingId === i.id ? <><Loader2 className="animate-spin" /> {progress || "A enviar…"}</> : <><Send /> {i.sentAt ? "Reenviar" : "Enviar"}</>}
-                    </Button>
-                  }
-                />
-                <ConfirmDialog
-                  destructive
-                  title="Apagar edição?"
-                  description="O PDF também é removido. Os emails já enviados mantêm o link, que deixa de funcionar."
-                  confirmLabel="Apagar"
-                  onConfirm={() => run(() => deleteIssue(i.id), "Edição apagada")}
-                  trigger={<Button variant="ghost" size="icon-sm" aria-label="Apagar"><Trash2 /></Button>}
-                />
-              </div>
-            </Card>
+            </section>
           ))}
           {issues.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Ainda não há edições.</p>}
         </TabsContent>

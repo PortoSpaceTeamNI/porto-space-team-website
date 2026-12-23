@@ -5,7 +5,7 @@ import { getProjects } from "@/lib/data";
 
 export const revalidate = 3600;
 
-const STATIC = ["", "/about", "/projects", "/competitions", "/events", "/sponsors", "/apply", "/contact", "/newsletter", "/newsletter/archive", "/privacy", "/terms"];
+const STATIC = ["", "/about", "/projects", "/competitions", "/events", "/sponsors", "/apply", "/contact", "/newsletter", "/privacy", "/terms"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();

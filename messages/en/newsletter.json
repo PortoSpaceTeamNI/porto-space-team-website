@@ -79,5 +79,6 @@
     "invalid": "The link is invalid or has expired. Please subscribe again on the site.",
     "error": "Something went wrong. Please try again later.",
     "home": "Back to home"
-  }
+  },
+  "year": "Academic year {year}"
 }
