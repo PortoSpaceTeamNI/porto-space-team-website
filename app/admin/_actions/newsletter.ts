@@ -70,8 +70,7 @@ export async function createIssue(data: z.input<typeof issue>) {
 
 const editInput = z.object({
   id: idSchema,
-  months: monthsInput,
-  number: z.number().int("O número tem de ser inteiro").min(1, "O número tem de ser 1 ou mais").max(9999),
+  months: monthsInput.optional(),
   title: loc,
   previewUrl: z.string().url().refine(blobUrl, "Imagem inválida: carrega o ficheiro pelo painel").nullable(),
   /** Data de publicação mostrada no site (ISO). null = não publicada no site */
@@ -82,14 +81,10 @@ const editInput = z.object({
 export async function updateIssue(data: z.input<typeof editInput>) {
   return guarded("newsletter:manage", async () => {
     const { id, publishedAt, ...rest } = editInput.parse(data);
-    const [clash] = await db
-      .select({ id: schema.newsletter.id })
-      .from(schema.newsletter)
-      .where(and(eq(schema.newsletter.number, rest.number), sql`${schema.newsletter.id} <> ${id}`));
-    if (clash) throw new z.ZodError([{ code: "custom", path: ["number"], message: `Já existe a edição #${rest.number}` }]);
+    const { months, ...fields } = rest;
     await db
       .update(schema.newsletter)
-      .set({ ...rest, sentAt: publishedAt ? new Date(publishedAt) : null })
+      .set({ ...fields, ...(months ? { months } : {}), sentAt: publishedAt ? new Date(publishedAt) : null })
       .where(eq(schema.newsletter.id, id));
     revalidatePath("/[locale]/newsletter", "page");
     revalidatePath("/[locale]/newsletter/archive", "page");

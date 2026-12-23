@@ -6,7 +6,6 @@ import { NewsletterCard } from "@/components/site/newsletter-card";
 
 export type BrowserIssue = {
   id: string;
-  number: number;
   title: string;
   date: string;
   pdfUrl: string;
@@ -54,7 +53,6 @@ export function NewsletterBrowser({
         {current.issues.map((n) => (
           <li key={n.id}>
             <NewsletterCard
-              number={n.number}
               featured={n.id === latestId}
               title={n.title}
               date={n.date}

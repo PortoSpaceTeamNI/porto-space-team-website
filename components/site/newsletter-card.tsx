@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 
 /** Cartão de uma edição da newsletter, com pré-visualização da 1.ª página. Abre o PDF. */
 export function NewsletterCard({
-  number,
   title,
   date,
   pdfUrl,
@@ -13,7 +12,6 @@ export function NewsletterCard({
   months,
   featured,
 }: {
-  number: number;
   title: string;
   date: string;
   pdfUrl: string;
@@ -43,18 +41,13 @@ export function NewsletterCard({
             <FileText className="size-12 text-primary/60" aria-hidden />
           </div>
         )}
-        <span className="absolute left-3 top-3 rounded-full bg-background/90 px-2.5 py-1 font-mono text-xs font-semibold text-primary shadow-sm backdrop-blur">#{number}</span>
+        {months && months.length > 0 && (
+          <span className="absolute left-3 top-3 rounded-full bg-background/90 px-2.5 py-1 text-xs font-semibold capitalize text-primary shadow-sm backdrop-blur">{months.join(" · ")}</span>
+        )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/30 to-transparent" />
       </div>
       <div className="flex flex-1 flex-col p-5">
         <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-        {months && months.length > 0 && (
-          <p className="mt-2 flex flex-wrap gap-1.5">
-            {months.map((m) => (
-              <span key={m} className="rounded-full border px-2.5 py-0.5 text-xs capitalize text-muted-foreground">{m}</span>
-            ))}
-          </p>
-        )}
         <p className="mt-2 text-sm text-muted-foreground">{date}</p>
         <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary">
           {readLabel} <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />

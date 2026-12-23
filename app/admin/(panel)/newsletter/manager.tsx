@@ -50,7 +50,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
   const { run, pending } = useAction();
   const [q, setQ] = useState("");
   const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; previewUrl: string | null; months: number[]; fileName: string; notify: boolean } | null>(null);
-  const [editing, setEditing] = useState<{ id: string; number: string; title: Localized; previewUrl: string | null; months: number[]; date: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; title: Localized; previewUrl: string | null; months: number[]; date: string } | null>(null);
   const [sendFor, setSendFor] = useState<Issue | null>(null);
   const [mode, setMode] = useState<"all" | "pick">("all");
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -154,17 +154,14 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
                       ) : (
                         <div className="grid size-full place-items-center"><FileText className="size-10 text-primary/60" /></div>
                       )}
-                      <span className="absolute left-3 top-3 rounded-full bg-background/90 px-2.5 py-1 font-mono text-xs font-semibold text-primary shadow-sm">#{i.number}</span>
+                      {i.months.length > 0 && (
+                        <span className="absolute left-3 top-3 rounded-full bg-background/90 px-2.5 py-1 text-xs font-semibold text-primary shadow-sm">{monthsSorted(i.months).map((m) => MONTH_NAMES[m - 1]).join(" · ")}</span>
+                      )}
                     </div>
                     <div className="flex flex-1 flex-col gap-3 p-4">
                       <div className="min-w-0">
                         <p className="font-medium">{i.title.pt}</p>
                         <p className="text-sm text-muted-foreground">{i.title.en}</p>
-                        {i.months.length > 0 && (
-                          <p className="mt-1.5 flex flex-wrap gap-1">
-                            {monthsSorted(i.months).map((m) => <Badge key={m} variant="outline">{MONTH_NAMES[m - 1]}</Badge>)}
-                          </p>
-                        )}
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                           {i.sentAt ? <Badge variant="secondary">Publicada a {fmt(i.sentAt)} · {i.sentCount} emails</Badge> : <Badge variant="outline">Rascunho</Badge>}
                           <a href={i.pdfUrl} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">Ver PDF</a>
@@ -175,7 +172,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
                     variant="ghost"
                     size="icon-sm"
                     aria-label="Editar"
-                    onClick={() => setEditing({ id: i.id, number: String(i.number), title: i.title, previewUrl: i.previewUrl, months: i.months, date: i.sentAt ? toDateInput(i.sentAt) : "" })}
+                    onClick={() => setEditing({ id: i.id, title: i.title, previewUrl: i.previewUrl, months: i.months, date: i.sentAt ? toDateInput(i.sentAt) : "" })}
                   >
                     <Pencil />
                   </Button>
@@ -243,7 +240,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
       <FormDialog
         open={!!sendFor}
         onClose={() => setSendFor(null)}
-        title={sendFor ? `${sendFor.sentAt ? "Reenviar" : "Enviar"} edição #${sendFor.number}` : "Enviar"}
+        title={sendFor ? `${sendFor.sentAt ? "Reenviar" : "Enviar"} edição "${sendFor.title.pt}"` : "Enviar"}
         submitLabel={mode === "all" ? `Enviar a ${activeCount}` : `Enviar a ${picked.size}`}
         wide
         onSubmit={() => {
@@ -311,13 +308,13 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
       <FormDialog
         open={!!editing}
         onClose={() => setEditing(null)}
-        title={editing ? `Editar edição #${editing.number || "?"}` : "Editar edição"}
+        title="Editar edição"
         pending={pending}
         onSubmit={() => {
           if (!editing) return;
           const e = editing;
           run(
-            () => updateIssue({ id: e.id, months: e.months, number: Number(e.number), title: e.title, previewUrl: e.previewUrl, publishedAt: e.date ? new Date(`${e.date}T12:00:00`).toISOString() : null }),
+            () => updateIssue({ id: e.id, months: e.months, title: e.title, previewUrl: e.previewUrl, publishedAt: e.date ? new Date(`${e.date}T12:00:00`).toISOString() : null }),
             "Edição guardada",
             () => setEditing(null),
           );
@@ -325,13 +322,6 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
       >
         {editing && (
           <>
-            <div className="space-y-1.5">
-              <Label>Número da edição *</Label>
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-semibold text-primary">#</span>
-                <Input type="number" min={1} required className="w-28" value={editing.number} onChange={(e) => setEditing({ ...editing, number: e.target.value })} />
-              </div>
-            </div>
             <LocalizedField label="Nome da newsletter" required value={editing.title} onChange={(title) => setEditing({ ...editing, title })} />
             <div className="space-y-1.5">
               <Label>Data de publicação (a que aparece no site)</Label>
@@ -415,7 +405,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
             }
             if (!r.ok) return toast.error(r.error);
             setDraft(null);
-            toast.success(`Edição #${r.number} criada`);
+            toast.success("Edição criada");
             router.refresh();
             // avisa logo todos os subscritores ativos
             if (d.notify && activeCount > 0) await send({ id: r.id });

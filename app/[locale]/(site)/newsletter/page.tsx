@@ -66,7 +66,6 @@ export default async function NewsletterPage({ params }: Props) {
                 label: t("year", { year: key }),
                 issues: list.map((n) => ({
                   id: n.id,
-                  number: n.number,
                   title: n.title[locale],
                   date: t("published", { date: date(n.sentAt) }),
                   pdfUrl: n.pdfUrl,
