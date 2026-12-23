@@ -66,9 +66,8 @@ export default async function ProjectPage({ params }: Props) {
           </Reveal>
           {project.coverUrl && (
             <Reveal delay={0.1} className="mt-10">
-              <div className="relative aspect-[16/9] overflow-hidden rounded-[2rem] border bg-gradient-to-br from-muted to-background">
-                <div className="pointer-events-none absolute left-1/2 top-1/2 size-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/15 blur-[110px]" />
-                <Image src={project.coverUrl} alt={project.name} fill priority sizes="(min-width:1152px) 1088px, 94vw" className="object-contain p-8 drop-shadow-[0_12px_28px_rgba(0,0,0,0.3)] sm:p-12" />
+              <div className="relative aspect-[16/9] overflow-hidden">
+                <Image src={project.coverUrl} alt={project.name} fill priority sizes="(min-width:1152px) 1088px, 94vw" className="object-contain p-8 sm:p-12" />
               </div>
             </Reveal>
           )}

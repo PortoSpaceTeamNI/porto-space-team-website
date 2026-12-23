@@ -34,10 +34,9 @@ export default async function ProjectsPage({ params }: Props) {
             {projects.map((p, i) => (
               <Reveal key={p.id} delay={Math.min(i, 3) * 0.05}>
                 <Link href={`/projects/${p.slug}`} className="group surface block overflow-hidden focus-visible:outline-2 focus-visible:outline-primary">
-                  <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-muted to-background">
-                    <div className="pointer-events-none absolute left-1/2 top-1/2 size-64 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/15 blur-[90px]" />
+                  <div className="relative aspect-[16/10] overflow-hidden">
                     {p.coverUrl && (
-                      <Image src={p.coverUrl} alt={p.name} fill sizes="(min-width:1152px) 540px, (min-width:768px) 48vw, 94vw" className="object-contain p-8 drop-shadow-[0_10px_24px_rgba(0,0,0,0.25)] transition-transform duration-500 group-hover:scale-[1.04] sm:p-10" />
+                      <Image src={p.coverUrl} alt={p.name} fill sizes="(min-width:1152px) 540px, (min-width:768px) 48vw, 94vw" className="object-contain p-8 transition-transform duration-500 group-hover:scale-[1.04] sm:p-10" />
                     )}
                   </div>
                   <div className="flex items-start justify-between gap-4 p-6">
