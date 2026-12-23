@@ -42,7 +42,7 @@ export function NewsletterCard({
           </div>
         )}
         {months && months.length > 0 && (
-          <span className="absolute left-3 top-3 rounded-full bg-background/90 px-2.5 py-1 text-xs font-semibold capitalize text-primary shadow-sm backdrop-blur">{months.join(" · ")}</span>
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-background/90 px-2 py-0.5 text-[10px] font-semibold capitalize leading-4 text-primary shadow-sm backdrop-blur">{months.join(" · ")}</span>
         )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/30 to-transparent" />
       </div>
