@@ -10,7 +10,7 @@
   "hero": {
     "eyebrow": "Mission dispatches",
     "title": "Our newsletter",
-    "description": "Updates from mission control: behind the scenes, technical progress and building hybrid rockets at the University of Porto. No spam, just rockets."
+    "description": "What’s been happening in the team: the projects, the events and the people behind them."
   },
   "form": {
     "name": "Name",
@@ -80,5 +80,6 @@
     "error": "Something went wrong. Please try again later.",
     "home": "Back to home"
   },
-  "year": "Academic year {year}"
+  "year": "Academic year {year}",
+  "yearsLabel": "Academic year"
 }

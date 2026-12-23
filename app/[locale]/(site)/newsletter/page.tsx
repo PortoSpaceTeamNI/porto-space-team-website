@@ -4,7 +4,7 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { db, schema } from "@/db";
 import type { Locale } from "@/i18n/routing";
 import { Reveal } from "@/components/shared/reveal";
-import { NewsletterCard } from "@/components/site/newsletter-card";
+import { NewsletterBrowser } from "@/components/site/newsletter-browser";
 import { PageHero } from "@/components/site/page-hero";
 import { pageMetadata } from "@/lib/seo";
 import { SubscribeForm } from "./subscribe-form";
@@ -44,38 +44,38 @@ export default async function NewsletterPage({ params }: Props) {
     [...ms]
       .sort((a, b) => ((a + 3) % 12) - ((b + 3) % 12))
       .map((m) => new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2000, m - 1, 15))).replace(".", ""));
+  // abre no ano letivo atual; se não tiver edições, no mais recente que tenha
+  const nowD = new Date();
+  const curStart = nowD.getMonth() >= 8 ? nowD.getFullYear() : nowD.getFullYear() - 1;
+  const curKey = `${curStart}/${String(curStart + 1).slice(2)}`;
+  const initialYear = years.some(([k]) => k === curKey) ? curKey : (years[0]?.[0] ?? curKey);
   const date = (d: Date | null) => (d ? format.dateTime(d, { day: "numeric", month: "long", year: "numeric" }) : "");
 
   return (
     <>
       <PageHero eyebrow={t("hero.eyebrow")} title={t("hero.title")} description={t("hero.description")} />
       {issues.length > 0 && (
-        <section className="container-pst space-y-12 pt-12 sm:pt-16" aria-label={t("latest.title")}>
-          {years.map(([year, list]) => (
-            <div key={year}>
-              <Reveal>
-                <p className="eyebrow">{t("year", { year })}</p>
-              </Reveal>
-              <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {list.map((n, i) => (
-                  <li key={n.id}>
-                    <Reveal delay={Math.min(i, 3) * 0.05} className="h-full">
-                      <NewsletterCard
-                        number={n.number}
-                        featured={n.id === issues[0].id}
-                        title={n.title[locale]}
-                        date={t("published", { date: date(n.sentAt) })}
-                        pdfUrl={n.pdfUrl}
-                        previewUrl={n.previewUrl}
-                        readLabel={t("latest.read")}
-                        months={monthLabels(n.months)}
-                      />
-                    </Reveal>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+        <section className="container-pst pt-12 sm:pt-16" aria-label={t("latest.title")}>
+          <Reveal>
+            <NewsletterBrowser
+              initial={initialYear}
+              ariaLabel={t("yearsLabel")}
+              readLabel={t("latest.read")}
+              years={years.map(([key, list]) => ({
+                key,
+                label: t("year", { year: key }),
+                issues: list.map((n) => ({
+                  id: n.id,
+                  number: n.number,
+                  title: n.title[locale],
+                  date: t("published", { date: date(n.sentAt) }),
+                  pdfUrl: n.pdfUrl,
+                  previewUrl: n.previewUrl,
+                  months: monthLabels(n.months),
+                })),
+              }))}
+            />
+          </Reveal>
         </section>
       )}
 

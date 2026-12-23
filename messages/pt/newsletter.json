@@ -10,7 +10,7 @@
   "hero": {
     "eyebrow": "Atualizações da missão",
     "title": "A nossa newsletter",
-    "description": "Novidades do centro de comando: bastidores, progresso técnico e a construção de foguetes híbridos na Universidade do Porto. Sem spam, só foguetes."
+    "description": "O que anda a acontecer na equipa: os projetos, os eventos e as pessoas por trás deles."
   },
   "form": {
     "name": "Nome",
@@ -80,5 +80,6 @@
     "error": "Ocorreu um erro. Tenta novamente mais tarde.",
     "home": "Voltar ao início"
   },
-  "year": "Ano letivo {year}"
+  "year": "Ano letivo {year}",
+  "yearsLabel": "Ano letivo"
 }
