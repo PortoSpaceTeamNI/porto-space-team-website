@@ -1,0 +1,1 @@
+ALTER TABLE "newsletter" ADD COLUMN "months" jsonb DEFAULT '[]'::jsonb NOT NULL;

@@ -40,6 +40,10 @@ export default async function NewsletterPage({ params }: Props) {
     if (g) g[1].push(n);
     else years.push([key, [n]]);
   }
+  const monthLabels = (ms: number[]) =>
+    [...ms]
+      .sort((a, b) => ((a + 3) % 12) - ((b + 3) % 12))
+      .map((m) => new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2000, m - 1, 15))).replace(".", ""));
   const date = (d: Date | null) => (d ? format.dateTime(d, { day: "numeric", month: "long", year: "numeric" }) : "");
 
   return (
@@ -64,6 +68,7 @@ export default async function NewsletterPage({ params }: Props) {
                         pdfUrl={n.pdfUrl}
                         previewUrl={n.previewUrl}
                         readLabel={t("latest.read")}
+                        months={monthLabels(n.months)}
                       />
                     </Reveal>
                   </li>

@@ -26,8 +26,11 @@ const blobUrl = (u: string) => {
   }
 };
 
+const monthsInput = z.array(z.number().int().min(1).max(12)).max(12);
+
 const issue = z.object({
   title: loc,
+  months: monthsInput.optional(),
   previewUrl: z.string().url().refine(blobUrl, "Imagem inválida: carrega o ficheiro pelo painel").nullable().optional(),
   // só PDFs carregados para o nosso Blob público (evita links arbitrários em emails enviados a todos os subscritores)
   pdfUrl: z
@@ -54,7 +57,7 @@ export async function createIssue(data: z.input<typeof issue>) {
       try {
         const [row] = await db
           .insert(schema.newsletter)
-          .values({ ...values, number: max + 1 })
+          .values({ ...values, months: values.months ?? [], number: max + 1 })
           .returning({ id: schema.newsletter.id, number: schema.newsletter.number });
         return row;
       } catch (e) {
@@ -67,6 +70,7 @@ export async function createIssue(data: z.input<typeof issue>) {
 
 const editInput = z.object({
   id: idSchema,
+  months: monthsInput,
   number: z.number().int("O número tem de ser inteiro").min(1, "O número tem de ser 1 ou mais").max(9999),
   title: loc,
   previewUrl: z.string().url().refine(blobUrl, "Imagem inválida: carrega o ficheiro pelo painel").nullable(),

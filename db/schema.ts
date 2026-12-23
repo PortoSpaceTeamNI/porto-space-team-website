@@ -375,6 +375,8 @@ export const newsletter = pgTable("newsletter", {
   pdfUrl: text("pdf_url").notNull(),
   /** Imagem de pré-visualização (1.ª página) para os cartões do site */
   previewUrl: text("preview_url"),
+  /** Meses a que a edição se refere (1–12), para as etiquetas */
+  months: jsonb("months").$type<number[]>().notNull().default([]),
   sentAt: timestamp("sent_at", { withTimezone: true }),
   sentCount: integer("sent_count").notNull().default(0),
   createdAt: createdAt(),

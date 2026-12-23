@@ -10,6 +10,7 @@ export function NewsletterCard({
   pdfUrl,
   previewUrl,
   readLabel,
+  months,
   featured,
 }: {
   number: number;
@@ -18,6 +19,7 @@ export function NewsletterCard({
   pdfUrl: string;
   previewUrl: string | null;
   readLabel: string;
+  months?: string[];
   featured?: boolean;
 }) {
   return (
@@ -46,7 +48,14 @@ export function NewsletterCard({
       </div>
       <div className="flex flex-1 flex-col p-5">
         <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{date}</p>
+        {months && months.length > 0 && (
+          <p className="mt-2 flex flex-wrap gap-1.5">
+            {months.map((m) => (
+              <span key={m} className="rounded-full border px-2.5 py-0.5 text-xs capitalize text-muted-foreground">{m}</span>
+            ))}
+          </p>
+        )}
+        <p className="mt-2 text-sm text-muted-foreground">{date}</p>
         <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary">
           {readLabel} <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
         </span>

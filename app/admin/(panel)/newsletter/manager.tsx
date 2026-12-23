@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { addSubscribers, createIssue, deleteIssue, removeSubscriber, sendIssueChunk, updateIssue } from "../../_actions/newsletter";
+import { MonthPicker } from "./month-picker";
 import { ImageUpload } from "../../_components/image-upload";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
 import { FormDialog } from "../../_components/form-dialog";
@@ -21,7 +22,7 @@ import { emptyLocalized, LocalizedField, type Localized } from "../../_component
 import { useAction } from "../../_components/use-action";
 
 type Sub = { id: string; email: string; name: string; locale: string; source: string; confirmed: boolean; subscribedAt: string; active: boolean };
-type Issue = { id: string; number: number; title: Localized; pdfUrl: string; previewUrl: string | null; createdAt: string; sentAt: string | null; sentCount: number };
+type Issue = { id: string; number: number; title: Localized; pdfUrl: string; previewUrl: string | null; months: number[]; createdAt: string; sentAt: string | null; sentCount: number };
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("pt-PT", { dateStyle: "medium", timeZone: "Europe/Lisbon" });
 
@@ -36,6 +37,8 @@ function exportCsv(subs: Sub[]) {
   URL.revokeObjectURL(a.href);
 }
 
+const MONTH_NAMES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+const monthsSorted = (ms: number[]) => [...ms].sort((a, b) => ((a + 3) % 12) - ((b + 3) % 12));
 const toDateInput = (iso: string) => {
   const d = new Date(iso);
   const p = (n: number) => String(n).padStart(2, "0");
@@ -46,8 +49,8 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
   const router = useRouter();
   const { run, pending } = useAction();
   const [q, setQ] = useState("");
-  const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; previewUrl: string | null; fileName: string; notify: boolean } | null>(null);
-  const [editing, setEditing] = useState<{ id: string; number: string; title: Localized; previewUrl: string | null; date: string } | null>(null);
+  const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; previewUrl: string | null; months: number[]; fileName: string; notify: boolean } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; number: string; title: Localized; previewUrl: string | null; months: number[]; date: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
@@ -130,7 +133,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
 
         <TabsContent value="issues" className="mt-4 space-y-3">
           <div className="flex justify-end">
-            <Button onClick={() => setDraft({ title: emptyLocalized(), pdfUrl: null, previewUrl: null, fileName: "", notify: true })}><Plus /> Nova edição</Button>
+            <Button onClick={() => setDraft({ title: emptyLocalized(), pdfUrl: null, previewUrl: null, months: [], fileName: "", notify: true })}><Plus /> Nova edição</Button>
           </div>
           {years.map(([year, list]) => (
             <section key={year} aria-label={`Ano letivo ${year}`} className="space-y-3 pt-2">
@@ -151,6 +154,11 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
                       <div className="min-w-0">
                         <p className="font-medium">{i.title.pt}</p>
                         <p className="text-sm text-muted-foreground">{i.title.en}</p>
+                        {i.months.length > 0 && (
+                          <p className="mt-1.5 flex flex-wrap gap-1">
+                            {monthsSorted(i.months).map((m) => <Badge key={m} variant="outline">{MONTH_NAMES[m - 1]}</Badge>)}
+                          </p>
+                        )}
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                           {i.sentAt ? <Badge variant="secondary">Publicada a {fmt(i.sentAt)} · {i.sentCount} emails</Badge> : <Badge variant="outline">Rascunho</Badge>}
                           <a href={i.pdfUrl} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">Ver PDF</a>
@@ -161,7 +169,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
                     variant="ghost"
                     size="icon-sm"
                     aria-label="Editar"
-                    onClick={() => setEditing({ id: i.id, number: String(i.number), title: i.title, previewUrl: i.previewUrl, date: i.sentAt ? toDateInput(i.sentAt) : "" })}
+                    onClick={() => setEditing({ id: i.id, number: String(i.number), title: i.title, previewUrl: i.previewUrl, months: i.months, date: i.sentAt ? toDateInput(i.sentAt) : "" })}
                   >
                     <Pencil />
                   </Button>
@@ -238,7 +246,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
           if (!editing) return;
           const e = editing;
           run(
-            () => updateIssue({ id: e.id, number: Number(e.number), title: e.title, previewUrl: e.previewUrl, publishedAt: e.date ? new Date(`${e.date}T12:00:00`).toISOString() : null }),
+            () => updateIssue({ id: e.id, months: e.months, number: Number(e.number), title: e.title, previewUrl: e.previewUrl, publishedAt: e.date ? new Date(`${e.date}T12:00:00`).toISOString() : null }),
             "Edição guardada",
             () => setEditing(null),
           );
@@ -259,6 +267,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
               <Input type="date" value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} />
               <p className="text-xs text-muted-foreground">Só muda o que se vê no site e a ordem das edições. Não envia emails. Se a apagares, a edição deixa de aparecer no site.</p>
             </div>
+            <MonthPicker value={editing.months} onChange={(months) => setEditing({ ...editing, months })} />
             <ImageUpload label="Pré-visualização (imagem da 1.ª página)" folder="newsletter" value={editing.previewUrl} onChange={(previewUrl) => setEditing({ ...editing, previewUrl })} />
           </>
         )}
@@ -327,7 +336,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
           void (async () => {
             let r: Awaited<ReturnType<typeof createIssue>>;
             try {
-              r = await createIssue({ title: d.title, pdfUrl: d.pdfUrl!, previewUrl: d.previewUrl });
+              r = await createIssue({ title: d.title, pdfUrl: d.pdfUrl!, previewUrl: d.previewUrl, months: d.months });
             } catch {
               return toast.error("Erro de ligação. Tenta novamente.");
             } finally {
@@ -345,6 +354,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
         {draft && (
           <>
             <LocalizedField label="Título" required value={draft.title} onChange={(title) => setDraft({ ...draft, title })} />
+            <MonthPicker value={draft.months} onChange={(months) => setDraft({ ...draft, months })} />
             <ImageUpload label="Pré-visualização (imagem da 1.ª página, opcional)" folder="newsletter" value={draft.previewUrl} onChange={(previewUrl) => setDraft({ ...draft, previewUrl })} />
             <div className="space-y-1.5">
               <Label>PDF (máx. 25 MB) *</Label>

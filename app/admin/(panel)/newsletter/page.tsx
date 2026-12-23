@@ -37,6 +37,7 @@ export default async function NewsletterPage() {
           title: i.title,
           pdfUrl: i.pdfUrl,
           previewUrl: i.previewUrl,
+          months: i.months,
           createdAt: i.createdAt.toISOString(),
           sentAt: i.sentAt?.toISOString() ?? null,
           sentCount: i.sentCount,
