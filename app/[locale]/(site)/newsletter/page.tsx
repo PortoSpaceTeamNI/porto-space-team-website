@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { desc, isNotNull } from "drizzle-orm";
-import { ArrowRight, FileText } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { db, schema } from "@/db";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/shared/reveal";
+import { NewsletterCard } from "@/components/site/newsletter-card";
 import { PageHero } from "@/components/site/page-hero";
 import { pageMetadata } from "@/lib/seo";
 import { SubscribeForm } from "./subscribe-form";
@@ -31,14 +31,41 @@ export default async function NewsletterPage({ params }: Props) {
     .from(schema.newsletter)
     .where(isNotNull(schema.newsletter.sentAt))
     .orderBy(desc(schema.newsletter.sentAt))
-    .limit(4)
+    .limit(8)
     .catch(() => []);
-  const [latest, ...past] = issues;
   const date = (d: Date | null) => (d ? format.dateTime(d, { day: "numeric", month: "long", year: "numeric" }) : "");
 
   return (
     <>
       <PageHero eyebrow={t("hero.eyebrow")} title={t("hero.title")} description={t("hero.description")} />
+      {issues.length > 0 && (
+        <section className="container-pst pt-12 sm:pt-16" aria-label={t("latest.title")}>
+          <Reveal>
+            <p className="eyebrow">{t("latest.eyebrow")}</p>
+          </Reveal>
+          <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {issues.map((n, i) => (
+              <li key={n.id}>
+                <Reveal delay={Math.min(i, 3) * 0.05} className="h-full">
+                  <NewsletterCard
+                    number={n.number}
+                    featured={i === 0}
+                    title={n.title[locale]}
+                    date={t("published", { date: date(n.sentAt) })}
+                    pdfUrl={n.pdfUrl}
+                    previewUrl={n.previewUrl}
+                    readLabel={t("latest.read")}
+                  />
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+          <Link href="/newsletter/archive" className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+            {t("past.viewAll")} <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </section>
+      )}
+
       <section className="container-pst py-16 sm:py-20">
         <div className="mx-auto max-w-2xl">
           <Reveal>
@@ -47,55 +74,11 @@ export default async function NewsletterPage({ params }: Props) {
         </div>
       </section>
 
-      <section className="container-pst pb-24">
-        {!latest ? (
+      {issues.length === 0 && (
+        <section className="container-pst pb-24">
           <p className="mx-auto max-w-2xl text-center text-muted-foreground">{t("empty")}</p>
-        ) : (
-          <div className="space-y-10">
-            <Reveal>
-              <p className="eyebrow">{t("latest.eyebrow")}</p>
-              <div className="surface mt-4 flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-                <div className="flex items-start gap-4">
-                  <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                    <FileText className="size-6" aria-hidden />
-                  </span>
-                  <div>
-                    <h2 className="text-xl font-semibold tracking-tight">{latest.title[locale]}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">{t("published", { date: date(latest.sentAt) })}</p>
-                  </div>
-                </div>
-                <Button asChild>
-                  <a href={latest.pdfUrl} target="_blank" rel="noopener noreferrer">
-                    {t("latest.read")} <ArrowRight />
-                  </a>
-                </Button>
-              </div>
-            </Reveal>
-
-            {past.length > 0 && (
-              <Reveal>
-                <h2 className="text-xl font-semibold tracking-tight">{t("past.title")}</h2>
-                <ul className="mt-4 divide-y rounded-2xl border bg-card/70">
-                  {past.map((n) => (
-                    <li key={n.id}>
-                      <a href={n.pdfUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-muted/50">
-                        <span className="min-w-0">
-                          <span className="block truncate font-medium">{n.title[locale]}</span>
-                          <span className="text-sm text-muted-foreground">{t("published", { date: date(n.sentAt) })}</span>
-                        </span>
-                        <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </Reveal>
-            )}
-            <Link href="/newsletter/archive" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-              {t("past.viewAll")} <ArrowRight className="size-4" aria-hidden />
-            </Link>
-          </div>
-        )}
-      </section>
+        </section>
+      )}
     </>
   );
 }

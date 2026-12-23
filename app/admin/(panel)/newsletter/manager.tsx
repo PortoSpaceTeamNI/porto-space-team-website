@@ -1,7 +1,7 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
-import { Download, FileText, Loader2, Plus, Search, Send, Trash2, UserPlus } from "lucide-react";
+import { Download, FileText, Loader2, Pencil, Plus, Search, Send, Trash2, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -13,14 +13,15 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { addSubscribers, createIssue, deleteIssue, removeSubscriber, sendIssueChunk } from "../../_actions/newsletter";
+import { addSubscribers, createIssue, deleteIssue, removeSubscriber, sendIssueChunk, updateIssue } from "../../_actions/newsletter";
+import { ImageUpload } from "../../_components/image-upload";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
 import { FormDialog } from "../../_components/form-dialog";
 import { emptyLocalized, LocalizedField, type Localized } from "../../_components/localized-field";
 import { useAction } from "../../_components/use-action";
 
 type Sub = { id: string; email: string; name: string; locale: string; source: string; confirmed: boolean; subscribedAt: string; active: boolean };
-type Issue = { id: string; number: number; title: Localized; pdfUrl: string; sentAt: string | null; sentCount: number };
+type Issue = { id: string; number: number; title: Localized; pdfUrl: string; previewUrl: string | null; sentAt: string | null; sentCount: number };
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("pt-PT", { dateStyle: "medium", timeZone: "Europe/Lisbon" });
 
@@ -35,11 +36,18 @@ function exportCsv(subs: Sub[]) {
   URL.revokeObjectURL(a.href);
 }
 
+const toDateInput = (iso: string) => {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
 export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[]; issues: Issue[] }) {
   const router = useRouter();
   const { run, pending } = useAction();
   const [q, setQ] = useState("");
-  const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; fileName: string; notify: boolean } | null>(null);
+  const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; previewUrl: string | null; fileName: string; notify: boolean } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; number: string; title: Localized; previewUrl: string | null; date: string } | null>(null);
   const [uploading, setUploading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
@@ -110,7 +118,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
 
         <TabsContent value="issues" className="mt-4 space-y-3">
           <div className="flex justify-end">
-            <Button onClick={() => setDraft({ title: emptyLocalized(), pdfUrl: null, fileName: "", notify: true })}><Plus /> Nova edição</Button>
+            <Button onClick={() => setDraft({ title: emptyLocalized(), pdfUrl: null, previewUrl: null, fileName: "", notify: true })}><Plus /> Nova edição</Button>
           </div>
           {issues.map((i) => (
             <Card key={i.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
@@ -124,6 +132,14 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
                 </div>
               </div>
               <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Editar"
+                  onClick={() => setEditing({ id: i.id, number: String(i.number), title: i.title, previewUrl: i.previewUrl, date: i.sentAt ? toDateInput(i.sentAt) : "" })}
+                >
+                  <Pencil />
+                </Button>
                 <ConfirmDialog
                   title={i.sentAt ? "Enviar novamente?" : "Enviar esta edição?"}
                   description={`Vai ser enviada para ${activeCount} subscritores ativos, cada um na sua língua.${i.sentAt ? " Quem já a recebeu não recebe duplicados; só serão tentados os que falharam e os novos subscritores." : ""}`}
@@ -184,6 +200,40 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
         </TabsContent>
       </Tabs>
 
+      <FormDialog
+        open={!!editing}
+        onClose={() => setEditing(null)}
+        title={editing ? `Editar edição #${editing.number || "?"}` : "Editar edição"}
+        pending={pending}
+        onSubmit={() => {
+          if (!editing) return;
+          const e = editing;
+          run(
+            () => updateIssue({ id: e.id, number: Number(e.number), title: e.title, previewUrl: e.previewUrl, publishedAt: e.date ? new Date(`${e.date}T12:00:00`).toISOString() : null }),
+            "Edição guardada",
+            () => setEditing(null),
+          );
+        }}
+      >
+        {editing && (
+          <>
+            <div className="space-y-1.5">
+              <Label>Número da edição *</Label>
+              <div className="flex items-center gap-2">
+                <span className="text-lg font-semibold text-primary">#</span>
+                <Input type="number" min={1} required className="w-28" value={editing.number} onChange={(e) => setEditing({ ...editing, number: e.target.value })} />
+              </div>
+            </div>
+            <LocalizedField label="Nome da newsletter" required value={editing.title} onChange={(title) => setEditing({ ...editing, title })} />
+            <div className="space-y-1.5">
+              <Label>Data de publicação (a que aparece no site)</Label>
+              <Input type="date" value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} />
+              <p className="text-xs text-muted-foreground">Só muda o que se vê no site e a ordem das edições. Não envia emails. Se a apagares, a edição deixa de aparecer no site.</p>
+            </div>
+            <ImageUpload label="Pré-visualização (imagem da 1.ª página)" folder="newsletter" value={editing.previewUrl} onChange={(previewUrl) => setEditing({ ...editing, previewUrl })} />
+          </>
+        )}
+      </FormDialog>
       <FormDialog
         open={!!adding}
         onClose={() => setAdding(null)}
@@ -248,7 +298,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
           void (async () => {
             let r: Awaited<ReturnType<typeof createIssue>>;
             try {
-              r = await createIssue({ title: d.title, pdfUrl: d.pdfUrl! });
+              r = await createIssue({ title: d.title, pdfUrl: d.pdfUrl!, previewUrl: d.previewUrl });
             } catch {
               return toast.error("Erro de ligação. Tenta novamente.");
             } finally {
@@ -266,6 +316,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
         {draft && (
           <>
             <LocalizedField label="Título" required value={draft.title} onChange={(title) => setDraft({ ...draft, title })} />
+            <ImageUpload label="Pré-visualização (imagem da 1.ª página, opcional)" folder="newsletter" value={draft.previewUrl} onChange={(previewUrl) => setDraft({ ...draft, previewUrl })} />
             <div className="space-y-1.5">
               <Label>PDF (máx. 25 MB) *</Label>
               <div className="flex items-center gap-3">

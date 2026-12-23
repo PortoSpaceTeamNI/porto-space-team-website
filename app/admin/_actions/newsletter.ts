@@ -2,6 +2,7 @@
 
 import { and, asc, count, eq, isNotNull, isNull, like, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { siteUrl } from "@/lib/env";
@@ -16,8 +17,18 @@ export async function removeSubscriber(id: string) {
   });
 }
 
+const blobUrl = (u: string) => {
+  try {
+    const x = new URL(u);
+    return x.protocol === "https:" && x.hostname.endsWith(".public.blob.vercel-storage.com");
+  } catch {
+    return false;
+  }
+};
+
 const issue = z.object({
   title: loc,
+  previewUrl: z.string().url().refine(blobUrl, "Imagem inválida: carrega o ficheiro pelo painel").nullable().optional(),
   // só PDFs carregados para o nosso Blob público (evita links arbitrários em emails enviados a todos os subscritores)
   pdfUrl: z
     .string()
@@ -51,6 +62,33 @@ export async function createIssue(data: z.input<typeof issue>) {
       }
     }
     throw new Error("Não foi possível numerar a edição");
+  });
+}
+
+const editInput = z.object({
+  id: idSchema,
+  number: z.number().int("O número tem de ser inteiro").min(1, "O número tem de ser 1 ou mais").max(9999),
+  title: loc,
+  previewUrl: z.string().url().refine(blobUrl, "Imagem inválida: carrega o ficheiro pelo painel").nullable(),
+  /** Data de publicação mostrada no site (ISO). null = não publicada no site */
+  publishedAt: z.string().datetime().nullable(),
+});
+
+/** Edita título, pré-visualização e data de publicação (não envia emails). */
+export async function updateIssue(data: z.input<typeof editInput>) {
+  return guarded("newsletter:manage", async () => {
+    const { id, publishedAt, ...rest } = editInput.parse(data);
+    const [clash] = await db
+      .select({ id: schema.newsletter.id })
+      .from(schema.newsletter)
+      .where(and(eq(schema.newsletter.number, rest.number), sql`${schema.newsletter.id} <> ${id}`));
+    if (clash) throw new z.ZodError([{ code: "custom", path: ["number"], message: `Já existe a edição #${rest.number}` }]);
+    await db
+      .update(schema.newsletter)
+      .set({ ...rest, sentAt: publishedAt ? new Date(publishedAt) : null })
+      .where(eq(schema.newsletter.id, id));
+    revalidatePath("/[locale]/newsletter", "page");
+    revalidatePath("/[locale]/newsletter/archive", "page");
   });
 }
 

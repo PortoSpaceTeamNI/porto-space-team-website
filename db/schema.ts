@@ -373,6 +373,8 @@ export const newsletter = pgTable("newsletter", {
   number: integer("number").notNull().unique(),
   title: jsonb("title").$type<Localized>().notNull(),
   pdfUrl: text("pdf_url").notNull(),
+  /** Imagem de pré-visualização (1.ª página) para os cartões do site */
+  previewUrl: text("preview_url"),
   sentAt: timestamp("sent_at", { withTimezone: true }),
   sentCount: integer("sent_count").notNull().default(0),
   createdAt: createdAt(),

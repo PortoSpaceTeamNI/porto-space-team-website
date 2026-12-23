@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { desc, isNotNull } from "drizzle-orm";
-import { ArrowLeft, ArrowUpRight, FileText } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { db, schema } from "@/db";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { Reveal } from "@/components/shared/reveal";
+import { NewsletterCard } from "@/components/site/newsletter-card";
 import { PageHero } from "@/components/site/page-hero";
 import { pageMetadata } from "@/lib/seo";
 
@@ -44,16 +45,14 @@ export default async function NewsletterArchivePage({ params }: Props) {
             {issues.map((n, i) => (
               <li key={n.id}>
                 <Reveal delay={Math.min(i, 5) * 0.04} className="h-full">
-                  <a href={n.pdfUrl} target="_blank" rel="noopener noreferrer" className="surface group flex h-full flex-col p-6 transition-colors hover:border-primary/40">
-                    <FileText className="size-6 text-primary" aria-hidden />
-                    <h2 className="mt-4 text-lg font-semibold tracking-tight">{n.title[locale]}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {t("published", { date: n.sentAt ? format.dateTime(n.sentAt, { day: "numeric", month: "long", year: "numeric" }) : "" })}
-                    </p>
-                    <span className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-primary">
-                      {t("latest.read")} <ArrowUpRight className="size-4" aria-hidden />
-                    </span>
-                  </a>
+                  <NewsletterCard
+                    number={n.number}
+                    title={n.title[locale]}
+                    date={t("published", { date: n.sentAt ? format.dateTime(n.sentAt, { day: "numeric", month: "long", year: "numeric" }) : "" })}
+                    pdfUrl={n.pdfUrl}
+                    previewUrl={n.previewUrl}
+                    readLabel={t("latest.read")}
+                  />
                 </Reveal>
               </li>
             ))}
