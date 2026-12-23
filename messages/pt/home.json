@@ -35,12 +35,12 @@
     "groups": {
       "invictus": "INVICTUS",
       "icarus": "ICARUS",
-      "team": "Operações e Marketing"
+      "team": "Gestão"
     },
     "groupsSub": {
       "invictus": "Rocket project",
       "icarus": "Satellite project",
-      "team": "Gestão e comunicação"
+      "team": "Comunicação e Parcerias"
     },
     "count": "{n} departamentos"
   },

@@ -7,6 +7,7 @@ import { SponsorsGrid } from "@/components/site/sponsors-grid";
 import { Reveal } from "@/components/shared/reveal";
 import { Countdown } from "@/components/site/countdown";
 import { groupDepartments } from "@/lib/department-groups";
+import { cn } from "@/lib/utils";
 import { getDepartments, getHomeSettings, getNextCompetition, getProjects, getSiteStats, getSponsors } from "@/lib/data";
 import type { Metadata } from "next";
 import type { Locale } from "@/i18n/routing";
@@ -203,9 +204,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
             {projects.slice(0, 4).map((p, i) => (
               <Reveal key={p.id} delay={i * 0.05}>
                 <Link href={`/projects/${p.slug}`} className="group surface block overflow-hidden">
-                  <div className="relative aspect-[16/10] bg-muted">
+                  <div className={cn("relative aspect-[16/10]", p.slug === "invictus" ? "bg-white" : "bg-muted")}>
                     {p.coverUrl && (
-                      <Image src={p.coverUrl} alt="" fill sizes="(min-width:768px) 50vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                      <Image src={p.coverUrl} alt="" fill sizes="(min-width:768px) 50vw, 100vw" className="object-contain p-6 transition-transform duration-500 group-hover:scale-[1.03] sm:p-8" />
                     )}
                   </div>
                   <div className="flex items-center justify-between gap-4 p-6">
