@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { can } from "@/lib/authz";
 import { ReadOnly } from "../../_components/read-only";
@@ -20,20 +20,28 @@ export default async function NewsletterPage() {
   ]);
   // quem já recebeu cada edição (por subscritor), a partir do registo de emails enviados
   const sentLog = await db
-    .select({ key: schema.emailLog.dedupeKey })
+    .select({ key: schema.emailLog.dedupeKey, to: schema.emailLog.to, at: schema.emailLog.createdAt })
     .from(schema.emailLog)
-    .where(and(eq(schema.emailLog.template, "newsletter-issue"), eq(schema.emailLog.status, "sent")));
-  const receivedBy: Record<string, string[]> = {};
-  for (const { key } of sentLog) {
+    .where(and(eq(schema.emailLog.template, "newsletter-issue"), eq(schema.emailLog.status, "sent")))
+    .orderBy(asc(schema.emailLog.createdAt));
+  // por edição e subscritor: email e datas de cada envio (um reenvio forçado soma uma data)
+  const byIssue: Record<string, Map<string, { subId: string; email: string; dates: string[] }>> = {};
+  for (const { key, to, at } of sentLog) {
     const [, issueId, subId] = (key ?? "").split(":");
-    if (issueId && subId) (receivedBy[issueId] ??= []).push(subId);
+    if (!issueId || !subId) continue;
+    const m = (byIssue[issueId] ??= new Map());
+    const row = m.get(subId) ?? { subId, email: to, dates: [] };
+    row.dates.push(at.toISOString());
+    m.set(subId, row);
   }
+  const deliveries: Record<string, { subId: string; email: string; dates: string[] }[]> = {};
+  for (const [issueId, m] of Object.entries(byIssue)) deliveries[issueId] = [...m.values()];
   const queueRows = await db
-    .select({ issueId: schema.newsletterQueue.newsletterId })
+    .select({ issueId: schema.newsletterQueue.newsletterId, subId: schema.newsletterQueue.subscriberId })
     .from(schema.newsletterQueue)
     .where(eq(schema.newsletterQueue.status, "pending"));
-  const queued: Record<string, number> = {};
-  for (const { issueId } of queueRows) queued[issueId] = (queued[issueId] ?? 0) + 1;
+  const queued: Record<string, string[]> = {};
+  for (const { issueId, subId } of queueRows) (queued[issueId] ??= []).push(subId);
   const budgetToday = await newsletterBudget();
   const extraYears = Array.isArray(yearsRow[0]?.value) ? (yearsRow[0].value as string[]) : [];
   return (
@@ -42,7 +50,7 @@ export default async function NewsletterPage() {
       <ReadOnly enabled={!can(session.role, "newsletter:manage")}>
       <NewsletterManager
         extraYears={extraYears}
-        receivedBy={receivedBy}
+        deliveries={deliveries}
         queued={queued}
         budgetToday={budgetToday}
         subscribers={subs.map((s) => ({

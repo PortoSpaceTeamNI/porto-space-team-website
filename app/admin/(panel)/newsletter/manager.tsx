@@ -1,13 +1,14 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
-import { Download, FileText, Loader2, Pencil, Plus, Search, Send, Trash2, UserPlus } from "lucide-react";
+import { Download, FileText, Loader2, Pencil, Plus, Search, Send, Trash2, UserPlus, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,6 +38,9 @@ function exportCsv(subs: Sub[]) {
   URL.revokeObjectURL(a.href);
 }
 
+type Delivery = { subId: string; email: string; dates: string[] };
+const fmtDateTime = (iso: string) => new Date(iso).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Lisbon" });
+
 const MONTH_NAMES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const monthsSorted = (ms: number[]) => [...ms].sort((a, b) => ((a + 3) % 12) - ((b + 3) % 12));
 const toDateInput = (iso: string) => {
@@ -45,13 +49,14 @@ const toDateInput = (iso: string) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-export function NewsletterManager({ subscribers, issues, extraYears, receivedBy, queued, budgetToday }: { subscribers: Sub[]; issues: Issue[]; extraYears: string[]; receivedBy: Record<string, string[]>; queued: Record<string, number>; budgetToday: number }) {
+export function NewsletterManager({ subscribers, issues, extraYears, deliveries, queued, budgetToday }: { subscribers: Sub[]; issues: Issue[]; extraYears: string[]; deliveries: Record<string, Delivery[]>; queued: Record<string, string[]>; budgetToday: number }) {
   const router = useRouter();
   const { run, pending } = useAction();
   const [q, setQ] = useState("");
   const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; previewUrl: string | null; months: number[]; fileName: string; year: string; date: string } | null>(null);
   const [editing, setEditing] = useState<{ id: string; title: Localized; previewUrl: string | null; months: number[]; date: string } | null>(null);
   const [sendFor, setSendFor] = useState<Issue | null>(null);
+  const [recipientsFor, setRecipientsFor] = useState<Issue | null>(null);
   const [mode, setMode] = useState<"new" | "all" | "pick">("new");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [pickQ, setPickQ] = useState("");
@@ -91,7 +96,7 @@ export function NewsletterManager({ subscribers, issues, extraYears, receivedBy,
   };
 
   // envio: quem recebe com as opções atuais
-  const received = new Set(sendFor ? (receivedBy[sendFor.id] ?? []) : []);
+  const received = new Set(sendFor ? (deliveries[sendFor.id] ?? []).map((d) => d.subId) : []);
   const eligible = subscribers.filter((s) => s.active && s.confirmed);
   const pendingCount = eligible.filter((s) => !received.has(s.id)).length;
   const recipients = eligible.filter((s) => (mode === "pick" ? picked.has(s.id) : mode === "new" ? !received.has(s.id) : true));
@@ -190,7 +195,7 @@ export function NewsletterManager({ subscribers, issues, extraYears, receivedBy,
                       <div className="min-w-0">
                         <p className="font-medium">{i.title.pt}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                          {i.sentAt ? <Badge variant="secondary">No site desde {fmt(i.sentAt)}</Badge> : <Badge variant="outline">Fora do site</Badge>}{i.sentCount > 0 ? <Badge variant="secondary">Enviada a {i.sentCount} pessoas</Badge> : <Badge variant="outline">Por enviar</Badge>}{(queued[i.id] ?? 0) > 0 && <Badge>Na fila: {queued[i.id]}</Badge>}
+                          {i.sentAt ? <Badge variant="secondary">No site desde {fmt(i.sentAt)}</Badge> : <Badge variant="outline">Fora do site</Badge>}{i.sentCount > 0 ? <Badge variant="secondary">Enviada a {i.sentCount} pessoas</Badge> : <Badge variant="outline">Por enviar</Badge>}{(queued[i.id]?.length ?? 0) > 0 && <Badge>Na fila: {queued[i.id].length}</Badge>}
                           <a href={i.pdfUrl} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">Ver PDF</a>
                         </div>
                       </div>
@@ -203,7 +208,10 @@ export function NewsletterManager({ subscribers, issues, extraYears, receivedBy,
                   >
                     <Pencil />
                   </Button>
-                  {(queued[i.id] ?? 0) > 0 && (
+                  <Button variant="ghost" size="icon-sm" aria-label="Ver destinatários" title="Quem recebeu e quem falta" onClick={() => setRecipientsFor(i)}>
+                    <Users />
+                  </Button>
+                  {(queued[i.id]?.length ?? 0) > 0 && (
                     <Button variant="outline" size="sm" disabled={!!sendingId || budgetToday <= 0} onClick={() => void send(i)} title={budgetToday <= 0 ? "Hoje já não há emails livres; segue amanhã" : "Envia já o que ainda cabe hoje"}>
                       <Send /> Continuar envio
                     </Button>
@@ -288,6 +296,60 @@ export function NewsletterManager({ subscribers, issues, extraYears, receivedBy,
           </p>
         </div>
       </FormDialog>
+      <Dialog open={!!recipientsFor} onOpenChange={(o) => !o && setRecipientsFor(null)}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Destinatários · {recipientsFor?.title.pt}</DialogTitle>
+          </DialogHeader>
+          {recipientsFor && (() => {
+            const sent = deliveries[recipientsFor.id] ?? [];
+            const got = new Set(sent.map((d) => d.subId));
+            const inQueue = new Set(queued[recipientsFor.id] ?? []);
+            const missing = subscribers.filter((s) => s.active && s.confirmed && !got.has(s.id));
+            return (
+              <Tabs defaultValue={missing.length > 0 ? "missing" : "sent"}>
+                <TabsList>
+                  <TabsTrigger value="sent">Já receberam ({sent.length})</TabsTrigger>
+                  <TabsTrigger value="missing">Ainda não receberam ({missing.length})</TabsTrigger>
+                </TabsList>
+                <TabsContent value="sent" className="mt-3">
+                  {sent.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-muted-foreground">Esta edição ainda não foi enviada a ninguém.</p>
+                  ) : (
+                    <ul className="divide-y rounded-xl border text-sm">
+                      {sent.map((d) => (
+                        <li key={d.subId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2">
+                          <span className="min-w-0 break-all">{d.email}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {fmtDateTime(d.dates[0])}
+                            {d.dates.length > 1 && <> · <span className="text-destructive">recebeu {d.dates.length}×</span> (última {fmtDateTime(d.dates[d.dates.length - 1])})</>}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </TabsContent>
+                <TabsContent value="missing" className="mt-3">
+                  {missing.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-muted-foreground">Todos os subscritores ativos já receberam esta edição.</p>
+                  ) : (
+                    <ul className="divide-y rounded-xl border text-sm">
+                      {missing.map((s) => (
+                        <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2">
+                          <span className="min-w-0 break-all">{s.email}{s.name && s.name !== s.email.split("@")[0] ? <span className="text-muted-foreground"> · {s.name}</span> : null}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {inQueue.has(s.id) ? "Na fila (sai nos próximos dias)" : `Subscreveu a ${fmt(s.subscribedAt)}`}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </TabsContent>
+              </Tabs>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
       <FormDialog
         open={!!sendFor}
         onClose={() => setSendFor(null)}
