@@ -4,6 +4,8 @@ import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { ProjectSection } from "@/lib/data";
 import { saveProjectSections } from "../../../_actions/projects";
 import { ImageListUpload, ImageUpload } from "../../../_components/image-upload";
@@ -73,6 +75,10 @@ export function SectionsEditor({ slug, initial }: { slug: string; initial: Proje
             </div>
           </div>
           <LocalizedField label="Nome" value={t.name} onChange={(name) => setTeam(i, { name })} />
+          <div className="space-y-1.5">
+            <Label>Sigla (aparece a vermelho junto ao nome)</Label>
+            <Input value={t.code ?? ""} maxLength={10} placeholder="ex.: TTC" className="max-w-40 uppercase" onChange={(e) => setTeam(i, { code: e.target.value.toUpperCase() })} />
+          </div>
           <LocalizedField label="Texto" value={t.text} onChange={(text) => setTeam(i, { text })} multiline rows={5} />
           <div className="space-y-2">
             <p className="text-sm font-medium">Pontos (lista)</p>

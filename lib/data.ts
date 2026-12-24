@@ -21,7 +21,7 @@ export const TAGS = {
 
 const HOUR = 3600;
 /** Muda quando o conteúdo é alterado diretamente na BD (import/seed), para ignorar cache antigo. */
-const V = "v24";
+const V = "v25";
 
 export const getDepartments = cache(
   async () =>
@@ -126,7 +126,7 @@ export const getNextCompetition = async () => {
 
 export type ProjectSection = {
   hero?: { url: string; alt: Localized };
-  teams: { name: Localized; text: Localized; bullets: Localized[]; images: string[] }[];
+  teams: { name: Localized; /** sigla do departamento (ex.: "TTC"), mostrada a vermelho */ code?: string; text: Localized; bullets: Localized[]; images: string[] }[];
   upcoming?: { title: Localized; eyebrow: Localized; body: Localized; image?: string; alt?: Localized };
 };
 /** Equipas/departamentos de cada projeto (site_setting "project_sections", por slug). */

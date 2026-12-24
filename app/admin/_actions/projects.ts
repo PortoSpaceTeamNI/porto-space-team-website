@@ -67,7 +67,7 @@ const sectionsInput = z.object({
   slug: z.string().min(1).max(80),
   hero: z.object({ url: blobUrl, alt: locOpt }).nullable(),
   teams: z
-    .array(z.object({ name: loc, text: loc, bullets: z.array(loc).max(20), images: z.array(blobUrl).max(12) }))
+    .array(z.object({ name: loc, code: z.string().trim().max(10).optional(), text: loc, bullets: z.array(loc).max(20), images: z.array(blobUrl).max(12) }))
     .max(30),
   upcoming: z.object({ title: loc, eyebrow: locOpt, body: loc, image: blobUrl.nullable(), alt: locOpt }).nullable(),
 });

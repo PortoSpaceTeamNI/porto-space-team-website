@@ -126,7 +126,10 @@ export default async function ProjectPage({ params }: Props) {
                 <li key={i}>
                   <Reveal delay={Math.min(i, 4) * 0.04}>
                     <article className="surface p-6 sm:p-8">
-                      <h3 className="text-xl font-semibold tracking-tight">{team.name[locale]}</h3>
+                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <h3 className="text-xl font-semibold tracking-tight">{team.name[locale]}</h3>
+                        {team.code && <span className="font-mono text-sm font-semibold tracking-wider text-primary">{team.code}</span>}
+                      </div>
                       <p className="mt-3 text-muted-foreground">{team.text[locale]}</p>
                       {team.bullets.length > 0 && (
                         <ul className="mt-4 space-y-2 text-sm">
