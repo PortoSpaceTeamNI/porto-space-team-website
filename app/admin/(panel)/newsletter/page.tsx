@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { can } from "@/lib/authz";
 import { ReadOnly } from "../../_components/read-only";
@@ -17,6 +17,16 @@ export default async function NewsletterPage() {
     db.select().from(schema.newsletter).orderBy(desc(schema.newsletter.createdAt)),
     db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "newsletter_years")).limit(1),
   ]);
+  // quem já recebeu cada edição (por subscritor), a partir do registo de emails enviados
+  const sentLog = await db
+    .select({ key: schema.emailLog.dedupeKey })
+    .from(schema.emailLog)
+    .where(and(eq(schema.emailLog.template, "newsletter-issue"), eq(schema.emailLog.status, "sent")));
+  const receivedBy: Record<string, string[]> = {};
+  for (const { key } of sentLog) {
+    const [, issueId, subId] = (key ?? "").split(":");
+    if (issueId && subId) (receivedBy[issueId] ??= []).push(subId);
+  }
   const extraYears = Array.isArray(yearsRow[0]?.value) ? (yearsRow[0].value as string[]) : [];
   return (
     <>
@@ -24,6 +34,7 @@ export default async function NewsletterPage() {
       <ReadOnly enabled={!can(session.role, "newsletter:manage")}>
       <NewsletterManager
         extraYears={extraYears}
+        receivedBy={receivedBy}
         subscribers={subs.map((s) => ({
           id: s.id,
           email: s.email,

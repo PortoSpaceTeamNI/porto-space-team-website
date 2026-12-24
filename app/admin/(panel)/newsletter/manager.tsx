@@ -45,7 +45,7 @@ const toDateInput = (iso: string) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-export function NewsletterManager({ subscribers, issues, extraYears }: { subscribers: Sub[]; issues: Issue[]; extraYears: string[] }) {
+export function NewsletterManager({ subscribers, issues, extraYears, receivedBy }: { subscribers: Sub[]; issues: Issue[]; extraYears: string[]; receivedBy: Record<string, string[]> }) {
   const router = useRouter();
   const { run, pending } = useAction();
   const [q, setQ] = useState("");
@@ -55,7 +55,7 @@ export function NewsletterManager({ subscribers, issues, extraYears }: { subscri
   const [mode, setMode] = useState<"all" | "pick">("all");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [pickQ, setPickQ] = useState("");
-  const [again, setAgain] = useState(false);
+  const [onlyNew, setOnlyNew] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [sendingId, setSendingId] = useState<string | null>(null);
@@ -91,6 +91,11 @@ export function NewsletterManager({ subscribers, issues, extraYears }: { subscri
     setDraft({ title: emptyLocalized(), pdfUrl: null, previewUrl: null, months: [], fileName: "", year: y, date: defaultDate(y) });
   };
 
+  // envio: quem recebe com as opções atuais
+  const received = new Set(sendFor ? (receivedBy[sendFor.id] ?? []) : []);
+  const eligible = subscribers.filter((s) => s.active && s.confirmed);
+  const pendingCount = eligible.filter((s) => !received.has(s.id)).length;
+  const recipients = eligible.filter((s) => (mode === "all" || picked.has(s.id)) && (!onlyNew || !received.has(s.id)));
   const pickable = subscribers.filter((s) => s.active && s.confirmed && `${s.email} ${s.name}`.toLowerCase().includes(pickQ.toLowerCase()));
   const filtered = subscribers.filter((s) => `${s.email} ${s.name}`.toLowerCase().includes(q.toLowerCase()));
   const activeCount = subscribers.filter((s) => s.active && s.confirmed).length;
@@ -201,7 +206,7 @@ export function NewsletterManager({ subscribers, issues, extraYears }: { subscri
                     variant={i.sentCount > 0 ? "outline" : "default"}
                     size="sm"
                     disabled={!!sendingId || activeCount === 0}
-                    onClick={() => { setSendFor(i); setMode("all"); setPicked(new Set()); setPickQ(""); setAgain(false); }}
+                    onClick={() => { setSendFor(i); setMode("all"); setPicked(new Set()); setPickQ(""); setOnlyNew(false); }}
                   >
                     {sendingId === i.id ? <><Loader2 className="animate-spin" /> {progress || "A enviar…"}</> : <><Send /> {i.sentCount > 0 ? "Reenviar" : "Enviar"}</>}
                   </Button>
@@ -281,15 +286,17 @@ export function NewsletterManager({ subscribers, issues, extraYears }: { subscri
         open={!!sendFor}
         onClose={() => setSendFor(null)}
         title={sendFor ? `${sendFor.sentCount > 0 ? "Reenviar" : "Enviar"} edição "${sendFor.title.pt}"` : "Enviar"}
-        submitLabel={mode === "all" ? `Enviar a ${activeCount}` : `Enviar a ${picked.size}`}
+        submitLabel={`Enviar a ${recipients.length}`}
         wide
         onSubmit={() => {
           if (!sendFor) return;
           if (mode === "pick" && picked.size === 0) return toast.error("Seleciona pelo menos um email");
+          if (recipients.length === 0) return toast.error("Não há ninguém a quem enviar com estas opções");
           const issue = sendFor;
           const opts = {
             ...(mode === "pick" ? { subscriberIds: [...picked] } : {}),
-            ...(again ? { resendTag: Math.random().toString(36).slice(2, 10) } : {}),
+            // por omissão envia mesmo a quem já recebeu; com "só a quem ainda não recebeu" o anti-duplicado ignora esses
+            ...(onlyNew ? {} : { resendTag: Math.random().toString(36).slice(2, 10) }),
           };
           setSendFor(null);
           void send(issue, opts);
@@ -303,7 +310,7 @@ export function NewsletterManager({ subscribers, issues, extraYears }: { subscri
                 ["pick", "Escolher os emails"],
               ] as const).map(([m, label]) => (
                 <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-xl border p-3 text-sm ${mode === m ? "border-primary bg-primary/5" : ""}`}>
-                  <input type="radio" name="send-mode" checked={mode === m} onChange={() => { setMode(m); if (m === "pick") setAgain(true); }} />
+                  <input type="radio" name="send-mode" checked={mode === m} onChange={() => setMode(m)} />
                   {label}
                 </label>
               ))}
@@ -336,10 +343,10 @@ export function NewsletterManager({ subscribers, issues, extraYears }: { subscri
               </div>
             )}
             <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" className="mt-1" checked={again} onChange={(e) => setAgain(e.target.checked)} />
+              <input type="checkbox" className="mt-1" checked={onlyNew} onChange={(e) => setOnlyNew(e.target.checked)} />
               <span>
-                Enviar também a quem já recebeu esta edição
-                <span className="block text-xs text-muted-foreground">Desligado: quem já a recebeu é ignorado, e só recebem os novos e os que falharam.</span>
+                Enviar só a quem ainda não recebeu esta edição ({pendingCount})
+                <span className="block text-xs text-muted-foreground">Por exemplo, contactos adicionados ou subscritos depois do envio. Fica desligado e só muda quando clicas aqui.</span>
               </span>
             </label>
           </>
