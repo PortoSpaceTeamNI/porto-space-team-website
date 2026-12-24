@@ -1,6 +1,7 @@
 "use server";
 
 import { eq, inArray } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { TAGS } from "@/lib/data";
@@ -143,5 +144,21 @@ export async function removeMembershipForm(id: string) {
     const [m] = await db.select({ p: schema.teamMember.membershipFormPath }).from(schema.teamMember).where(eq(schema.teamMember.id, mid)).limit(1);
     await db.update(schema.teamMember).set({ membershipFormPath: null, membershipFormName: null, membershipFormAt: null }).where(eq(schema.teamMember.id, mid));
     if (m?.p) await deletePrivate(m.p);
+  });
+}
+
+const TEAM_YEARS_KEY = "team_years";
+
+/** Acrescenta um ano letivo à lista da Equipa (para poder atribuir membros e ver a equipa nesse ano). */
+export async function addTeamYear(start: number) {
+  return guarded("team:write", async () => {
+    const y = z.number().int().min(2015, "Ano inválido").max(2100, "Ano inválido").parse(start);
+    const key = `${y}/${String(y + 1).slice(2)}`;
+    const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, TEAM_YEARS_KEY)).limit(1);
+    const cur = Array.isArray(row?.value) ? (row.value as string[]) : [];
+    if (cur.includes(key)) return;
+    const value = [...cur, key].sort();
+    await db.insert(schema.siteSetting).values({ key: TEAM_YEARS_KEY, value }).onConflictDoUpdate({ target: schema.siteSetting.key, set: { value } });
+    revalidatePath("/admin/team");
   });
 }

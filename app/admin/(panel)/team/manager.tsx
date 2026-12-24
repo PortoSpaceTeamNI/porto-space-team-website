@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { deleteTeamMember, reorderTeam, saveTeamMember } from "../../_actions/team";
+import { addTeamYear, deleteTeamMember, reorderTeam, saveTeamMember } from "../../_actions/team";
 import { MembershipForm } from "./membership-form";
 import { ImportDialog } from "./import-dialog";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
@@ -45,7 +45,13 @@ const GROUPS = [
 ] as const;
 type GroupKey = (typeof GROUPS)[number]["key"];
 
-export function TeamManager({ items, departments }: { items: Item[]; departments: { id: string; slug: string; name: string }[] }) {
+const currentYearKey = () => {
+  const n = new Date();
+  const s = n.getMonth() >= 8 ? n.getFullYear() : n.getFullYear() - 1;
+  return `${s}/${String(s + 1).slice(2)}`;
+};
+
+export function TeamManager({ items, departments, extraYears }: { items: Item[]; departments: { id: string; slug: string; name: string }[]; extraYears: string[] }) {
   const { run, pending } = useAction();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [local, setLocal] = useState(items);
@@ -66,11 +72,17 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
     if (g === "marketing") return slug === "marketing";
     return slug.startsWith(`${g}-`);
   };
-  const [year, setYear] = useState("all");
+  // etiquetas por ano letivo: os que têm membros + os acrescentados; abre no atual (ou no mais recente)
+  const allYears = Array.from(new Set([...local.map((m) => m.year).filter((y): y is string => !!y), ...extraYears])).sort().reverse();
+  const [year, setYear] = useState(() => {
+    const ys = Array.from(new Set([...items.map((m) => m.year).filter((y): y is string => !!y), ...extraYears])).sort().reverse();
+    const cur = currentYearKey();
+    return ys.includes(cur) ? cur : (ys[0] ?? "all");
+  });
+  const [newYear, setNewYear] = useState<string | null>(null);
   const [view, setView] = useState<Item | null>(null);
   const deptName = (id: string | null) => departments.find((d) => d.id === id)?.name;
 
-  const years = Array.from(new Set(local.map((m) => m.year).filter((y): y is string => !!y))).sort().reverse();
   const filtered = local.filter((m) => inGroup(m, group) && (dept === "all" || (dept === "none" ? !m.departmentId : m.departmentId === dept)) && (year === "all" || m.year === year));
   const filtering = dept !== "all" || year !== "all" || group !== "all";
 
@@ -87,6 +99,25 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
 
   return (
     <>
+      <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Ano letivo">
+        {[{ key: "all", label: "Todos os anos" }, ...allYears.map((y) => ({ key: y, label: y }))].map((y) => {
+          const on = year === y.key;
+          const n = y.key === "all" ? local.length : local.filter((m) => m.year === y.key).length;
+          return (
+            <button
+              key={y.key}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setYear(y.key)}
+              className={cn("inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors", on ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}
+            >
+              {y.label}
+              <span className={cn("rounded-full px-1.5 text-xs tabular-nums", on ? "bg-primary-foreground/20" : "bg-muted")}>{n}</span>
+            </button>
+          );
+        })}
+      </div>
       <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por área">
         {GROUPS.map((g) => {
           const n = local.filter((m) => inGroup(m, g.key) && (year === "all" || m.year === year)).length;
@@ -116,11 +147,11 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
           {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           <option value="none">Sem departamento</option>
         </select>
-        <select aria-label="Filtrar por ano letivo" className="h-10 max-w-full min-w-0 rounded-md border bg-background px-2.5 text-sm sm:h-9" value={year} onChange={(e) => setYear(e.target.value)}>
-          <option value="all">Todos os anos letivos</option>
-          {years.map((y) => <option key={y} value={y}>{y}</option>)}
-        </select>
-        <div className="ml-auto flex gap-2"><ImportDialog /><Button onClick={() => setDraft(blank())}><Plus /> Novo membro</Button></div>
+        <div className="ml-auto flex gap-2">
+          <Button variant="outline" onClick={() => setNewYear(String(Math.max(new Date().getFullYear() + 1, ...allYears.map((k) => Number(k.slice(0, 4)) + 1))))}><Plus /> Adicionar ano letivo</Button>
+          <ImportDialog />
+          <Button onClick={() => setDraft({ ...blank(), year: year === "all" ? "" : year })}><Plus /> Novo membro</Button>
+        </div>
       </div>
 
       <p className="mb-3 text-xs text-muted-foreground">
@@ -243,6 +274,27 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
       </Dialog>
 
       <FormDialog
+        open={newYear !== null}
+        onClose={() => setNewYear(null)}
+        title="Adicionar ano letivo"
+        pending={pending}
+        onSubmit={() => {
+          const n = Number(newYear);
+          run(() => addTeamYear(n), "Ano letivo adicionado", () => {
+            setYear(`${n}/${String(n + 1).slice(2)}`);
+            setNewYear(null);
+          });
+        }}
+      >
+        <div className="space-y-1.5">
+          <Label>Ano em que começa (setembro)</Label>
+          <Input type="number" min={2015} max={2100} required value={newYear ?? ""} onChange={(e) => setNewYear(e.target.value)} className="w-32" />
+          <p className="text-xs text-muted-foreground">
+            {Number(newYear) >= 2015 ? `Fica criado o ano letivo ${newYear}/${String(Number(newYear) + 1).slice(2)}, para lhe juntares membros.` : "Indica o ano, por exemplo 2027."}
+          </p>
+        </div>
+      </FormDialog>
+      <FormDialog
         open={!!draft}
         onClose={() => setDraft(null)}
         title={draft?.id ? "Editar membro" : "Novo membro"}
@@ -271,7 +323,10 @@ export function TeamManager({ items, departments }: { items: Item[]; departments
               </div>
               <div className="space-y-1.5">
                 <Label>Ano letivo</Label>
-                <Input placeholder="2026/27" value={draft.year ?? ""} onChange={(e) => setDraft({ ...draft, year: e.target.value })} />
+                <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={draft.year ?? ""} onChange={(e) => setDraft({ ...draft, year: e.target.value })}>
+                  <option value="">Sem ano letivo</option>
+                  {Array.from(new Set([...allYears, ...(draft.year ? [draft.year] : [])])).sort().reverse().map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
               </div>
             </div>
             <div className="space-y-1.5">
