@@ -18,13 +18,15 @@ export type EmailRow = {
   to: string;
   subject: string;
   template: string;
-  status: "sent" | "failed";
+  status: "sent" | "failed" | "scheduled";
+  /** Só para agendados: quando deve sair (previsão) */
+  plannedFor?: string;
   error: string | null;
   createdAt: string;
   resendable: boolean;
 };
 
-export function EmailsView({ rows, status, q, canResend }: { rows: EmailRow[]; status: string; q: string; canResend: boolean }) {
+export function EmailsView({ rows, status, q, canResend, scheduledCount }: { rows: EmailRow[]; status: string; q: string; canResend: boolean; scheduledCount: number }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [search, setSearch] = useState(q);
@@ -45,6 +47,7 @@ export function EmailsView({ rows, status, q, canResend }: { rows: EmailRow[]; s
         <Tabs value={status || "all"} onValueChange={(v) => push({ status: v === "all" ? "" : v })}>
           <TabsList>
             <TabsTrigger value="all">Todos</TabsTrigger>
+            <TabsTrigger value="scheduled">Agendados{scheduledCount > 0 ? ` (${scheduledCount})` : ""}</TabsTrigger>
             <TabsTrigger value="failed">Falhados</TabsTrigger>
             <TabsTrigger value="sent">Enviados</TabsTrigger>
           </TabsList>
@@ -66,7 +69,7 @@ export function EmailsView({ rows, status, q, canResend }: { rows: EmailRow[]; s
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState icon={MailCheck} title="Sem emails" />
+        <EmptyState icon={MailCheck} title={status === "scheduled" ? "Sem emails agendados" : "Sem emails"} />
       ) : (
         <div className="overflow-x-auto rounded-xl border bg-card">
           <Table>
@@ -89,9 +92,9 @@ export function EmailsView({ rows, status, q, canResend }: { rows: EmailRow[]; s
                     {e.error && <p className="mt-1 text-xs text-destructive">{e.error}</p>}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={e.status === "failed" ? "destructive" : "secondary"}>{e.status === "failed" ? "Falhou" : "Enviado"}</Badge>
+                    <Badge variant={e.status === "failed" ? "destructive" : e.status === "scheduled" ? "outline" : "secondary"}>{e.status === "failed" ? "Falhou" : e.status === "scheduled" ? "Agendado" : "Enviado"}</Badge>
                   </TableCell>
-                  <TableCell className="hidden whitespace-nowrap text-muted-foreground md:table-cell">{dateTimeFmt(e.createdAt)}</TableCell>
+                  <TableCell className="hidden whitespace-nowrap text-muted-foreground md:table-cell">{e.status === "scheduled" ? `Sai ${e.plannedFor ?? "em breve"}` : dateTimeFmt(e.createdAt)}</TableCell>
                   {canResend && (
                     <TableCell>
                       {e.resendable ? (
