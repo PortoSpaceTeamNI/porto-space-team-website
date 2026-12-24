@@ -190,7 +190,7 @@ export function NewsletterManager({ subscribers, issues, extraYears, receivedBy,
                       <div className="min-w-0">
                         <p className="font-medium">{i.title.pt}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                          {i.sentAt ? <Badge variant="secondary">No site desde {fmt(i.sentAt)}</Badge> : <Badge variant="outline">Fora do site</Badge>}{i.sentCount > 0 ? <Badge variant="secondary">Enviada · {i.sentCount} emails</Badge> : <Badge variant="outline">Por enviar</Badge>}{(queued[i.id] ?? 0) > 0 && <Badge>Na fila: {queued[i.id]}</Badge>}
+                          {i.sentAt ? <Badge variant="secondary">No site desde {fmt(i.sentAt)}</Badge> : <Badge variant="outline">Fora do site</Badge>}{i.sentCount > 0 ? <Badge variant="secondary">Enviada a {i.sentCount} pessoas</Badge> : <Badge variant="outline">Por enviar</Badge>}{(queued[i.id] ?? 0) > 0 && <Badge>Na fila: {queued[i.id]}</Badge>}
                           <a href={i.pdfUrl} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">Ver PDF</a>
                         </div>
                       </div>

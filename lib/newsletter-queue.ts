@@ -151,10 +151,10 @@ export async function processQueueBatch(limit = 20, issueId?: string): Promise<B
       await sleep(250); // ~4 emails/s
     }
 
-    // atualiza o total enviado de cada edição tocada
+    // atualiza o total de pessoas que receberam cada edição (distintas: um reenvio não conta duas vezes)
     for (const id of touched) {
       const [{ c }] = await db
-        .select({ c: count() })
+        .select({ c: sql<number>`count(distinct ${schema.emailLog.to})::int` })
         .from(schema.emailLog)
         .where(and(like(schema.emailLog.dedupeKey, `newsletter:${id}:%`), eq(schema.emailLog.status, "sent")));
       await db.update(schema.newsletter).set({ sentCount: c }).where(eq(schema.newsletter.id, id));
