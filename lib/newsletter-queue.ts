@@ -106,6 +106,18 @@ export async function processQueueBatch(limit = 20, issueId?: string): Promise<B
         await db.update(schema.newsletterQueue).set({ status: "failed", error: "Cancelou a subscrição", processedAt: new Date() }).where(eq(schema.newsletterQueue.id, q.id));
         continue;
       }
+      // rede de segurança: sem reenvio forçado, nunca envia a quem já recebeu esta edição (com ou sem etiqueta)
+      if (!q.resendTag) {
+        const [already] = await db
+          .select({ id: schema.emailLog.id })
+          .from(schema.emailLog)
+          .where(and(like(schema.emailLog.dedupeKey, `newsletter:${n.id}:${s.id}%`), eq(schema.emailLog.status, "sent")))
+          .limit(1);
+        if (already) {
+          await db.update(schema.newsletterQueue).set({ status: "sent", error: "Já tinha recebido", processedAt: new Date() }).where(eq(schema.newsletterQueue.id, q.id));
+          continue;
+        }
+      }
       const locale = s.locale === "en" ? "en" : "pt";
       const unsubscribeUrl = `${base}/${locale}/newsletter/unsubscribe?token=${encodeURIComponent(s.token)}`;
       const oneClickUrl = `${base}/api/newsletter/unsubscribe?token=${encodeURIComponent(s.token)}`;
