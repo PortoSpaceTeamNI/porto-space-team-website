@@ -18,7 +18,7 @@ import { MonthPicker } from "./month-picker";
 import { ImageUpload } from "../../_components/image-upload";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
 import { FormDialog } from "../../_components/form-dialog";
-import { emptyLocalized, LocalizedField, type Localized } from "../../_components/localized-field";
+import { emptyLocalized, type Localized } from "../../_components/localized-field";
 import { useAction } from "../../_components/use-action";
 
 type Sub = { id: string; email: string; name: string; locale: string; source: string; confirmed: boolean; subscribedAt: string; active: boolean };
@@ -161,7 +161,6 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
                     <div className="flex flex-1 flex-col gap-3 p-4">
                       <div className="min-w-0">
                         <p className="font-medium">{i.title.pt}</p>
-                        <p className="text-sm text-muted-foreground">{i.title.en}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                           {i.sentAt ? <Badge variant="secondary">Publicada a {fmt(i.sentAt)} · {i.sentCount} emails</Badge> : <Badge variant="outline">Rascunho</Badge>}
                           <a href={i.pdfUrl} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">Ver PDF</a>
@@ -322,7 +321,11 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
       >
         {editing && (
           <>
-            <LocalizedField label="Nome da newsletter" required value={editing.title} onChange={(title) => setEditing({ ...editing, title })} />
+            <div className="space-y-1.5">
+              <Label>Título *</Label>
+              <Input required value={editing.title.pt} placeholder="Newsletter #1" onChange={(e) => setEditing({ ...editing, title: { pt: e.target.value, en: e.target.value } })} />
+              <p className="text-xs text-muted-foreground">É o mesmo em português e inglês.</p>
+            </div>
             <div className="space-y-1.5">
               <Label>Data de publicação (a que aparece no site)</Label>
               <Input type="date" value={editing.date} onChange={(e) => setEditing({ ...editing, date: e.target.value })} />
@@ -414,7 +417,11 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
       >
         {draft && (
           <>
-            <LocalizedField label="Título" required value={draft.title} onChange={(title) => setDraft({ ...draft, title })} />
+            <div className="space-y-1.5">
+              <Label>Título *</Label>
+              <Input required value={draft.title.pt} placeholder="Newsletter #1" onChange={(e) => setDraft({ ...draft, title: { pt: e.target.value, en: e.target.value } })} />
+              <p className="text-xs text-muted-foreground">É o mesmo em português e inglês.</p>
+            </div>
             <MonthPicker value={draft.months} onChange={(months) => setDraft({ ...draft, months })} />
             <ImageUpload label="Pré-visualização (imagem da 1.ª página, opcional)" folder="newsletter" value={draft.previewUrl} onChange={(previewUrl) => setDraft({ ...draft, previewUrl })} />
             <div className="space-y-1.5">
