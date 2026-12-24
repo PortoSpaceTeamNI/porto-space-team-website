@@ -134,6 +134,13 @@
       "when": 1798073592641,
       "tag": "0018_sponsor_category_visible",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798074812683,
+      "tag": "0019_email_outbox",
+      "breakpoints": true
     }
   ]
 }

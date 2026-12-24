@@ -6,6 +6,8 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { requirePermission } from "@/lib/session";
 import { sendEmail } from "@/lib/email/send";
+import { drainOutbox } from "@/lib/email/outbox";
+import { drainNewsletterQueue } from "@/lib/newsletter-queue";
 import { accessApprovedEmail, applicationReceivedEmail, applicationRemovedEmail } from "@/lib/email/messages";
 import { fail, run, type ActionResult } from "../_lib/result";
 import { sendStatusEmail } from "../_lib/application-emails";
@@ -70,5 +72,19 @@ export async function resendEmail(input: { logId: string }): Promise<ActionResul
     }
     revalidatePath("/admin/emails");
     return {};
+  });
+}
+
+/**
+ * «Enviar agora»: despacha o que estava em fila por causa do limite diário, se já houver quota.
+ * Primeiro os emails do site (candidaturas, verificações…), depois as newsletters.
+ */
+export async function sendQueuedEmails(): Promise<ActionResult<{ sent: number; remaining: number; quotaLeft: number }>> {
+  return run(async () => {
+    await requirePermission("emails:read");
+    const o = await drainOutbox(20);
+    const n = await drainNewsletterQueue(Math.max(0, 20 - o.sent));
+    revalidatePath("/admin/emails");
+    return { sent: o.sent + n.sent, remaining: o.remaining + n.remaining, quotaLeft: Math.min(o.quotaLeft, n.budgetLeft) };
   });
 }

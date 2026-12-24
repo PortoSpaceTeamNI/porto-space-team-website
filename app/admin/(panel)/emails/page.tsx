@@ -12,9 +12,26 @@ export const metadata = { title: "Emails" };
 
 const showScheduled = (status?: string) => !status || status === "scheduled";
 
-/** Agendados: newsletters na fila (limite diário do Resend). Previsão: hoje se couber, senão ~1 dia por cada 90. */
+/** Agendados: emails em fila por causa do limite diário do Resend (do site e newsletters). Previsão das newsletters: hoje se couber, senão ~1 dia por cada 90. */
 async function loadScheduled(enabled: boolean, q?: string): Promise<EmailRow[]> {
   if (!enabled) return [];
+  const needle0 = q?.trim().toLowerCase();
+  // fila geral (candidaturas, verificações, avisos…): tem prioridade sobre as newsletters
+  const outbox: EmailRow[] = (
+    await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.status, "pending")).orderBy(asc(schema.emailOutbox.createdAt))
+  )
+    .map((o) => ({
+      id: o.id,
+      to: o.to,
+      subject: o.subject,
+      template: o.template,
+      status: "scheduled" as const,
+      error: o.error,
+      createdAt: o.createdAt.toISOString(),
+      plannedFor: "assim que houver quota",
+      resendable: false,
+    }))
+    .filter((e) => !needle0 || e.to.toLowerCase().includes(needle0) || e.subject.toLowerCase().includes(needle0));
   const queue = await db
     .select({ q: schema.newsletterQueue, s: schema.newsletterSubscriber, n: schema.newsletter })
     .from(schema.newsletterQueue)
@@ -25,7 +42,7 @@ async function loadScheduled(enabled: boolean, q?: string): Promise<EmailRow[]> 
   const budget = await newsletterBudget();
   const now = Date.now();
   const needle = q?.trim().toLowerCase();
-  return queue
+  const news = queue
     .map(({ q: row, s, n }, pos) => {
       const locale = s.locale === "en" ? "en" : "pt";
       const day = pos < budget ? 0 : 1 + Math.floor((pos - budget) / NEWSLETTER_CAP);
@@ -43,6 +60,7 @@ async function loadScheduled(enabled: boolean, q?: string): Promise<EmailRow[]> 
       };
     })
     .filter((e) => !needle || e.to.toLowerCase().includes(needle) || e.subject.toLowerCase().includes(needle));
+  return [...outbox, ...news];
 }
 
 export default async function EmailsPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {

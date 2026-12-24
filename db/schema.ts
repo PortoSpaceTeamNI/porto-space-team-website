@@ -532,6 +532,36 @@ export const siteSetting = pgTable("site_setting", {
 /* Infra                                                               */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Fila geral de emails (limite diário do Resend): quando já se atingiu o limite das últimas 24 h,
+ * o email fica aqui (já renderizado) e sai assim que houver quota. Nada se perde.
+ */
+export const emailOutbox = pgTable(
+  "email_outbox",
+  {
+    id: id(),
+    to: text("to").notNull(),
+    template: text("template").notNull(),
+    subject: text("subject").notNull(),
+    html: text("html").notNull(),
+    text: text("text").notNull(),
+    replyTo: text("reply_to"),
+    headers: jsonb("headers").$type<Record<string, string>>(),
+    dedupeKey: text("dedupe_key"),
+    applicationId: uuid("application_id").references(() => application.id, { onDelete: "set null" }),
+    /** pending | sent | failed */
+    status: text("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    error: text("error"),
+    createdAt: createdAt(),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("email_outbox_status_idx").on(t.status, t.createdAt),
+    uniqueIndex("email_outbox_dedupe_idx").on(t.dedupeKey).where(sql`${t.dedupeKey} is not null and ${t.status} = 'pending'`),
+  ],
+);
+
 /** Registo de todos os emails enviados (debug de spam, reenvio, idempotência) */
 export const emailLog = pgTable(
   "email_log",

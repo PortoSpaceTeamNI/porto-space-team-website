@@ -1,25 +1,14 @@
 import "server-only";
-import { and, asc, count, eq, gt, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { siteUrl } from "@/lib/env";
 import { sendEmail } from "@/lib/email/send";
 import { newsletterIssueEmail } from "@/lib/email/messages";
 
-/** Limite diário do plano do Resend e quantos ficam sempre livres para os outros emails (candidaturas, notificações…). */
-export const DAILY_LIMIT = 100;
-export const RESERVE = 10;
-export const NEWSLETTER_CAP = DAILY_LIMIT - RESERVE;
+import { DAILY_LIMIT, NEWSLETTER_CAP, RESERVE, sentLast24h } from "@/lib/email/quota";
+export { DAILY_LIMIT, NEWSLETTER_CAP, RESERVE, sentLast24h };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** Emails enviados nas últimas 24 h (todos os tipos). Janela deslizante: é a leitura mais segura do limite diário. */
-export async function sentLast24h() {
-  const [{ n }] = await db
-    .select({ n: count() })
-    .from(schema.emailLog)
-    .where(and(eq(schema.emailLog.status, "sent"), gt(schema.emailLog.createdAt, sql`now() - interval '24 hours'`)));
-  return n;
-}
 
 /** Quantos emails de newsletter ainda podem sair agora (nunca passa de 90 por dia). */
 export async function newsletterBudget() {
@@ -127,6 +116,7 @@ export async function processQueueBatch(limit = 20, issueId?: string): Promise<B
           template: "newsletter-issue",
           subject: msg.subject,
           react: msg.react,
+          bulk: true,
           dedupeKey: `newsletter:${n.id}:${s.id}${q.resendTag ? `:${q.resendTag}` : ""}`,
           headers: { "List-Unsubscribe": `<${oneClickUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
         });
@@ -161,4 +151,9 @@ export async function processQueueBatch(limit = 20, issueId?: string): Promise<B
   }
 
   return { sent, failed, remaining: await pendingCount(issueId), budgetLeft: await newsletterBudget(), quotaHit };
+}
+
+/** Para «Enviar agora» no admin: processa o que couber da fila da newsletter (todas as edições). */
+export async function drainNewsletterQueue(limit = 20) {
+  return processQueueBatch(limit);
 }

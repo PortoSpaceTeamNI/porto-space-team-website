@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { resendEmail } from "../../_actions/emails";
+import { resendEmail, sendQueuedEmails } from "../../_actions/emails";
 import { EmptyState } from "../../_components/page-header";
 import { dateTimeFmt } from "../../_lib/labels";
 
@@ -67,6 +67,30 @@ export function EmailsView({ rows, status, q, canResend, scheduledCount }: { row
           />
         </div>
       </div>
+
+      {status === "scheduled" && scheduledCount > 0 && canResend && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 p-3 text-sm">
+          <p className="min-w-0 flex-1 text-muted-foreground">
+            Estes emails esperam por quota (limite diário do Resend). Saem sozinhos assim que houver; podes tentar já.
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                const r = await sendQueuedEmails().catch(() => ({ ok: false as const, error: "Erro de ligação. Tenta novamente." }));
+                if (!r.ok) return void toast.error(r.error);
+                if (r.sent > 0) toast.success(`Enviados: ${r.sent}${r.remaining ? ` · ainda em fila: ${r.remaining}` : ""}`);
+                else toast.info("Ainda não há quota livre: continuam em fila.");
+                router.refresh();
+              })
+            }
+          >
+            <RotateCw /> Enviar agora
+          </Button>
+        </div>
+      )}
 
       {rows.length === 0 ? (
         <EmptyState icon={MailCheck} title={status === "scheduled" ? "Sem emails agendados" : "Sem emails"} />
