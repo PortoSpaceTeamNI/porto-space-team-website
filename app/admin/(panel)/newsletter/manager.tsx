@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { addSubscribers, createIssue, deleteIssue, removeSubscriber, sendIssueChunk, updateIssue } from "../../_actions/newsletter";
+import { addNewsletterYear, addSubscribers, createIssue, deleteIssue, removeSubscriber, sendIssueChunk, updateIssue } from "../../_actions/newsletter";
 import { MonthPicker } from "./month-picker";
 import { ImageUpload } from "../../_components/image-upload";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
@@ -45,11 +45,11 @@ const toDateInput = (iso: string) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[]; issues: Issue[] }) {
+export function NewsletterManager({ subscribers, issues, extraYears }: { subscribers: Sub[]; issues: Issue[]; extraYears: string[] }) {
   const router = useRouter();
   const { run, pending } = useAction();
   const [q, setQ] = useState("");
-  const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; previewUrl: string | null; months: number[]; fileName: string } | null>(null);
+  const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; previewUrl: string | null; months: number[]; fileName: string; year: string; date: string } | null>(null);
   const [editing, setEditing] = useState<{ id: string; title: Localized; previewUrl: string | null; months: number[]; date: string } | null>(null);
   const [sendFor, setSendFor] = useState<Issue | null>(null);
   const [mode, setMode] = useState<"all" | "pick">("all");
@@ -61,6 +61,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [progress, setProgress] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [newYear, setNewYear] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ text: string; locale: "pt" | "en" } | null>(null);
 
   // agrupar por ano letivo (começa em setembro) da data de publicação, ou de criação se ainda não publicada
@@ -72,8 +73,23 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
       const key = `${start}/${String(start + 1).slice(2)}`;
       map.set(key, [...(map.get(key) ?? []), i]);
     }
+    for (const y of extraYears) if (!map.has(y)) map.set(y, []);
     return [...map.entries()].sort((x, y) => y[0].localeCompare(x[0]));
   })();
+  const yearKeys = years.map(([k]) => k);
+  // data de publicação por omissão para um ano letivo: hoje, se estiver dentro dele; senão 15 de setembro
+  const defaultDate = (year: string) => {
+    const start = Number(year.slice(0, 4));
+    const now = new Date();
+    const cur = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+    return start === cur ? toDateInput(now.toISOString()) : `${start}-09-15`;
+  };
+  const openNew = (year?: string) => {
+    const now = new Date();
+    const cur = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+    const y = year ?? `${cur}/${String(cur + 1).slice(2)}`;
+    setDraft({ title: emptyLocalized(), pdfUrl: null, previewUrl: null, months: [], fileName: "", year: y, date: defaultDate(y) });
+  };
 
   const pickable = subscribers.filter((s) => s.active && s.confirmed && `${s.email} ${s.name}`.toLowerCase().includes(pickQ.toLowerCase()));
   const filtered = subscribers.filter((s) => `${s.email} ${s.name}`.toLowerCase().includes(q.toLowerCase()));
@@ -138,12 +154,19 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
         </TabsList>
 
         <TabsContent value="issues" className="mt-4 space-y-3">
-          <div className="flex justify-end">
-            <Button onClick={() => setDraft({ title: emptyLocalized(), pdfUrl: null, previewUrl: null, months: [], fileName: "" })}><Plus /> Nova edição</Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={() => setNewYear(String(Math.max(new Date().getFullYear() + 1, ...yearKeys.map((k) => Number(k.slice(0, 4)) + 1))))}><Plus /> Adicionar ano letivo</Button>
+            <Button onClick={() => openNew()}><Plus /> Nova edição</Button>
           </div>
           {years.map(([year, list]) => (
             <section key={year} aria-label={`Ano letivo ${year}`} className="space-y-3 pt-2">
-              <h2 className="text-sm font-medium text-muted-foreground">Ano letivo {year} <span className="text-xs">({list.length})</span></h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                  <Badge>{year}</Badge> Ano letivo <span className="text-xs">({list.length})</span>
+                </h2>
+                <Button variant="ghost" size="sm" onClick={() => openNew(year)}><Plus /> Adicionar edição</Button>
+              </div>
+              {list.length === 0 && <p className="rounded-xl border border-dashed py-6 text-center text-sm text-muted-foreground">Ainda sem edições neste ano letivo.</p>}
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {list.map((i) => (
                   <Card key={i.id} className="flex flex-col overflow-hidden p-0">
@@ -236,6 +259,25 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
         </TabsContent>
       </Tabs>
 
+      <FormDialog
+        open={newYear !== null}
+        onClose={() => setNewYear(null)}
+        title="Adicionar ano letivo"
+        submitLabel="Adicionar"
+        pending={pending}
+        onSubmit={() => {
+          const n = Number(newYear);
+          run(() => addNewsletterYear(n), "Ano letivo adicionado", () => setNewYear(null));
+        }}
+      >
+        <div className="space-y-1.5">
+          <Label>Ano em que começa (setembro)</Label>
+          <Input type="number" min={2020} max={2100} required value={newYear ?? ""} onChange={(e) => setNewYear(e.target.value)} className="w-32" />
+          <p className="text-xs text-muted-foreground">
+            {Number(newYear) >= 2020 ? `Fica criado o ano letivo ${newYear}/${String(Number(newYear) + 1).slice(2)}, para lhe juntares edições.` : "Indica o ano, por exemplo 2027."}
+          </p>
+        </div>
+      </FormDialog>
       <FormDialog
         open={!!sendFor}
         onClose={() => setSendFor(null)}
@@ -400,7 +442,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
           void (async () => {
             let r: Awaited<ReturnType<typeof createIssue>>;
             try {
-              r = await createIssue({ title: d.title, pdfUrl: d.pdfUrl!, previewUrl: d.previewUrl, months: d.months });
+              r = await createIssue({ title: d.title, pdfUrl: d.pdfUrl!, previewUrl: d.previewUrl, months: d.months, publishedAt: d.date ? new Date(`${d.date}T12:00:00`).toISOString() : undefined });
             } catch {
               return toast.error("Erro de ligação. Tenta novamente.");
             } finally {
@@ -419,6 +461,22 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
               <Label>Título *</Label>
               <Input required value={draft.title.pt} placeholder="Newsletter #1" onChange={(e) => setDraft({ ...draft, title: { pt: e.target.value, en: e.target.value } })} />
               <p className="text-xs text-muted-foreground">É o mesmo em português e inglês.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Ano letivo</Label>
+                <select
+                  className="h-9 w-full rounded-md border bg-background px-2.5 text-sm"
+                  value={draft.year}
+                  onChange={(e) => setDraft({ ...draft, year: e.target.value, date: defaultDate(e.target.value) })}
+                >
+                  {(yearKeys.includes(draft.year) ? yearKeys : [draft.year, ...yearKeys]).map((k) => <option key={k} value={k}>{k}</option>)}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Data de publicação</Label>
+                <Input type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+              </div>
             </div>
             <MonthPicker value={draft.months} onChange={(months) => setDraft({ ...draft, months })} />
             <ImageUpload label="Pré-visualização (imagem da 1.ª página, opcional)" folder="newsletter" value={draft.previewUrl} onChange={(previewUrl) => setDraft({ ...draft, previewUrl })} />

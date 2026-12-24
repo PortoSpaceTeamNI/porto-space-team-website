@@ -49,7 +49,7 @@ export function NewsletterBrowser({
           </button>
         ))}
       </div>
-      <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" role="tabpanel">
+      <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3" role="tabpanel">
         {current.issues.map((n) => (
           <li key={n.id}>
             <NewsletterCard

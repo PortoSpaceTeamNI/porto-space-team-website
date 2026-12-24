@@ -32,7 +32,7 @@ export function SubscribeForm() {
   const values = state.status === "error" ? state.values : undefined;
 
   return (
-    <form action={action} noValidate className="surface space-y-4 p-6 sm:p-8">
+    <form action={action} noValidate className="surface space-y-4 p-5 sm:p-6">
       <input type="hidden" name="locale" value={locale} />
       <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label>
@@ -47,7 +47,7 @@ export function SubscribeForm() {
         </p>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4">
         <div className="space-y-2">
           <Label htmlFor="nl-name" className="text-sm font-medium">{t("form.name")}</Label>
           <Input id="nl-name" name="name" required maxLength={100} autoComplete="name" defaultValue={values?.name} placeholder={t("form.namePh")} aria-invalid={!!fields.name} aria-describedby={fields.name ? "nl-name-error" : undefined} />

@@ -30,6 +30,8 @@ const monthsInput = z.array(z.number().int().min(1).max(12)).max(12);
 
 const issue = z.object({
   title: loc,
+  /** Data de publicação no site (ISO). Omitido = agora. */
+  publishedAt: z.string().datetime().optional(),
   months: monthsInput.optional(),
   previewUrl: z.string().url().refine(blobUrl, "Imagem inválida: carrega o ficheiro pelo painel").nullable().optional(),
   // só PDFs carregados para o nosso Blob público (evita links arbitrários em emails enviados a todos os subscritores)
@@ -46,10 +48,25 @@ const issue = z.object({
     }, "PDF inválido: carrega o ficheiro pelo painel"),
 });
 
+const YEARS_KEY = "newsletter_years";
+
+/** Anos letivos acrescentados à mão (para existirem mesmo sem edições). Ex.: "2027/28". */
+export async function addNewsletterYear(start: number) {
+  return guarded("newsletter:manage", async () => {
+    const y = z.number().int().min(2020, "Ano inválido").max(2100, "Ano inválido").parse(start);
+    const key = `${y}/${String(y + 1).slice(2)}`;
+    const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, YEARS_KEY)).limit(1);
+    const cur = Array.isArray(row?.value) ? (row.value as string[]) : [];
+    if (cur.includes(key)) return;
+    const value = [...cur, key].sort();
+    await db.insert(schema.siteSetting).values({ key: YEARS_KEY, value }).onConflictDoUpdate({ target: schema.siteSetting.key, set: { value } });
+  });
+}
+
 /** Cria a edição (publicada no site, SEM enviar emails; o envio é manual) com o próximo número. Repete se houver corrida entre dois admins. */
 export async function createIssue(data: z.input<typeof issue>) {
   return guarded<{ id: string; number: number }>("newsletter:manage", async () => {
-    const values = issue.parse(data);
+    const { publishedAt, ...values } = issue.parse(data);
     for (let attempt = 0; attempt < 3; attempt++) {
       const [{ max }] = await db
         .select({ max: sql<number>`coalesce(max(${schema.newsletter.number}), 0)::int` })
@@ -57,7 +74,7 @@ export async function createIssue(data: z.input<typeof issue>) {
       try {
         const [row] = await db
           .insert(schema.newsletter)
-          .values({ ...values, months: values.months ?? [], number: max + 1, sentAt: new Date() })
+          .values({ ...values, months: values.months ?? [], number: max + 1, sentAt: publishedAt ? new Date(publishedAt) : new Date() })
           .returning({ id: schema.newsletter.id, number: schema.newsletter.number });
         return row;
       } catch (e) {

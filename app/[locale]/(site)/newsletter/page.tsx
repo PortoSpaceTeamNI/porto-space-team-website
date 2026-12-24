@@ -54,43 +54,45 @@ export default async function NewsletterPage({ params }: Props) {
   return (
     <>
       <PageHero eyebrow={t("hero.eyebrow")} title={t("hero.title")} description={t("hero.description")} />
-      {issues.length > 0 && (
-        <section className="container-pst pt-12 sm:pt-16" aria-label={t("latest.title")}>
-          <Reveal>
-            <NewsletterBrowser
-              initial={initialYear}
-              ariaLabel={t("yearsLabel")}
-              readLabel={t("latest.read")}
-              years={years.map(([key, list]) => ({
-                key,
-                label: t("year", { year: key }),
-                issues: list.map((n) => ({
-                  id: n.id,
-                  title: n.title[locale],
-                  date: t("published", { date: date(n.sentAt) }),
-                  pdfUrl: n.pdfUrl,
-                  previewUrl: n.previewUrl,
-                  months: monthLabels(n.months),
-                })),
-              }))}
-            />
-          </Reveal>
-        </section>
-      )}
-
-      <section className="container-pst py-16 sm:py-20">
-        <div className="mx-auto max-w-2xl">
-          <Reveal>
-            <SubscribeForm />
-          </Reveal>
-        </div>
+      <section className="container-pst py-12 sm:py-16">
+        {issues.length > 0 ? (
+          <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14">
+            <div aria-label={t("latest.title")}>
+              <Reveal>
+                <NewsletterBrowser
+                  initial={initialYear}
+                  ariaLabel={t("yearsLabel")}
+                  readLabel={t("latest.read")}
+                  years={years.map(([key, list]) => ({
+                    key,
+                    label: t("year", { year: key }),
+                    issues: list.map((n) => ({
+                      id: n.id,
+                      title: n.title[locale],
+                      date: t("published", { date: date(n.sentAt) }),
+                      pdfUrl: n.pdfUrl,
+                      previewUrl: n.previewUrl,
+                      months: monthLabels(n.months),
+                    })),
+                  }))}
+                />
+              </Reveal>
+            </div>
+            <aside className="lg:sticky lg:top-24">
+              <Reveal delay={0.05}>
+                <SubscribeForm />
+              </Reveal>
+            </aside>
+          </div>
+        ) : (
+          <div className="mx-auto max-w-xl space-y-8">
+            <p className="text-center text-muted-foreground">{t("empty")}</p>
+            <Reveal>
+              <SubscribeForm />
+            </Reveal>
+          </div>
+        )}
       </section>
-
-      {issues.length === 0 && (
-        <section className="container-pst pb-24">
-          <p className="mx-auto max-w-2xl text-center text-muted-foreground">{t("empty")}</p>
-        </section>
-      )}
     </>
   );
 }

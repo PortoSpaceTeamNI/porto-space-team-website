@@ -33,12 +33,12 @@ export function NewsletterCard({
             src={previewUrl}
             alt={title}
             fill
-            sizes="(min-width:1024px) 280px, (min-width:640px) 45vw, 94vw"
+            sizes="(min-width:1024px) 220px, (min-width:640px) 30vw, 46vw"
             className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (
           <div className="grid size-full place-items-center">
-            <FileText className="size-12 text-primary/60" aria-hidden />
+            <FileText className="size-10 text-primary/60" aria-hidden />
           </div>
         )}
         {months && months.length > 0 && (
@@ -46,10 +46,10 @@ export function NewsletterCard({
         )}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/30 to-transparent" />
       </div>
-      <div className="flex flex-1 flex-col p-5">
-        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{date}</p>
-        <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary">
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+        <h2 className="text-base font-semibold leading-snug tracking-tight">{title}</h2>
+        <p className="mt-1 text-xs text-muted-foreground">{date}</p>
+        <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary">
           {readLabel} <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
         </span>
       </div>

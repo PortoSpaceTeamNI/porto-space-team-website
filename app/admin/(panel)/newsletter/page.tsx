@@ -1,4 +1,4 @@
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { can } from "@/lib/authz";
 import { ReadOnly } from "../../_components/read-only";
@@ -12,15 +12,18 @@ export const maxDuration = 60;
 
 export default async function NewsletterPage() {
   const session = await requirePage("newsletter:read");
-  const [subs, issues] = await Promise.all([
+  const [subs, issues, yearsRow] = await Promise.all([
     db.select().from(schema.newsletterSubscriber).orderBy(desc(schema.newsletterSubscriber.subscribedAt)),
     db.select().from(schema.newsletter).orderBy(desc(schema.newsletter.createdAt)),
+    db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "newsletter_years")).limit(1),
   ]);
+  const extraYears = Array.isArray(yearsRow[0]?.value) ? (yearsRow[0].value as string[]) : [];
   return (
     <>
       <PageHeader title="Newsletter" description="Subscritores e edições. Cada edição é enviada na língua do subscritor." />
       <ReadOnly enabled={!can(session.role, "newsletter:manage")}>
       <NewsletterManager
+        extraYears={extraYears}
         subscribers={subs.map((s) => ({
           id: s.id,
           email: s.email,
