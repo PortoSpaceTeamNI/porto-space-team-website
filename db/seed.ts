@@ -29,7 +29,7 @@ const departments: {
     code: "AVI",
     name: l("Aviónica", "Avionics"),
     description: l(
-      "Eletrónica de bordo, sensores, telemetria e computador de voo do foguete e dos satélites.",
+      "Eletrónica de bordo, sensores, telemetria e computador de voo do Rocket e dos satélites.",
       "Onboard electronics, sensors, telemetry and the flight computer of our rockets and satellites.",
     ),
     skills: [l("Eletrónica e PCB", "Electronics and PCB design"), l("Sistemas embebidos (C/C++)", "Embedded systems (C/C++)"), l("Telemetria e rádio", "Telemetry and radio")],
@@ -59,7 +59,7 @@ const departments: {
     code: "REC",
     name: l("Recuperação", "Recovery"),
     description: l(
-      "Paraquedas e sistemas de ejeção que trazem o foguete de volta em segurança.",
+      "Paraquedas e sistemas de ejeção que trazem o Rocket de volta em segurança.",
       "Parachutes and ejection systems that bring the rocket back safely.",
     ),
     skills: [l("Aerodinâmica de paraquedas", "Parachute aerodynamics"), l("Mecanismos pirotécnicos", "Pyrotechnic mechanisms"), l("Testes de queda", "Drop testing")],
@@ -161,9 +161,9 @@ async function main() {
     {
       slug: "invictus",
       name: "Invictus",
-      tagline: l("O nosso foguete híbrido para competição.", "Our hybrid rocket for competition."),
+      tagline: l("O nosso Rocket híbrido para competição.", "Our hybrid rocket for competition."),
       description: l(
-        "O Invictus é o foguete híbrido da Porto Space Team, projetado, construído e testado inteiramente por estudantes.\n\nDa propulsão à aviónica, passando pela recuperação, cada subsistema é desenvolvido internamente e validado em testes antes de chegar à rampa de lançamento.",
+        "O Invictus é o Rocket híbrido da Porto Space Team, projetado, construído e testado inteiramente por estudantes.\n\nDa propulsão à aviónica, passando pela recuperação, cada subsistema é desenvolvido internamente e validado em testes antes de chegar à rampa de lançamento.",
         "Invictus is Porto Space Team's hybrid rocket, designed, built and tested entirely by students.\n\nFrom propulsion to avionics and recovery, every subsystem is developed in-house and validated through testing before it reaches the launch rail.",
       ),
       stats: [
@@ -203,7 +203,7 @@ async function main() {
     await db.insert(schema.competition).values({
       name: compName,
       description: l(
-        "O European Rocketry Challenge reúne equipas universitárias de toda a Europa em Portugal para lançar foguetes experimentais.",
+        "O European Rocketry Challenge reúne equipas universitárias de toda a Europa em Portugal para lançar Rockets experimentais.",
         "The European Rocketry Challenge brings university teams from across Europe to Portugal to launch experimental rockets.",
       ),
       location: "Ponte de Sor, Portugal",
@@ -218,8 +218,8 @@ async function main() {
 
   // Timeline (3 marcos)
   const timeline = [
-    { year: 2019, position: 0, title: l("Nasce a Porto Space Team", "Porto Space Team is founded"), subtitle: l("Um grupo de estudantes da FEUP e da FCUP decide construir o seu primeiro foguete.", "A group of FEUP and FCUP students decides to build their first rocket.") },
-    { year: 2023, position: 0, title: l("Invictus: o primeiro foguete híbrido", "Invictus: the first hybrid rocket"), subtitle: l("A equipa projeta e testa o seu primeiro motor híbrido.", "The team designs and tests its first hybrid motor.") },
+    { year: 2019, position: 0, title: l("Nasce a Porto Space Team", "Porto Space Team is founded"), subtitle: l("Um grupo de estudantes da FEUP e da FCUP decide construir o seu primeiro Rocket.", "A group of FEUP and FCUP students decides to build their first rocket.") },
+    { year: 2023, position: 0, title: l("Invictus: o primeiro Rocket híbrido", "Invictus: the first hybrid rocket"), subtitle: l("A equipa projeta e testa o seu primeiro motor híbrido.", "The team designs and tests its first hybrid motor.") },
     { year: 2025, position: 0, title: l("Invictus II no EuRoC", "Invictus II at EuRoC"), subtitle: l("Uma equipa maior, mais experiente e com novos projetos no horizonte.", "A larger, more experienced team with new projects on the horizon.") },
   ];
   for (const item of timeline) {
