@@ -377,6 +377,8 @@ export const newsletter = pgTable("newsletter", {
   previewUrl: text("preview_url"),
   /** Meses a que a edição se refere (1–12), para as etiquetas */
   months: jsonb("months").$type<number[]>().notNull().default([]),
+  /** Arquivada (ao remover o ano letivo): sai do site e só pode ser apagada a partir daqui */
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
   sentAt: timestamp("sent_at", { withTimezone: true }),
   sentCount: integer("sent_count").notNull().default(0),
   createdAt: createdAt(),

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { desc, isNotNull } from "drizzle-orm";
+import { and, desc, isNotNull, isNull } from "drizzle-orm";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { db, schema } from "@/db";
 import type { Locale } from "@/i18n/routing";
@@ -27,7 +27,7 @@ export default async function NewsletterPage({ params }: Props) {
   const issues = await db
     .select()
     .from(schema.newsletter)
-    .where(isNotNull(schema.newsletter.sentAt))
+    .where(and(isNotNull(schema.newsletter.sentAt), isNull(schema.newsletter.archivedAt)))
     .orderBy(desc(schema.newsletter.sentAt))
     .catch(() => []);
   // por ano letivo (começa em setembro), do mais recente para o mais antigo

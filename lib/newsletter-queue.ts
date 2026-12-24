@@ -94,7 +94,7 @@ export async function processQueueBatch(limit = 20, issueId?: string): Promise<B
       .from(schema.newsletterQueue)
       .innerJoin(schema.newsletterSubscriber, eq(schema.newsletterQueue.subscriberId, schema.newsletterSubscriber.id))
       .innerJoin(schema.newsletter, eq(schema.newsletterQueue.newsletterId, schema.newsletter.id))
-      .where(and(eq(schema.newsletterQueue.status, "pending"), issueId ? eq(schema.newsletterQueue.newsletterId, issueId) : undefined))
+      .where(and(eq(schema.newsletterQueue.status, "pending"), isNull(schema.newsletter.archivedAt), issueId ? eq(schema.newsletterQueue.newsletterId, issueId) : undefined))
       .orderBy(asc(schema.newsletterQueue.createdAt), asc(schema.newsletterQueue.id))
       .limit(take);
 

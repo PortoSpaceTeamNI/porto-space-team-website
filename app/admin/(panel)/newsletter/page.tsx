@@ -71,6 +71,7 @@ export default async function NewsletterPage() {
           previewUrl: i.previewUrl,
           months: i.months,
           createdAt: i.createdAt.toISOString(),
+          archivedAt: i.archivedAt?.toISOString() ?? null,
           sentAt: i.sentAt?.toISOString() ?? null,
           sentCount: i.sentCount,
         }))}

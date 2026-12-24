@@ -1,7 +1,7 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
-import { Download, FileText, Loader2, Pencil, Plus, Search, Send, Trash2, UserPlus, Users } from "lucide-react";
+import { Archive, Download, FileText, Loader2, Pencil, Plus, Search, Send, Trash2, UserPlus, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { addNewsletterYear, addSubscribers, createIssue, deleteIssue, removeSubscriber, sendIssueChunk, updateIssue } from "../../_actions/newsletter";
+import { addNewsletterYear, addSubscribers, createIssue, deleteIssue, removeNewsletterYear, removeSubscriber, restoreIssue, sendIssueChunk, updateIssue } from "../../_actions/newsletter";
 import { MonthPicker } from "./month-picker";
 import { ImageUpload } from "../../_components/image-upload";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
@@ -23,7 +23,7 @@ import { emptyLocalized, type Localized } from "../../_components/localized-fiel
 import { useAction } from "../../_components/use-action";
 
 type Sub = { id: string; email: string; name: string; locale: string; source: string; confirmed: boolean; subscribedAt: string; active: boolean };
-type Issue = { id: string; number: number; title: Localized; pdfUrl: string; previewUrl: string | null; months: number[]; createdAt: string; sentAt: string | null; sentCount: number };
+type Issue = { id: string; number: number; title: Localized; pdfUrl: string; previewUrl: string | null; months: number[]; createdAt: string; sentAt: string | null; sentCount: number; archivedAt: string | null };
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("pt-PT", { dateStyle: "medium", timeZone: "Europe/Lisbon" });
 
@@ -68,10 +68,13 @@ export function NewsletterManager({ subscribers, issues, extraYears, deliveries,
   const [newYear, setNewYear] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ text: string; locale: "pt" | "en" } | null>(null);
 
+  const activeIssues = issues.filter((i) => !i.archivedAt);
+  const archived = issues.filter((i) => i.archivedAt).sort((a, b) => +new Date(b.sentAt ?? b.createdAt) - +new Date(a.sentAt ?? a.createdAt));
+
   // agrupar por ano letivo (começa em setembro) da data de publicação, ou de criação se ainda não publicada
   const years = (() => {
     const map = new Map<string, Issue[]>();
-    for (const i of [...issues].sort((x, y) => +new Date(y.sentAt ?? y.createdAt) - +new Date(x.sentAt ?? x.createdAt))) {
+    for (const i of [...activeIssues].sort((x, y) => +new Date(y.sentAt ?? y.createdAt) - +new Date(x.sentAt ?? x.createdAt))) {
       const d = new Date(i.sentAt ?? i.createdAt);
       const start = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
       const key = `${start}/${String(start + 1).slice(2)}`;
@@ -160,7 +163,7 @@ export function NewsletterManager({ subscribers, issues, extraYears, deliveries,
     <>
       <Tabs defaultValue="issues">
         <TabsList>
-          <TabsTrigger value="issues">Edições ({issues.length})</TabsTrigger>
+          <TabsTrigger value="issues">Edições ({activeIssues.length})</TabsTrigger>
           <TabsTrigger value="subs">Subscritores ({activeCount})</TabsTrigger>
         </TabsList>
 
@@ -175,6 +178,14 @@ export function NewsletterManager({ subscribers, issues, extraYears, deliveries,
                 <h2 className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                   <Badge>{year}</Badge> Ano letivo <span className="text-xs">({list.length})</span>
                 </h2>
+                <ConfirmDialog
+                  destructive
+                  title={`Remover o ano letivo ${year}?`}
+                  description={list.length > 0 ? `As ${list.length} edições deste ano saem do site e passam para «Arquivadas». Só se podem apagar a partir daí e deixam de poder ser enviadas.` : "Este ano letivo ainda não tem edições; deixa de aparecer na lista."}
+                  confirmLabel="Remover ano"
+                  onConfirm={() => run(() => removeNewsletterYear(year), "Ano letivo removido")}
+                  trigger={<Button variant="ghost" size="sm" className="text-muted-foreground"><Archive /> Remover ano</Button>}
+                />
               </div>
               {list.length === 0 && <p className="rounded-xl border border-dashed py-6 text-center text-sm text-muted-foreground">Ainda sem edições neste ano letivo.</p>}
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -224,14 +235,6 @@ export function NewsletterManager({ subscribers, issues, extraYears, deliveries,
                   >
                     {sendingId === i.id ? <><Loader2 className="animate-spin" /> {progress || "A enviar…"}</> : <><Send /> {i.sentCount > 0 ? "Reenviar" : "Enviar"}</>}
                   </Button>
-                  <ConfirmDialog
-                    destructive
-                    title="Apagar edição?"
-                    description="O PDF também é removido. Os emails já enviados mantêm o link, que deixa de funcionar."
-                    confirmLabel="Apagar"
-                    onConfirm={() => run(() => deleteIssue(i.id), "Edição apagada")}
-                    trigger={<Button variant="ghost" size="icon-sm" aria-label="Apagar"><Trash2 /></Button>}
-                  />
                 </div>
                     </div>
                   </Card>
@@ -239,7 +242,36 @@ export function NewsletterManager({ subscribers, issues, extraYears, deliveries,
               </div>
             </section>
           ))}
-          {issues.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Ainda não há edições.</p>}
+          {activeIssues.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Ainda não há edições.</p>}
+          {archived.length > 0 && (
+            <section aria-label="Arquivadas" className="space-y-3 border-t pt-6">
+              <h2 className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Archive className="size-4" /> Arquivadas <span className="text-xs">({archived.length})</span></h2>
+              <p className="text-xs text-muted-foreground">Fora do site e sem envios. É aqui que se apagam as edições (o PDF também é removido, sem volta).</p>
+              <Card className="divide-y p-0">
+                {archived.map((i) => (
+                  <div key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{i.title.pt}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {i.sentAt ? `Publicada a ${fmt(i.sentAt)}` : "Nunca publicada"} · arquivada a {fmt(i.archivedAt!)}
+                        {i.sentCount > 0 ? ` · enviada a ${i.sentCount} pessoas` : ""}
+                      </p>
+                    </div>
+                    <a href={i.pdfUrl} target="_blank" rel="noreferrer" className="text-xs text-primary underline-offset-4 hover:underline">Ver PDF</a>
+                    <Button variant="outline" size="sm" onClick={() => run(() => restoreIssue(i.id), "Edição reposta")}>Repor</Button>
+                    <ConfirmDialog
+                      destructive
+                      title="Apagar edição?"
+                      description="O PDF também é removido e não há volta. Os emails já enviados mantêm o link, que deixa de funcionar."
+                      confirmLabel="Apagar"
+                      onConfirm={() => run(() => deleteIssue(i.id), "Edição apagada")}
+                      trigger={<Button variant="ghost" size="icon-sm" aria-label="Apagar"><Trash2 /></Button>}
+                    />
+                  </div>
+                ))}
+              </Card>
+            </section>
+          )}
         </TabsContent>
 
         <TabsContent value="subs" className="mt-4 space-y-3">

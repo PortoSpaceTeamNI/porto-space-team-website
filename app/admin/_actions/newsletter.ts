@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -106,11 +106,50 @@ export async function updateIssue(data: z.input<typeof editInput>) {
   });
 }
 
+const academicYearOf = (d: Date) => {
+  const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", year: "numeric", month: "numeric" }).formatToParts(d);
+  const y = Number(p.find((x) => x.type === "year")?.value);
+  const m = Number(p.find((x) => x.type === "month")?.value);
+  const start = m >= 9 ? y : y - 1;
+  return `${start}/${String(start + 1).slice(2)}`;
+};
+
+/** Remove um ano letivo: as edições desse ano vão para «Arquivadas» (saem do site; só se apagam a partir daí). */
+export async function removeNewsletterYear(year: string) {
+  return guarded<{ archived: number }>("newsletter:manage", async () => {
+    const key = z.string().regex(/^\d{4}\/\d{2}$/, "Ano inválido").parse(year);
+    const all = await db.select().from(schema.newsletter).where(isNull(schema.newsletter.archivedAt));
+    const ids = all.filter((n) => academicYearOf(n.sentAt ?? n.createdAt) === key).map((n) => n.id);
+    if (ids.length) await db.update(schema.newsletter).set({ archivedAt: new Date() }).where(inArray(schema.newsletter.id, ids));
+    // as edições arquivadas não enviam: limpa o que estava na fila
+    if (ids.length) await db.delete(schema.newsletterQueue).where(and(inArray(schema.newsletterQueue.newsletterId, ids), eq(schema.newsletterQueue.status, "pending")));
+    const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, YEARS_KEY)).limit(1);
+    const cur = Array.isArray(row?.value) ? (row.value as string[]) : [];
+    if (cur.includes(key)) {
+      const value = cur.filter((y) => y !== key);
+      await db.insert(schema.siteSetting).values({ key: YEARS_KEY, value }).onConflictDoUpdate({ target: schema.siteSetting.key, set: { value } });
+    }
+    revalidatePath("/[locale]/newsletter", "page");
+    return { archived: ids.length };
+  });
+}
+
+/** Repõe uma edição arquivada (volta ao site e ao seu ano letivo). */
+export async function restoreIssue(id: string) {
+  return guarded("newsletter:manage", async () => {
+    idSchema.parse(id);
+    await db.update(schema.newsletter).set({ archivedAt: null }).where(eq(schema.newsletter.id, id));
+    revalidatePath("/[locale]/newsletter", "page");
+  });
+}
+
+/** Só se apaga a partir de «Arquivadas». */
 export async function deleteIssue(id: string) {
   return guarded("newsletter:manage", async () => {
     idSchema.parse(id);
     const [row] = await db.select().from(schema.newsletter).where(eq(schema.newsletter.id, id));
     if (!row) return;
+    if (!row.archivedAt) throw new z.ZodError([{ code: "custom", path: [], message: "Arquiva primeiro (remove o ano letivo); só se apaga a partir de «Arquivadas»" }]);
     await db.delete(schema.newsletter).where(eq(schema.newsletter.id, id));
     await deleteBlob(row.pdfUrl);
   });
@@ -148,6 +187,7 @@ export async function sendIssueChunk(issueId: string, cursor: number, opts?: z.i
     const o = sendOpts.parse(opts);
     const [nl] = await db.select().from(schema.newsletter).where(eq(schema.newsletter.id, issueId));
     if (!nl) throw new z.ZodError([{ code: "custom", path: [], message: "Edição não encontrada" }]);
+    if (nl.archivedAt) throw new z.ZodError([{ code: "custom", path: [], message: "Edição arquivada: repõe-na para a enviar" }]);
 
     let added = 0;
     if (cursor === 0) added = (await enqueueIssue(issueId, o ?? {})).queued;
