@@ -4,6 +4,7 @@ import { can } from "@/lib/authz";
 import { ReadOnly } from "../../_components/read-only";
 import { requirePage } from "../../_lib/guard";
 import { PageHeader } from "../../_components/page-header";
+import { newsletterBudget } from "@/lib/newsletter-queue";
 import { NewsletterManager } from "./manager";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,13 @@ export default async function NewsletterPage() {
     const [, issueId, subId] = (key ?? "").split(":");
     if (issueId && subId) (receivedBy[issueId] ??= []).push(subId);
   }
+  const queueRows = await db
+    .select({ issueId: schema.newsletterQueue.newsletterId })
+    .from(schema.newsletterQueue)
+    .where(eq(schema.newsletterQueue.status, "pending"));
+  const queued: Record<string, number> = {};
+  for (const { issueId } of queueRows) queued[issueId] = (queued[issueId] ?? 0) + 1;
+  const budgetToday = await newsletterBudget();
   const extraYears = Array.isArray(yearsRow[0]?.value) ? (yearsRow[0].value as string[]) : [];
   return (
     <>
@@ -35,6 +43,8 @@ export default async function NewsletterPage() {
       <NewsletterManager
         extraYears={extraYears}
         receivedBy={receivedBy}
+        queued={queued}
+        budgetToday={budgetToday}
         subscribers={subs.map((s) => ({
           id: s.id,
           email: s.email,

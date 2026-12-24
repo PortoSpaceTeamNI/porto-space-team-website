@@ -1,13 +1,11 @@
 "use server";
 
-import { and, asc, count, eq, inArray, isNotNull, isNull, like, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db, schema } from "@/db";
-import { siteUrl } from "@/lib/env";
-import { sendEmail } from "@/lib/email/send";
-import { newsletterIssueEmail } from "@/lib/email/messages";
+import { enqueueIssue, processQueueBatch } from "@/lib/newsletter-queue";
 import { deleteBlob } from "@/lib/storage";
 import { guarded, idSchema, loc } from "../_lib/action";
 
@@ -118,14 +116,17 @@ export async function deleteIssue(id: string) {
   });
 }
 
-const CHUNK = 20;
-export type SendChunk = { sent: number; skipped: number; failed: number; next: number | null; total: number };
+export type SendChunk = {
+  sent: number;
+  skipped: number;
+  failed: number;
+  /** null = acabou por agora (ou não há mais orçamento hoje) */
+  next: number | null;
+  total: number;
+  /** emails que ficam na fila para os próximos dias (limite diário) */
+  deferred: number;
+};
 
-/**
- * Envia uma edição por lotes de 20 (cada chamada fica bem abaixo do limite de tempo).
- * O cliente chama em ciclo com `cursor = next` até `next === null`.
- * Idempotente: `dedupeKey` por subscritor impede duplicados se reenviares.
- */
 const sendOpts = z
   .object({
     /** Só estes subscritores (têm de estar ativos e confirmados). Sem isto: todos. */
@@ -135,6 +136,12 @@ const sendOpts = z
   })
   .optional();
 
+/**
+ * Envia uma edição respeitando o limite diário do Resend (90 por dia; 10 ficam livres).
+ * `cursor` 0 põe os destinatários na fila e envia o primeiro lote; as chamadas seguintes (cursor > 0)
+ * só continuam a enviar. O cliente repete enquanto `next !== null`. O que não couber hoje
+ * fica na fila e sai nos dias seguintes (cron diário, ou o botão «Continuar envio»).
+ */
 export async function sendIssueChunk(issueId: string, cursor: number, opts?: z.input<typeof sendOpts>) {
   return guarded<SendChunk>("newsletter:manage", async () => {
     idSchema.parse(issueId);
@@ -142,67 +149,11 @@ export async function sendIssueChunk(issueId: string, cursor: number, opts?: z.i
     const [nl] = await db.select().from(schema.newsletter).where(eq(schema.newsletter.id, issueId));
     if (!nl) throw new z.ZodError([{ code: "custom", path: [], message: "Edição não encontrada" }]);
 
-    // só recebe quem está ativo E confirmou o email (duplo consentimento)
-    const active = and(
-      isNull(schema.newsletterSubscriber.unsubscribedAt),
-      isNotNull(schema.newsletterSubscriber.confirmedAt),
-      o?.subscriberIds ? inArray(schema.newsletterSubscriber.id, o.subscriberIds) : undefined,
-    );
-    const [{ total }] = await db.select({ total: count() }).from(schema.newsletterSubscriber).where(active);
-    const subs = await db
-      .select()
-      .from(schema.newsletterSubscriber)
-      .where(active)
-      .orderBy(asc(schema.newsletterSubscriber.subscribedAt), asc(schema.newsletterSubscriber.id))
-      .limit(CHUNK)
-      .offset(cursor);
-
-    const base = siteUrl();
-    // em série: o Resend limita o ritmo de pedidos por segundo; em paralelo os lotes davam 429
-    const results: Awaited<ReturnType<typeof sendEmail>>[] = [];
-    for (const s of subs) {
-      const locale = s.locale === "en" ? "en" : "pt";
-      const unsubscribeUrl = `${base}/${locale}/newsletter/unsubscribe?token=${encodeURIComponent(s.token)}`;
-      // one-click (RFC 8058): o URL do cabeçalho tem de aceitar POST → route handler
-      const oneClickUrl = `${base}/api/newsletter/unsubscribe?token=${encodeURIComponent(s.token)}`;
-      const msg = newsletterIssueEmail({ locale, number: nl.number, title: nl.title[locale], pdfUrl: nl.pdfUrl, unsubscribeUrl });
-      const mail = () =>
-        sendEmail({
-          to: s.email,
-          template: "newsletter-issue",
-          subject: msg.subject,
-          react: msg.react,
-          dedupeKey: `newsletter:${nl.id}:${s.id}${o?.resendTag ? `:${o.resendTag}` : ""}`,
-          headers: {
-            "List-Unsubscribe": `<${oneClickUrl}>`,
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-          },
-        });
-      let r = await mail();
-      // o Resend aceita 10 pedidos/s: se mesmo assim der 429, espera e tenta de novo (até 3 vezes)
-      for (let t = 0; t < 3 && !r.ok && /too many requests|rate limit/i.test(r.error ?? ""); t++) {
-        await new Promise((res) => setTimeout(res, 1500));
-        r = await mail();
-      }
-      results.push(r);
-      // ritmo seguro: ~4 emails por segundo
-      await new Promise((res) => setTimeout(res, 250));
-    }
-
-    const sent = results.filter((r) => r.ok && !r.skipped).length;
-    const skipped = results.filter((r) => r.ok && r.skipped).length;
-    const failed = results.filter((r) => !r.ok).length;
-    const processed = cursor + subs.length;
-    const next = subs.length === CHUNK && processed < total ? processed : null;
-
-    if (next === null) {
-      const [{ n }] = await db
-        .select({ n: count() })
-        .from(schema.emailLog)
-        .where(and(like(schema.emailLog.dedupeKey, `newsletter:${nl.id}:%`), eq(schema.emailLog.status, "sent")));
-      await db.update(schema.newsletter).set({ sentAt: nl.sentAt ?? new Date(), sentCount: n }).where(eq(schema.newsletter.id, nl.id));
-    }
-    return { sent, skipped, failed, next, total };
+    let added = 0;
+    if (cursor === 0) added = (await enqueueIssue(issueId, o ?? {})).queued;
+    const r = await processQueueBatch(20, issueId);
+    const more = r.remaining > 0 && r.budgetLeft > 0 && !r.quotaHit;
+    return { sent: r.sent, skipped: 0, failed: r.failed, next: more ? cursor + 1 : null, total: added, deferred: r.remaining };
   });
 }
 

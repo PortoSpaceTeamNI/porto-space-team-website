@@ -113,6 +113,13 @@
       "when": 1798069491157,
       "tag": "0015_newsletter_months",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798071699756,
+      "tag": "0016_newsletter_queue",
+      "breakpoints": true
     }
   ]
 }

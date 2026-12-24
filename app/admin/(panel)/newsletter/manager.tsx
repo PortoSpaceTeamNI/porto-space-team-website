@@ -45,7 +45,7 @@ const toDateInput = (iso: string) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-export function NewsletterManager({ subscribers, issues, extraYears, receivedBy }: { subscribers: Sub[]; issues: Issue[]; extraYears: string[]; receivedBy: Record<string, string[]> }) {
+export function NewsletterManager({ subscribers, issues, extraYears, receivedBy, queued, budgetToday }: { subscribers: Sub[]; issues: Issue[]; extraYears: string[]; receivedBy: Record<string, string[]>; queued: Record<string, number>; budgetToday: number }) {
   const router = useRouter();
   const { run, pending } = useAction();
   const [q, setQ] = useState("");
@@ -121,7 +121,7 @@ export function NewsletterManager({ subscribers, issues, extraYears, receivedBy 
     setSendingId(issue.id);
     const totals = { sent: 0, skipped: 0, failed: 0 };
     let cursor: number | null = 0;
-    let total = 0;
+    let deferred = 0;
     try {
       while (cursor !== null) {
         const r = await sendIssueChunk(issue.id, cursor, opts);
@@ -132,13 +132,15 @@ export function NewsletterManager({ subscribers, issues, extraYears, receivedBy 
         totals.sent += r.sent;
         totals.skipped += r.skipped;
         totals.failed += r.failed;
-        total = r.total;
+        deferred = r.deferred;
         cursor = r.next;
-        setProgress(`${Math.min(totals.sent + totals.skipped + totals.failed, total)}/${total}`);
+        setProgress(`${totals.sent + totals.skipped + totals.failed} enviados`);
       }
       if (cursor === null) {
         const msg = `Enviados: ${totals.sent}${totals.skipped ? ` · já enviados antes: ${totals.skipped}` : ""}${totals.failed ? ` · falhados: ${totals.failed}` : ""}`;
-        if (totals.failed) toast.warning(`${msg}. Podes voltar a enviar para tentar os que falharam.`);
+        const rest = deferred > 0 ? ` · ${deferred} ficam na fila e saem nos próximos dias (limite diário do Resend)` : "";
+        if (totals.failed) toast.warning(`${msg}${rest}. Podes voltar a enviar para tentar os que falharam.`);
+        else if (deferred > 0) toast.warning(`${msg}${rest}`);
         else toast.success(msg);
       }
     } catch {
@@ -188,7 +190,7 @@ export function NewsletterManager({ subscribers, issues, extraYears, receivedBy 
                       <div className="min-w-0">
                         <p className="font-medium">{i.title.pt}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                          {i.sentAt ? <Badge variant="secondary">No site desde {fmt(i.sentAt)}</Badge> : <Badge variant="outline">Fora do site</Badge>}{i.sentCount > 0 ? <Badge variant="secondary">Enviada · {i.sentCount} emails</Badge> : <Badge variant="outline">Por enviar</Badge>}
+                          {i.sentAt ? <Badge variant="secondary">No site desde {fmt(i.sentAt)}</Badge> : <Badge variant="outline">Fora do site</Badge>}{i.sentCount > 0 ? <Badge variant="secondary">Enviada · {i.sentCount} emails</Badge> : <Badge variant="outline">Por enviar</Badge>}{(queued[i.id] ?? 0) > 0 && <Badge>Na fila: {queued[i.id]}</Badge>}
                           <a href={i.pdfUrl} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">Ver PDF</a>
                         </div>
                       </div>
@@ -201,6 +203,11 @@ export function NewsletterManager({ subscribers, issues, extraYears, receivedBy 
                   >
                     <Pencil />
                   </Button>
+                  {(queued[i.id] ?? 0) > 0 && (
+                    <Button variant="outline" size="sm" disabled={!!sendingId || budgetToday <= 0} onClick={() => void send(i)} title={budgetToday <= 0 ? "Hoje já não há emails livres; segue amanhã" : "Envia já o que ainda cabe hoje"}>
+                      <Send /> Continuar envio
+                    </Button>
+                  )}
                   <Button
                     variant={i.sentCount > 0 ? "outline" : "default"}
                     size="sm"
@@ -318,6 +325,11 @@ export function NewsletterManager({ subscribers, issues, extraYears, receivedBy 
                 </label>
               ))}
             </div>
+            <p className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
+              Limite diário do Resend: máximo de 90 emails por dia para a newsletter (10 ficam livres para os outros avisos).
+              {budgetToday > 0 ? ` Hoje ainda dá para enviar ${budgetToday}.` : " Hoje já não há emails livres."}
+              {recipients.length > budgetToday && " O que não couber hoje fica na fila e sai nos dias seguintes."}
+            </p>
             {mode === "pick" && (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">

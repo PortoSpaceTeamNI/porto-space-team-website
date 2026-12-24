@@ -382,6 +382,27 @@ export const newsletter = pgTable("newsletter", {
   createdAt: createdAt(),
 });
 
+/** Fila de envio das newsletters (o plano do Resend limita os emails por dia: sai um lote por dia). */
+export const newsletterQueue = pgTable(
+  "newsletter_queue",
+  {
+    id: id(),
+    newsletterId: uuid("newsletter_id").notNull().references(() => newsletter.id, { onDelete: "cascade" }),
+    subscriberId: uuid("subscriber_id").notNull().references(() => newsletterSubscriber.id, { onDelete: "cascade" }),
+    /** Se preenchido, é um reenvio forçado (muda a chave anti-duplicado) */
+    resendTag: text("resend_tag"),
+    /** pending | sent | failed */
+    status: text("status").notNull().default("pending"),
+    error: text("error"),
+    createdAt: createdAt(),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("newsletter_queue_status_idx").on(t.status, t.createdAt),
+    uniqueIndex("newsletter_queue_pending_idx").on(t.newsletterId, t.subscriberId).where(sql`${t.status} = 'pending'`),
+  ],
+);
+
 /* ------------------------------------------------------------------ */
 /* Conteúdo do site (editável no admin)                                */
 /* ------------------------------------------------------------------ */
