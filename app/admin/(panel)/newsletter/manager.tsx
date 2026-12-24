@@ -164,7 +164,6 @@ export function NewsletterManager({ subscribers, issues, extraYears }: { subscri
                 <h2 className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                   <Badge>{year}</Badge> Ano letivo <span className="text-xs">({list.length})</span>
                 </h2>
-                <Button variant="ghost" size="sm" onClick={() => openNew(year)}><Plus /> Adicionar edição</Button>
               </div>
               {list.length === 0 && <p className="rounded-xl border border-dashed py-6 text-center text-sm text-muted-foreground">Ainda sem edições neste ano letivo.</p>}
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
