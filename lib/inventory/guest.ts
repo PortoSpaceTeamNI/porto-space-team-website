@@ -55,6 +55,17 @@ export async function guestKeyValid(key: string): Promise<boolean> {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+/** Nomes que se podem escolher à entrada: todos os membros da equipa (de qualquer ano letivo), sem repetidos. */
+export async function guestNameChoices(): Promise<string[]> {
+  const rows = await db.select({ name: schema.teamMember.name }).from(schema.teamMember);
+  const seen = new Map<string, string>();
+  for (const { name } of rows) {
+    const n = cleanGuestName(name);
+    if (n && !seen.has(n.toLocaleLowerCase("pt"))) seen.set(n.toLocaleLowerCase("pt"), n);
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, "pt"));
+}
+
 export const cleanGuestName = (raw: string) => raw.replace(/\s+/g, " ").trim();
 
 const guestEmail = (name: string) => `convidado-${createHash("sha256").update(name.toLocaleLowerCase("pt")).digest("hex").slice(0, 16)}@${GUEST_DOMAIN}`;

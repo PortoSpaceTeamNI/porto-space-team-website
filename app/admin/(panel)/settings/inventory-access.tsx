@@ -66,7 +66,7 @@ export function InventoryAccess({ users, invites, guest }: { users: InvAccessUse
           <div>
             <h3 className="flex items-center gap-2 font-medium"><KeyRound className="size-4 text-primary" /> Link de convidado (sem conta)</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Quem abrir este link (ou ler o QR) entra no inventário sem criar conta: só escreve o nome, que fica registado nos movimentos.
+              Quem abrir este link (ou ler o QR) entra no inventário sem criar conta: só escolhe o nome numa lista com todos os membros da equipa, que fica registado nos movimentos.
               Pode pesquisar, tirar, devolver, mover e emprestar. Não pode editar, contar nem abater, e não vê o painel.
             </p>
           </div>

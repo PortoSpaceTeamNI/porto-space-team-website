@@ -2,11 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { asc, eq } from "drizzle-orm";
 import { ThemeToggle } from "@/components/site/theme-toggle";
-import { db, schema } from "@/db";
 import { auth } from "@/lib/auth";
-import { guestKeyValid } from "@/lib/inventory/guest";
+import { guestKeyValid, guestNameChoices } from "@/lib/inventory/guest";
 import mark from "@/public/logo-black.png";
 import { GuestForm } from "./guest-form";
 
@@ -20,9 +18,7 @@ export default async function GuestEntryPage({ params }: { params: Promise<{ key
   if (session && session.user.approvalStatus === "APPROVED") redirect("/inventory");
 
   const valid = await guestKeyValid(key);
-  const names = valid
-    ? (await db.select({ name: schema.teamMember.name }).from(schema.teamMember).where(eq(schema.teamMember.visible, true)).orderBy(asc(schema.teamMember.name))).map((m) => m.name)
-    : [];
+  const names = valid ? await guestNameChoices() : [];
 
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center px-4 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
