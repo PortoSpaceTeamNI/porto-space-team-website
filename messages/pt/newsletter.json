@@ -14,7 +14,7 @@
   },
   "form": {
     "name": "Nome",
-    "namePh": "O teu nome",
+    "namePh": "Nome",
     "email": "Email",
     "emailPh": "o.teu@email.pt",
     "submit": "Subscrever",

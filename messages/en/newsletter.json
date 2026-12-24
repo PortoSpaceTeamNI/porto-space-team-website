@@ -14,7 +14,7 @@
   },
   "form": {
     "name": "Name",
-    "namePh": "Your name",
+    "namePh": "Name",
     "email": "Email",
     "emailPh": "you@email.com",
     "submit": "Subscribe",
