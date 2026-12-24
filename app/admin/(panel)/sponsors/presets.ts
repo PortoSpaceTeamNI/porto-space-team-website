@@ -1,5 +1,6 @@
 /** Tipos de patrocínio recomendados. `tier` controla o tamanho dos logótipos no site (1 = maior). */
 export const SPONSOR_PRESETS = [
+  { name: { pt: "Diamante", en: "Diamond" }, tier: 1 },
   { name: { pt: "Principal", en: "Main sponsor" }, tier: 1 },
   { name: { pt: "Ouro", en: "Gold" }, tier: 2 },
   { name: { pt: "Prata", en: "Silver" }, tier: 3 },

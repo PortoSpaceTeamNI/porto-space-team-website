@@ -1,0 +1,1 @@
+ALTER TABLE "sponsor_category" ADD COLUMN "visible" boolean DEFAULT true NOT NULL;

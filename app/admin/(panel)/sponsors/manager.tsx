@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, EyeOff, Home, Layers, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, Home, Layers, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
   reorderSponsors,
   saveSponsor,
   saveSponsorCategory,
+  setSponsorCategoryVisible,
   setSponsorFlags,
 } from "../../_actions/sponsors";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
@@ -31,7 +32,7 @@ import { SPONSOR_PRESETS, TIER_INFO } from "./presets";
 import { SponsorsPreview } from "./preview";
 import { TierHint } from "./tier-hint";
 
-type Category = { id: string; name: Localized; tier: number; position: number };
+type Category = { id: string; name: Localized; tier: number; position: number; visible: boolean };
 type Sponsor = {
   id: string;
   categoryId: string;
@@ -111,7 +112,7 @@ export function SponsorsManager({ categories, sponsors }: { categories: Category
           id: c.id,
           name: c.name,
           tier: c.tier,
-          sponsors: sps
+          sponsors: !c.visible ? [] : sps
             .filter((s) => s.categoryId === c.id && s.visible)
             .map((s) => ({ id: s.id, name: s.name || "—", url: s.url, logoLight: s.logoLight, logoDark: s.logoDark, description: s.description })),
         }))
@@ -231,8 +232,26 @@ export function SponsorsManager({ categories, sponsors }: { categories: Category
                       </div>
                       <TierHint tier={c.tier} label className="hidden sm:inline-flex" />
                       <Badge variant="outline">Tamanho {c.tier}</Badge>
+                      {!c.visible && <Badge variant="secondary"><EyeOff /> Oculta no site</Badge>}
                       <div className="flex items-center">
                         {ctx.buttons}
+                        <ConfirmDialog
+                          title={c.visible ? `Esconder a secção "${c.name.pt}" do site?` : `Tornar a secção "${c.name.pt}" visível no site?`}
+                          description={
+                            c.visible
+                              ? "A secção e os seus patrocinadores deixam de aparecer no site (na página de patrocinadores e na página inicial). Podes voltar a mostrá-la quando quiseres."
+                              : list.filter((s) => s.visible).length === 0
+                                ? "Ainda não tem patrocinadores visíveis, por isso só vai aparecer no site quando tiver pelo menos um."
+                                : "A secção e os seus patrocinadores passam a aparecer no site."
+                          }
+                          confirmLabel={c.visible ? "Esconder" : "Tornar visível"}
+                          onConfirm={() => run(() => setSponsorCategoryVisible(c.id, !c.visible), c.visible ? "Secção escondida" : "Secção visível")}
+                          trigger={
+                            <Button variant="ghost" size="icon-xs" aria-label={c.visible ? `Esconder a secção ${c.name.pt}` : `Mostrar a secção ${c.name.pt}`} title={c.visible ? "Visível no site: clica para esconder" : "Oculta no site: clica para mostrar"}>
+                              {c.visible ? <Eye /> : <EyeOff className="text-muted-foreground" />}
+                            </Button>
+                          }
+                        />
                         <Button variant="ghost" size="icon-xs" aria-label={`Editar tipo ${c.name.pt}`} onClick={() => (setErrors({}), setCat(c))}>
                           <Pencil />
                         </Button>

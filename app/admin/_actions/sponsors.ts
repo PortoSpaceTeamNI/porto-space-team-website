@@ -24,6 +24,14 @@ export async function saveSponsorCategory(data: SponsorCategoryInput) {
   });
 }
 
+/** Mostra/esconde a secção de um tipo de patrocínio no site (o olho no admin). */
+export async function setSponsorCategoryVisible(id: string, visible: boolean) {
+  return guarded("sponsors:write", async () => {
+    await db.update(schema.sponsorCategory).set({ visible: z.boolean().parse(visible) }).where(eq(schema.sponsorCategory.id, idSchema.parse(id)));
+    refresh(TAGS.sponsors);
+  });
+}
+
 export async function moveSponsorCategory(id: string, dir: "up" | "down") {
   return guarded("sponsors:write", async () => {
     await movePosition(schema.sponsorCategory, idSchema.parse(id), dirSchema.parse(dir));

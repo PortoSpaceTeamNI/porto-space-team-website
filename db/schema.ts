@@ -415,6 +415,8 @@ export const sponsorCategory = pgTable("sponsor_category", {
   /** Escalão: 1 = maior destaque */
   tier: integer("tier").notNull().default(1),
   position: integer("position").notNull().default(0),
+  /** Mostrar a secção no site (olho no admin). Uma secção sem patrocinadores visíveis nunca aparece. */
+  visible: boolean("visible").notNull().default(true),
 });
 
 export const sponsor = pgTable(

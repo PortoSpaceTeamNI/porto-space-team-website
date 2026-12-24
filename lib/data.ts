@@ -21,7 +21,7 @@ export const TAGS = {
 
 const HOUR = 3600;
 /** Muda quando o conteúdo é alterado diretamente na BD (import/seed), para ignorar cache antigo. */
-const V = "v25";
+const V = "v26";
 
 export const getDepartments = cache(
   async () =>
@@ -54,6 +54,7 @@ export const getSponsors = cache(
       db.select().from(schema.sponsor).where(eq(schema.sponsor.visible, true)).orderBy(asc(schema.sponsor.position)),
     ]);
     return categories
+      .filter((c) => c.visible !== false)
       .map((c) => ({ ...c, sponsors: sponsors.filter((s) => s.categoryId === c.id) }))
       .filter((c) => c.sponsors.length > 0);
   },
