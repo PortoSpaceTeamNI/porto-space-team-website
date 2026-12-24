@@ -468,31 +468,26 @@ export function newsletterWelcomeEmail(p: { locale: Locale; name: string; unsubs
 
 export function newsletterIssueEmail(p: {
   locale: Locale;
-  number: number;
   title: string;
   pdfUrl: string;
-  unsubscribeUrl: string;
+  previewUrl?: string | null;
 }): Message {
   const l = p.locale;
   return {
-    subject: pick(l, {
-      pt: `Saiu a Newsletter #${p.number} · ${p.title}`,
-      en: `Newsletter #${p.number} is out · ${p.title}`,
-    }),
+    subject: pick(l, { pt: `Saiu: ${p.title}`, en: `Out now: ${p.title}` }),
     react: (
       <Notice
         locale={l}
-        preview={pick(l, { pt: `A Newsletter #${p.number} já saiu`, en: `Newsletter #${p.number} is out` })}
-        title={pick(l, { pt: `Saiu a Newsletter #${p.number}`, en: `Newsletter #${p.number} is out` })}
+        preview={pick(l, { pt: `${p.title} já saiu`, en: `${p.title} is out` })}
+        title={p.title}
         paragraphs={[
-          p.title,
           pick(l, {
             pt: "A nova edição da nossa newsletter já está disponível. Boa leitura!",
             en: "The new issue of our newsletter is available now. Enjoy the read!",
           }),
         ]}
-        cta={{ label: pick(l, { pt: "Ler edição (PDF)", en: "Read the issue (PDF)" }), url: p.pdfUrl }}
-        footnote={`${pick(l, { pt: "Cancelar subscrição", en: "Unsubscribe" })}: ${p.unsubscribeUrl}`}
+        image={p.previewUrl ? { src: p.previewUrl, alt: p.title } : undefined}
+        cta={{ label: pick(l, { pt: "Ler newsletter (PDF)", en: "Read the newsletter (PDF)" }), url: p.pdfUrl }}
       />
     ),
   };

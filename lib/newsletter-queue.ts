@@ -119,9 +119,8 @@ export async function processQueueBatch(limit = 20, issueId?: string): Promise<B
         }
       }
       const locale = s.locale === "en" ? "en" : "pt";
-      const unsubscribeUrl = `${base}/${locale}/newsletter/unsubscribe?token=${encodeURIComponent(s.token)}`;
       const oneClickUrl = `${base}/api/newsletter/unsubscribe?token=${encodeURIComponent(s.token)}`;
-      const msg = newsletterIssueEmail({ locale, number: n.number, title: n.title[locale], pdfUrl: n.pdfUrl, unsubscribeUrl });
+      const msg = newsletterIssueEmail({ locale, title: n.title[locale], pdfUrl: n.pdfUrl, previewUrl: n.previewUrl });
       const mail = () =>
         sendEmail({
           to: s.email,

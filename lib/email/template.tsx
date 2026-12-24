@@ -5,6 +5,8 @@ import {
   Head,
   Hr,
   Html,
+  Img,
+  Link,
   Preview,
   Section,
   Text,
@@ -19,6 +21,8 @@ export type NoticeProps = {
   details?: [label: string, value: string][];
   cta?: { label: string; url: string };
   footnote?: string;
+  /** Imagem em destaque (URL absoluto); se houver `cta`, clicar leva ao mesmo link */
+  image?: { src: string; alt: string };
 };
 
 const RED = "#8c2d19";
@@ -26,10 +30,10 @@ const font =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
 /**
- * Layout único para todos os emails. Sem imagens externas (melhora a
- * entregabilidade), texto simples gerado em paralelo.
+ * Layout único para todos os emails. Sem imagens por omissão (melhora a
+ * entregabilidade); só entram quando o email pede (ex.: capa da newsletter).
  */
-export function Notice({ locale = "pt", preview, title, paragraphs, details, cta, footnote }: NoticeProps): ReactElement {
+export function Notice({ locale = "pt", preview, title, paragraphs, details, cta, footnote, image }: NoticeProps): ReactElement {
   return (
     <Html lang={locale}>
       <Head />
@@ -55,6 +59,16 @@ export function Notice({ locale = "pt", preview, title, paragraphs, details, cta
               {p}
             </Text>
           ))}
+          {image && (
+            <Section style={{ margin: "16px 0 4px" }}>
+              {(() => {
+                const img = (
+                  <Img src={image.src} alt={image.alt} width="496" style={{ width: "100%", maxWidth: 496, height: "auto", borderRadius: 10, border: "1px solid #e7e5e4", display: "block" }} />
+                );
+                return cta ? <Link href={cta.url}>{img}</Link> : img;
+              })()}
+            </Section>
+          )}
           {details && details.length > 0 && (
             <Section
               style={{ margin: "18px 0", padding: "14px 16px", backgroundColor: "#fafaf9", border: "1px solid #e7e5e4", borderRadius: 10 }}
