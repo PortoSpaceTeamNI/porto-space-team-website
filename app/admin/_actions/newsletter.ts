@@ -166,8 +166,8 @@ export async function sendIssueChunk(issueId: string, cursor: number, opts?: z.i
       // one-click (RFC 8058): o URL do cabeçalho tem de aceitar POST → route handler
       const oneClickUrl = `${base}/api/newsletter/unsubscribe?token=${encodeURIComponent(s.token)}`;
       const msg = newsletterIssueEmail({ locale, number: nl.number, title: nl.title[locale], pdfUrl: nl.pdfUrl, unsubscribeUrl });
-      results.push(
-        await sendEmail({
+      const mail = () =>
+        sendEmail({
           to: s.email,
           template: "newsletter-issue",
           subject: msg.subject,
@@ -177,8 +177,16 @@ export async function sendIssueChunk(issueId: string, cursor: number, opts?: z.i
             "List-Unsubscribe": `<${oneClickUrl}>`,
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
           },
-        }),
-      );
+        });
+      let r = await mail();
+      // o Resend aceita 10 pedidos/s: se mesmo assim der 429, espera e tenta de novo (até 3 vezes)
+      for (let t = 0; t < 3 && !r.ok && /too many requests|rate limit/i.test(r.error ?? ""); t++) {
+        await new Promise((res) => setTimeout(res, 1500));
+        r = await mail();
+      }
+      results.push(r);
+      // ritmo seguro: ~4 emails por segundo
+      await new Promise((res) => setTimeout(res, 250));
     }
 
     const sent = results.filter((r) => r.ok && !r.skipped).length;
