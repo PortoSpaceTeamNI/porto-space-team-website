@@ -49,7 +49,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
   const router = useRouter();
   const { run, pending } = useAction();
   const [q, setQ] = useState("");
-  const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; previewUrl: string | null; months: number[]; fileName: string; notify: boolean } | null>(null);
+  const [draft, setDraft] = useState<{ title: Localized; pdfUrl: string | null; previewUrl: string | null; months: number[]; fileName: string } | null>(null);
   const [editing, setEditing] = useState<{ id: string; title: Localized; previewUrl: string | null; months: number[]; date: string } | null>(null);
   const [sendFor, setSendFor] = useState<Issue | null>(null);
   const [mode, setMode] = useState<"all" | "pick">("all");
@@ -139,7 +139,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
 
         <TabsContent value="issues" className="mt-4 space-y-3">
           <div className="flex justify-end">
-            <Button onClick={() => setDraft({ title: emptyLocalized(), pdfUrl: null, previewUrl: null, months: [], fileName: "", notify: true })}><Plus /> Nova edição</Button>
+            <Button onClick={() => setDraft({ title: emptyLocalized(), pdfUrl: null, previewUrl: null, months: [], fileName: "" })}><Plus /> Nova edição</Button>
           </div>
           {years.map(([year, list]) => (
             <section key={year} aria-label={`Ano letivo ${year}`} className="space-y-3 pt-2">
@@ -162,7 +162,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
                       <div className="min-w-0">
                         <p className="font-medium">{i.title.pt}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                          {i.sentAt ? <Badge variant="secondary">Publicada a {fmt(i.sentAt)} · {i.sentCount} emails</Badge> : <Badge variant="outline">Rascunho</Badge>}
+                          {i.sentAt ? <Badge variant="secondary">No site desde {fmt(i.sentAt)}</Badge> : <Badge variant="outline">Fora do site</Badge>}{i.sentCount > 0 ? <Badge variant="secondary">Enviada · {i.sentCount} emails</Badge> : <Badge variant="outline">Por enviar</Badge>}
                           <a href={i.pdfUrl} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">Ver PDF</a>
                         </div>
                       </div>
@@ -176,12 +176,12 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
                     <Pencil />
                   </Button>
                   <Button
-                    variant={i.sentAt ? "outline" : "default"}
+                    variant={i.sentCount > 0 ? "outline" : "default"}
                     size="sm"
                     disabled={!!sendingId || activeCount === 0}
                     onClick={() => { setSendFor(i); setMode("all"); setPicked(new Set()); setPickQ(""); setAgain(false); }}
                   >
-                    {sendingId === i.id ? <><Loader2 className="animate-spin" /> {progress || "A enviar…"}</> : <><Send /> {i.sentAt ? "Reenviar" : "Enviar"}</>}
+                    {sendingId === i.id ? <><Loader2 className="animate-spin" /> {progress || "A enviar…"}</> : <><Send /> {i.sentCount > 0 ? "Reenviar" : "Enviar"}</>}
                   </Button>
                   <ConfirmDialog
                     destructive
@@ -239,7 +239,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
       <FormDialog
         open={!!sendFor}
         onClose={() => setSendFor(null)}
-        title={sendFor ? `${sendFor.sentAt ? "Reenviar" : "Enviar"} edição "${sendFor.title.pt}"` : "Enviar"}
+        title={sendFor ? `${sendFor.sentCount > 0 ? "Reenviar" : "Enviar"} edição "${sendFor.title.pt}"` : "Enviar"}
         submitLabel={mode === "all" ? `Enviar a ${activeCount}` : `Enviar a ${picked.size}`}
         wide
         onSubmit={() => {
@@ -410,8 +410,6 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
             setDraft(null);
             toast.success("Edição criada");
             router.refresh();
-            // avisa logo todos os subscritores ativos
-            if (d.notify && activeCount > 0) await send({ id: r.id });
           })();
         }}
       >
@@ -434,13 +432,7 @@ export function NewsletterManager({ subscribers, issues }: { subscribers: Sub[];
               </div>
               <input ref={fileRef} type="file" hidden accept="application/pdf" onChange={(e) => pickPdf(e.target.files?.[0])} />
             </div>
-            <label className="flex items-start gap-2.5 rounded-lg border p-3 text-sm">
-              <input type="checkbox" className="mt-1" checked={draft.notify} onChange={(e) => setDraft({ ...draft, notify: e.target.checked })} />
-              <span>
-                <strong>Avisar já os {activeCount} subscritores</strong> por email de que saiu a nova newsletter
-                <span className="block text-muted-foreground">Cada um recebe na sua língua. Podes desmarcar e enviar mais tarde.</span>
-              </span>
-            </label>
+            <p className="rounded-lg border p-3 text-sm text-muted-foreground">Ao guardar, a edição fica logo no site. <strong className="text-foreground">Não envia emails</strong>: para avisar os subscritores, carrega em <em>Enviar</em> na lista.</p>
           </>
         )}
       </FormDialog>

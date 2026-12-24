@@ -46,7 +46,7 @@ const issue = z.object({
     }, "PDF inválido: carrega o ficheiro pelo painel"),
 });
 
-/** Cria a edição com o próximo número (#X). Repete se houver corrida entre dois admins. */
+/** Cria a edição (publicada no site, SEM enviar emails; o envio é manual) com o próximo número. Repete se houver corrida entre dois admins. */
 export async function createIssue(data: z.input<typeof issue>) {
   return guarded<{ id: string; number: number }>("newsletter:manage", async () => {
     const values = issue.parse(data);
@@ -57,7 +57,7 @@ export async function createIssue(data: z.input<typeof issue>) {
       try {
         const [row] = await db
           .insert(schema.newsletter)
-          .values({ ...values, months: values.months ?? [], number: max + 1 })
+          .values({ ...values, months: values.months ?? [], number: max + 1, sentAt: new Date() })
           .returning({ id: schema.newsletter.id, number: schema.newsletter.number });
         return row;
       } catch (e) {
