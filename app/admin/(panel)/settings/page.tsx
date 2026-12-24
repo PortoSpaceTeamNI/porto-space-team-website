@@ -3,6 +3,9 @@ import { db, schema } from "@/db";
 import { can } from "@/lib/authz";
 import { requirePage } from "../../_lib/guard";
 import { PageHeader } from "../../_components/page-header";
+import QRCode from "qrcode";
+import { count, like } from "drizzle-orm";
+import { GUEST_DOMAIN, getGuestAccess } from "@/lib/inventory/guest";
 import { InventoryAccess } from "./inventory-access";
 import { McpAccess } from "./mcp-access";
 import { siteUrl } from "@/lib/env";
@@ -43,6 +46,19 @@ export default async function SettingsPage() {
         db.select().from(schema.adminInvite).where(and(eq(schema.adminInvite.role, "inventory"), isNull(schema.adminInvite.acceptedAt), gt(schema.adminInvite.expiresAt, new Date()))),
       ])
     : [[], []];
+  const guestCfg = canInv ? await getGuestAccess() : null;
+  const guestUrl = guestCfg ? `${siteUrl()}/inventory/g/${guestCfg.key}` : "";
+  const guest =
+    canInv && guestCfg
+      ? {
+          enabled: guestCfg.enabled,
+          url: guestUrl,
+          qr: guestCfg.enabled ? await QRCode.toDataURL(guestUrl, { margin: 1, width: 420, errorCorrectionLevel: "M" }) : "",
+          people: (await db.select({ n: count() }).from(schema.user).where(like(schema.user.email, `%@${GUEST_DOMAIN}`)))[0].n,
+        }
+      : canInv
+        ? { enabled: false, url: "", qr: "", people: 0 }
+        : null;
   return (
     <>
       <PageHeader title="Definições do site" description="Números e foto da página inicial, acessos e integrações. Os textos, o logótipo e os contactos estão nos separadores acima." />
@@ -59,9 +75,11 @@ export default async function SettingsPage() {
       {canInv && (
         <InventoryAccess
           users={invUsers
+            .filter((u) => !u.email.endsWith(`@${GUEST_DOMAIN}`))
             .filter((u) => (u.role === "inventory" || can(u.role, "inventory:read")) && (u.role === "inventory" || u.approval === "APPROVED"))
             .map((u) => ({ id: u.id, name: u.name, email: u.email, verified: !!u.verified, role: u.role, siteUser: u.role !== "inventory" }))}
           invites={invInvites.map((i) => ({ id: i.id, email: i.email, expiresAt: i.expiresAt.toISOString() }))}
+          guest={guest}
         />
       )}
     </>

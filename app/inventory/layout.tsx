@@ -35,7 +35,7 @@ export const viewport: Viewport = {
 export default async function InventoryLayout({ children }: { children: React.ReactNode }) {
   const h = await headers();
   const path = h.get("x-pathname") ?? "/inventory";
-  if (PUBLIC_PATHS.some((x) => path === x || path.startsWith(`${x}?`))) return children;
+  if (PUBLIC_PATHS.some((x) => path === x || path.startsWith(`${x}?`)) || path.startsWith("/inventory/g/")) return children;
 
   const session = await auth.api.getSession({ headers: h });
   if (!session) redirect(`/inventory/sign-in?next=${encodeURIComponent(path)}`);
