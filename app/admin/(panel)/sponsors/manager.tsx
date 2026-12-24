@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Eye, EyeOff, Home, Layers, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, Home, Layers, Pencil, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,6 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { GridGroup } from "@/components/site/sponsors-grid";
 import {
-  createRecommendedCategories,
   deleteSponsor,
   deleteSponsorCategory,
   reorderSponsorCategories,
@@ -187,11 +186,6 @@ export function SponsorsManager({ categories, sponsors }: { categories: Category
           {sps.length} patrocinador(es) · {cats.length} tipo(s) · {homeCount} na página inicial
         </p>
         <div className="flex flex-wrap gap-2">
-          {cats.length > 0 && (
-            <Button variant="outline" disabled={pending} onClick={() => run(() => createRecommendedCategories(), "Tipos recomendados adicionados")}>
-              <Sparkles /> Tipos recomendados
-            </Button>
-          )}
           <Button variant="outline" onClick={() => (setErrors({}), setCat({ name: emptyLocalized(), tier: 3 }))}>
             <Layers /> Novo tipo
           </Button>
@@ -205,9 +199,6 @@ export function SponsorsManager({ categories, sponsors }: { categories: Category
         <div className="min-w-0">
           {cats.length === 0 ? (
             <EmptyState icon={Layers} title="Ainda não há tipos de patrocínio" description="Os tipos (Principal, Ouro, Prata…) agrupam os patrocinadores e definem o tamanho dos logótipos no site.">
-              <Button disabled={pending} onClick={() => run(() => createRecommendedCategories(), "Tipos recomendados criados")}>
-                <Sparkles /> Criar tipos recomendados
-              </Button>
               <Button variant="outline" onClick={() => (setErrors({}), setCat({ name: emptyLocalized(), tier: 3 }))}>
                 Criar um tipo manualmente
               </Button>

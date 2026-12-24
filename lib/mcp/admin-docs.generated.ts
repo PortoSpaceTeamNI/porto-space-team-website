@@ -444,12 +444,6 @@ export const ADMIN_DOCS: Record<string, { signature: string; schemas: string; pe
   "permission": "sponsors:write",
   "confirm": true
  },
- "createRecommendedCategories": {
-  "signature": "createRecommendedCategories()",
-  "schemas": "const category = z.object({\n  id: idSchema.optional(),\n  name: loc,\n  tier: z.number().int().min(1).max(4, \"O tamanho vai de 1 a 4\"),\n});\nconst sponsor = z.object({\n  id: idSchema.optional(),\n  categoryId: idSchema,\n  name: z.string().trim().min(1, \"Indica o nome\"),\n  url: optUrl.refine((u) => u === null || /^https?:\\/\\/[^\\s]+\\.[^\\s]+$/i.test(u), \"O link tem de começar por http:// ou https://\"),\n  logoLight: z.string().min(1, \"Carrega o logótipo\"),\n  logoDark: optUrl,\n  description: locOpt.nullable().optional().transform((d) => (d && (d.en || d.pt) ? d : null)),\n  visible: z.boolean(),\n  showOnHome: z.boolean().default(false),\n});\nconst reorderIds = z.array(idSchema).max(500).refine((a) => new Set(a).size === a.length, \"Lista com itens repetidos\");\nconst flags = z.object({ visible: z.boolean().optional(), showOnHome: z.boolean().optional() });",
-  "permission": "sponsors:write",
-  "confirm": false
- },
  "reorderSponsorCategories": {
   "signature": "reorderSponsorCategories(ids: string[])",
   "schemas": "const category = z.object({\n  id: idSchema.optional(),\n  name: loc,\n  tier: z.number().int().min(1).max(4, \"O tamanho vai de 1 a 4\"),\n});\nconst sponsor = z.object({\n  id: idSchema.optional(),\n  categoryId: idSchema,\n  name: z.string().trim().min(1, \"Indica o nome\"),\n  url: optUrl.refine((u) => u === null || /^https?:\\/\\/[^\\s]+\\.[^\\s]+$/i.test(u), \"O link tem de começar por http:// ou https://\"),\n  logoLight: z.string().min(1, \"Carrega o logótipo\"),\n  logoDark: optUrl,\n  description: locOpt.nullable().optional().transform((d) => (d && (d.en || d.pt) ? d : null)),\n  visible: z.boolean(),\n  showOnHome: z.boolean().default(false),\n});\nconst reorderIds = z.array(idSchema).max(500).refine((a) => new Set(a).size === a.length, \"Lista com itens repetidos\");\nconst flags = z.object({ visible: z.boolean().optional(), showOnHome: z.boolean().optional() });",

@@ -98,7 +98,6 @@ export const ADMIN_ACTIONS: Record<string, AdminActionEntry> = {
   saveSponsor: { run: (fn => (a) => fn(a))(sponsors.saveSponsor as Fn), permission: "sponsors:write", confirm: false },
   moveSponsor: { run: (fn => (a) => fn(a.id, a.dir))(sponsors.moveSponsor as Fn), permission: "sponsors:write", confirm: false },
   deleteSponsor: { run: (fn => (a) => fn(a.id))(sponsors.deleteSponsor as Fn), permission: "sponsors:write", confirm: true },
-  createRecommendedCategories: { run: (fn => () => fn())(sponsors.createRecommendedCategories as Fn), permission: "sponsors:write", confirm: false },
   reorderSponsorCategories: { run: (fn => (a) => fn(a.ids))(sponsors.reorderSponsorCategories as Fn), permission: "sponsors:write", confirm: false },
   reorderSponsors: { run: (fn => (a) => fn(a.categoryId, a.ids))(sponsors.reorderSponsors as Fn), permission: "sponsors:write", confirm: false },
   setSponsorFlags: { run: (fn => (a) => fn(a.id, a.data))(sponsors.setSponsorFlags as Fn), permission: "sponsors:write", confirm: false },

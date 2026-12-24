@@ -5,7 +5,6 @@ import { z } from "zod";
 import { db, schema } from "@/db";
 import { TAGS } from "@/lib/data";
 import { refresh } from "@/lib/refresh";
-import { SPONSOR_PRESETS } from "../(panel)/sponsors/presets";
 import { dirSchema, guarded, idSchema, loc, locOpt, movePosition, nextPosition, optUrl } from "../_lib/action";
 
 const category = z.object({
@@ -89,23 +88,6 @@ export async function deleteSponsor(id: string) {
   return guarded("sponsors:write", async () => {
     await db.delete(schema.sponsor).where(eq(schema.sponsor.id, idSchema.parse(id)));
     refresh(TAGS.sponsors);
-  });
-}
-
-/** Cria os tipos recomendados que ainda não existam (comparação pelo nome PT). */
-export async function createRecommendedCategories() {
-  return guarded("sponsors:write", async () => {
-    const existing = await db.select().from(schema.sponsorCategory);
-    const names = new Set(existing.map((c) => c.name.pt.trim().toLowerCase()));
-    let pos = await nextPosition(schema.sponsorCategory);
-    const rows = SPONSOR_PRESETS.filter((p) => !names.has(p.name.pt.toLowerCase())).map((p) => ({
-      name: { ...p.name },
-      tier: p.tier,
-      position: pos++,
-    }));
-    if (rows.length) await db.insert(schema.sponsorCategory).values(rows);
-    refresh(TAGS.sponsors);
-    return { created: rows.length };
   });
 }
 
