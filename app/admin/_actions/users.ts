@@ -8,7 +8,7 @@ import { requirePermission } from "@/lib/session";
 import { sendEmail } from "@/lib/email/send";
 import { accessApprovedEmail, adminInviteEmail } from "@/lib/email/messages";
 import { allowedEmailDomains, siteUrl } from "@/lib/env";
-import { ANY_DOMAIN_ROLES, ROLE_LABELS } from "@/lib/authz";
+import { ANY_DOMAIN_ROLES, ROLE_LABELS, can } from "@/lib/authz";
 import { fail, run, type ActionResult } from "../_lib/result";
 
 const roleSchema = z.enum(["owner", "admin", "recruiter", "editor", "viewer", "member", "inventory"]);
@@ -77,10 +77,12 @@ export async function changeRole(input: { userId: string; role: z.infer<typeof r
 
 export async function removeUser(input: { userId: string }): Promise<ActionResult> {
   return run(async () => {
-    const me = await requirePermission("users:manage");
+    // Superadmin remove qualquer conta; o Admin só contas com o role «Membro»
+    const me = await requirePermission("users:remove_members");
     const { userId } = z.object({ userId: idSchema }).parse(input);
     if (userId === me.user.id) fail("Não podes remover a tua própria conta.");
     const target = await getTarget(userId);
+    if (!can(me.role, "users:manage") && target.role !== "member") fail("Só o Superadmin pode remover contas que não sejam de Membro.");
     if (target.role === "owner" && target.approvalStatus === "APPROVED" && (await ownerCount()) <= 1)
       fail("Não é possível remover o último owner.");
     await db.delete(schema.user).where(eq(schema.user.id, userId));

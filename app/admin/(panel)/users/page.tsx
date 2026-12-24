@@ -11,7 +11,8 @@ export const metadata = { title: "Utilizadores" };
 
 export default async function UsersPage() {
   const session = await getSession();
-  if (!session || !can(session.role, "users:manage")) notFound();
+  if (!session || !can(session.role, "users:remove_members")) notFound();
+  const full = can(session.role, "users:manage"); // Admin: só vê e remove contas de Membro
 
   const rows = await db
     .select({
@@ -28,7 +29,7 @@ export default async function UsersPage() {
     .leftJoin(schema.department, eq(schema.department.id, schema.user.departmentId))
     .orderBy(asc(schema.user.createdAt));
 
-  const users: UserRow[] = rows.filter((r) => !r.email.endsWith("@convidado.invalid")).map((r) => ({
+  const users: UserRow[] = rows.filter((r) => !r.email.endsWith("@convidado.invalid") && (full || r.role === "member")).map((r) => ({
     id: r.id,
     name: r.name,
     email: r.email,
@@ -39,7 +40,7 @@ export default async function UsersPage() {
     department: r.department?.pt ?? null,
   }));
 
-  const inviteRows = await db
+  const inviteRows = !full ? [] : await db
     .select()
     .from(schema.adminInvite)
     .where(and(isNull(schema.adminInvite.acceptedAt), gt(schema.adminInvite.expiresAt, new Date())))
@@ -48,10 +49,10 @@ export default async function UsersPage() {
 
   return (
     <>
-      <PageHeader title="Utilizadores" description="Aprova pedidos de acesso e define o que cada pessoa pode fazer no painel." />
+      <PageHeader title="Utilizadores" description={full ? "Aprova pedidos de acesso e define o que cada pessoa pode fazer no painel." : "Remove contas de Membro que já não pertencem à equipa."} />
       <div className="space-y-10">
-        <Invites invites={invites} />
-        <UsersList users={users} meId={session.user.id} />
+        {full && <Invites invites={invites} />}
+        <UsersList users={users} meId={session.user.id} full={full} />
       </div>
     </>
   );

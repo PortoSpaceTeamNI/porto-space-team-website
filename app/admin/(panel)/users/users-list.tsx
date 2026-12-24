@@ -56,7 +56,7 @@ function RoleSelect({ value, onChange, disabled }: { value: Role; onChange: (r: 
   );
 }
 
-function UserCard({ u, meId }: { u: UserRow; meId: string }) {
+function UserCard({ u, meId, full }: { u: UserRow; meId: string; full: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [role, setRole] = useState<Role>(u.approvalStatus === "APPROVED" ? u.role : "member");
@@ -94,7 +94,14 @@ function UserCard({ u, meId }: { u: UserRow; meId: string }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {u.approvalStatus === "APPROVED" ? (
+          {!full ? (
+            <>
+              <Badge variant="secondary">{ROLE_LABELS[u.role].label}</Badge>
+              <Button variant="ghost" size="icon-sm" onClick={() => setConfirmRemove(true)} aria-label="Remover utilizador" disabled={pending}>
+                <Trash2 className="text-destructive" />
+              </Button>
+            </>
+          ) : u.approvalStatus === "APPROVED" ? (
             <>
               <RoleSelect
                 value={role}
@@ -143,7 +150,7 @@ function UserCard({ u, meId }: { u: UserRow; meId: string }) {
           )}
         </div>
       </div>
-      {u.approvalStatus === "APPROVED" && (
+      {full && u.approvalStatus === "APPROVED" && (
         <p className="text-xs text-muted-foreground">{ROLE_LABELS[role].description}</p>
       )}
 
@@ -165,7 +172,7 @@ function UserCard({ u, meId }: { u: UserRow; meId: string }) {
   );
 }
 
-export function UsersList({ users, meId }: { users: UserRow[]; meId: string }) {
+export function UsersList({ users, meId, full }: { users: UserRow[]; meId: string; full: boolean }) {
   const pending = users.filter((u) => u.approvalStatus !== "APPROVED");
   const active = users.filter((u) => u.approvalStatus === "APPROVED");
   return (
@@ -174,13 +181,13 @@ export function UsersList({ users, meId }: { users: UserRow[]; meId: string }) {
         <section className="space-y-3">
           <h2 className="text-sm font-medium text-muted-foreground">Pedidos de acesso ({pending.length})</h2>
           {pending.map((u) => (
-            <UserCard key={u.id} u={u} meId={meId} />
+            <UserCard key={u.id} u={u} meId={meId} full={full} />
           ))}
         </section>
       )}
       <section className="space-y-3">
         <h2 className="text-sm font-medium text-muted-foreground">Utilizadores ({active.length})</h2>
-        {active.length === 0 ? <EmptyState title="Sem utilizadores" /> : active.map((u) => <UserCard key={u.id} u={u} meId={meId} />)}
+        {active.length === 0 ? <EmptyState title="Sem utilizadores" /> : active.map((u) => <UserCard key={u.id} u={u} meId={meId} full={full} />)}
       </section>
     </div>
   );

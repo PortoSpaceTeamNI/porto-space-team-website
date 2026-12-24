@@ -15,6 +15,7 @@ export const PERMISSIONS = [
   "newsletter:manage",
   "files:manage",
   "users:manage",
+  "users:remove_members", // remover contas com o role Membro (Admin); o resto de /admin/users é só do Superadmin
   "emails:read",
   "inventory:read",
   "inventory:write",

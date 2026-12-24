@@ -94,7 +94,7 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/emails", label: "Emails", icon: MailCheck, permission: "emails:read" },
       { href: "/admin/notifications", label: "Notificações", icon: BellRing, permission: "notifications:manage" },
-      { href: "/admin/users", label: "Utilizadores", icon: UserCog, permission: "users:manage" },
+      { href: "/admin/users", label: "Utilizadores", icon: UserCog, permission: "users:remove_members" },
       { href: "/admin/settings", label: "Definições", icon: Settings, permission: "content:write" },
     ],
   },
