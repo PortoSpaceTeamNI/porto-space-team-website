@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,12 @@ export function SignInForm() {
         <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nome@up.pt" />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="password">Palavra-passe</Label>
+        <div className="flex items-center justify-between">
+          <Label htmlFor="password">Palavra-passe</Label>
+          <Link href="/admin/forgot-password" className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+            Esqueci-me da palavra-passe
+          </Link>
+        </div>
         <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
 

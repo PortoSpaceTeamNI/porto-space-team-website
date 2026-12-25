@@ -7,7 +7,7 @@ import { db, schema } from "@/db";
 import { allowedEmailDomains, env, siteUrl } from "@/lib/env";
 import { ANY_DOMAIN_ROLES } from "@/lib/authz";
 import { sendEmail } from "@/lib/email/send";
-import { verificationEmail } from "@/lib/email/messages";
+import { passwordResetEmail, verificationEmail } from "@/lib/email/messages";
 
 export const COOKIE_PREFIX = "pst";
 
@@ -126,6 +126,14 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     minPasswordLength: 8,
     maxPasswordLength: 64,
+    resetPasswordTokenExpiresIn: 60 * 60, // 1h
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, token }) => {
+      // better-auth responde sempre igual, exista ou não a conta (não revela quem tem conta)
+      const url = `${siteUrl()}/admin/reset-password?token=${token}`;
+      const msg = passwordResetEmail({ name: user.name, url });
+      await sendEmail({ to: user.email, template: "password-reset", ...msg });
+    },
   },
   emailVerification: {
     sendOnSignUp: true,

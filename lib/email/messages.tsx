@@ -25,6 +25,23 @@ export function verificationEmail({ name, url }: { name: string; url: string }):
   };
 }
 
+export function passwordResetEmail({ name, url }: { name: string; url: string }): Message {
+  return {
+    subject: "Redefinir a palavra-passe · Porto Space Team",
+    react: (
+      <Notice
+        preview="Redefine a tua palavra-passe"
+        title={`Olá ${name}, redefine a palavra-passe`}
+        paragraphs={[
+          "Recebemos um pedido para redefinir a palavra-passe da tua conta na Porto Space Team. O link é válido durante 1 hora.",
+          "Se não foste tu, ignora esta mensagem: a tua palavra-passe atual continua a funcionar.",
+        ]}
+        cta={{ label: "Escolher nova palavra-passe", url }}
+      />
+    ),
+  };
+}
+
 export function adminInviteEmail({ inviter, roleLabel, url }: { inviter: string; roleLabel: string; url: string }): Message {
   return {
     subject: "Foste convidado para o painel · Porto Space Team",
