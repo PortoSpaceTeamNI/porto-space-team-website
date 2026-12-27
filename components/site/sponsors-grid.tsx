@@ -65,12 +65,11 @@ function Tile({
       <div className={cn("w-full", cfg.logo)}>
         <SponsorLogo name={sponsor.name} light={sponsor.logoLight} dark={sponsor.logoDark} />
       </div>
-      {tier === 1 && <p className="mt-4 text-center text-base font-semibold tracking-tight">{sponsor.name}</p>}
-      {description && <p className="mt-1 max-w-prose text-center text-sm text-muted-foreground">{description}</p>}
+      {description && <p className="mt-3 max-w-prose text-center text-sm text-muted-foreground">{description}</p>}
     </>
   );
   const cls = cn(
-    "surface flex h-full flex-col items-center justify-center text-center transition-all duration-300",
+    "surface flex flex-col items-center justify-center text-center transition-all duration-300",
     cfg.tile,
     linked && "hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5",
   );
@@ -125,10 +124,12 @@ export function SponsorsGrid({
               </h2>
               <span className="h-px flex-1 bg-border" aria-hidden />
             </div>
-            <ul className="mt-7 flex flex-wrap justify-center gap-4">
+            <ul className="mt-7 flex flex-wrap items-start justify-center gap-x-4 gap-y-6">
               {g.sponsors.map((s) => (
                 <li key={s.id} className={cn("min-w-0", TIERS[tier].item)}>
                   <Tile sponsor={s} tier={tier} locale={locale} visitLabel={visitLabel} interactive={interactive} />
+                  {/* nome por baixo do cartão: há logótipos que são só um símbolo */}
+                  <p className={cn("mt-2 px-1 text-center font-medium leading-snug text-balance text-muted-foreground", tier === 1 ? "text-base" : tier <= 3 ? "text-sm" : "text-xs @2xl:text-sm")}>{s.name}</p>
                 </li>
               ))}
             </ul>
