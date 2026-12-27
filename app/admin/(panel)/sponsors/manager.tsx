@@ -176,6 +176,21 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
     }, `${s.name} passou para ${name}`);
   }
 
+  // arrastar para outro tipo: destaca a secção por baixo do ponteiro e, ao largar, muda o tipo
+  const [dropOn, setDropOn] = useState<string | null>(null);
+  function dragOutside(s: Sponsor, point: { x: number; y: number }, phase: "move" | "drop" | "end") {
+    const target =
+      phase === "end"
+        ? null
+        : (document
+            .elementsFromPoint(point.x, point.y)
+            .map((el) => (el as HTMLElement).dataset?.tierId)
+            .find((id) => id && id !== s.categoryId) ?? null);
+    if (phase !== "drop") setDropOn(target);
+    else if (target) changeType(s, target);
+    return !!target;
+  }
+
   function openSponsor(categoryId?: string, s?: Sponsor) {
     setErrors({});
     setSp(
@@ -326,13 +341,14 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
               renderItem={(c, ctx) => {
                 const list = sps.filter((s) => s.categoryId === c.id);
                 return (
-                  <section className={"rounded-xl border bg-card"} aria-label={`Tipo ${c.name.pt}`}>
+                  <section data-tier-id={c.id} className={cn("rounded-xl border bg-card transition-shadow", dropOn === c.id && "border-primary ring-2 ring-primary/50")} aria-label={`Tipo ${c.name.pt}`}>
                     <header className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-2 py-2 sm:px-3">
                       {ctx.handle}
                       <div className="min-w-0 flex-1">
                         <h2 className="truncate font-semibold leading-tight">{c.name.pt}</h2>
                         <p className="truncate text-xs text-muted-foreground">{c.name.en}</p>
                       </div>
+                      {dropOn === c.id && <Badge>Larga para mover para {c.name.pt}</Badge>}
                       <TierHint tier={c.tier} label className="hidden sm:inline-flex" />
                       <Badge variant="outline">Tamanho {c.tier}</Badge>
                       {!c.visible && <Badge variant="secondary"><EyeOff /> Não se usa em {year}</Badge>}
@@ -378,6 +394,7 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
                           items={list}
                           getId={(s) => s.id}
                           onReorder={(next) => reorderIn(c.id, next)}
+                          onOutside={dragOutside}
                           disabled={pending}
                           label="patrocinador"
                           className="space-y-2"
@@ -455,7 +472,7 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
         <div className="min-w-0 xl:sticky xl:top-4">
           <SponsorsPreview groups={groups} hidden={hiddenCount} />
           <p className="mt-2 text-xs text-muted-foreground">
-            A ordem dos tipos e dos patrocinadores é a mesma do site. “Início” escolhe os que aparecem na faixa da página inicial (se nenhum for escolhido, mostram-se os primeiros).
+            Para trocar um patrocinador de tipo, arrasta-o para a secção do outro tipo ou escolhe o tipo na lista da linha dele. A ordem dos tipos e dos patrocinadores é a mesma do site. “Início” escolhe os que aparecem na faixa da página inicial (se nenhum for escolhido, mostram-se os primeiros).
           </p>
         </div>
       </div>

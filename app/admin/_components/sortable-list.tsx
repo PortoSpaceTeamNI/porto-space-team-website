@@ -31,6 +31,7 @@ export function SortableList<T>({
   itemClassName,
   disabled,
   label = "item",
+  onOutside,
 }: {
   items: T[];
   getId: (item: T) => string;
@@ -40,6 +41,11 @@ export function SortableList<T>({
   itemClassName?: string;
   disabled?: boolean;
   label?: string;
+  /**
+   * Para largar noutra lista. Chamado a cada movimento ("move"), ao largar ("drop") e no fim ("end", para limpar destaques).
+   * Devolve true quando o ponteiro está sobre outro destino: aí a lista não reordena.
+   */
+  onOutside?: (item: T, point: { x: number; y: number }, phase: "move" | "drop" | "end") => boolean;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -48,6 +54,9 @@ export function SortableList<T>({
   itemsRef.current = items;
   const reorderRef = useRef(onReorder);
   reorderRef.current = onReorder;
+
+  const outsideRef = useRef(onOutside);
+  outsideRef.current = onOutside;
 
   const commitMove = useCallback((from: number, to: number) => {
     const cur = itemsRef.current;
@@ -73,6 +82,7 @@ export function SortableList<T>({
     });
     const gap = rects.length > 1 ? Math.max(0, rects[1].top - (rects[0].top + rects[0].height)) : 0;
     const startY = e.clientY;
+    const item = itemsRef.current[from];
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     setD({ id, from, to: from, dy: 0, step: rects[from].height + gap, rects });
 
@@ -85,7 +95,8 @@ export function SortableList<T>({
       d.rects.forEach((r, j) => {
         if (j !== d.from && r.top + r.height / 2 < center) to++;
       });
-      setD({ ...d, dy, to });
+      const outside = outsideRef.current?.(item, { x: ev.clientX, y: ev.clientY }, "move") ?? false;
+      setD({ ...d, dy, to: outside ? d.from : to });
     }
     function end(ev: PointerEvent) {
       window.removeEventListener("pointermove", move);
@@ -93,7 +104,10 @@ export function SortableList<T>({
       window.removeEventListener("pointercancel", end);
       const d = dragRef.current;
       setD(null);
-      if (d && ev.type === "pointerup") commitMove(d.from, d.to);
+      const point = { x: ev.clientX, y: ev.clientY };
+      const dropped = !!d && ev.type === "pointerup" && (outsideRef.current?.(item, point, "drop") ?? false);
+      outsideRef.current?.(item, point, "end");
+      if (d && ev.type === "pointerup" && !dropped) commitMove(d.from, d.to);
     }
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
