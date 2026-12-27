@@ -84,7 +84,7 @@ export function TaskItem({ t, showCompany = true, compact }: { t: TaskRow; showC
         aria-label={done ? "Reabrir tarefa" : "Concluir tarefa"}
       />
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-sm", done && "text-muted-foreground line-through")}>{t.title}</p>
+        <p className={cn("truncate text-sm", done && "text-muted-foreground line-through")}>{t.number != null && <span className="mr-1.5 text-xs tabular-nums text-muted-foreground">#{t.number}</span>}{t.title}</p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
           {t.dueAt && (
             <span className={cn("inline-flex items-center gap-1", overdue && "font-medium text-destructive")}>

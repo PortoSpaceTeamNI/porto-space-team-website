@@ -770,6 +770,8 @@ export const partnerTask = pgTable(
     priority: text("priority").notNull().default("medium"),
     notes: text("notes"),
     createdByName: text("created_by_name"),
+    /** Nº do ticket (referência curta usada pela equipa). */
+    number: integer("number"),
     legacyId: text("legacy_id"),
     doneAt: timestamp("done_at", { withTimezone: true }),
     createdAt: createdAt(),
@@ -800,6 +802,8 @@ export const partnerNeed = pgTable("partner_need", {
   requestedBy: text("requested_by"),
   notes: text("notes"),
   position: integer("position").notNull().default(0),
+  /** Nº do ticket (referência curta usada pela equipa). */
+  number: integer("number"),
   legacyId: text("legacy_id"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

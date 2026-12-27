@@ -52,7 +52,7 @@ export function NeedsView({ items, projects = [] }: { items: NeedRow[]; projects
           {list.map((n) => (
             <li key={n.id} className={cn("flex flex-col gap-2 rounded-xl border bg-card p-4", n.status === "covered" && "opacity-70")}>
               <div className="flex items-start justify-between gap-2">
-                <h3 className="font-medium leading-snug">{n.title}</h3>
+                <h3 className="font-medium leading-snug">{n.number != null && <span className="mr-1.5 text-xs font-normal tabular-nums text-muted-foreground">#{n.number}</span>}{n.title}</h3>
                 {canWrite && (
                   <div className="-mr-2 -mt-1 flex shrink-0">
                     <Button size="icon" variant="ghost" className="size-8" aria-label="Editar" onClick={() => openNeed(n)}><Pencil /></Button>
