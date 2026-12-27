@@ -21,10 +21,28 @@ const input = z.object({
 });
 export type TeamInput = z.input<typeof input>;
 
+/** Corrigir um nome na Equipa corrige-o também onde a pessoa é responsável no Dashboard. */
+async function renameInDashboard(from: string, to: string) {
+  // a mesma pessoa pode estar noutro ano com o nome antigo: aí o nome continua válido
+  const [still] = await db.select({ id: schema.teamMember.id }).from(schema.teamMember).where(eq(schema.teamMember.name, from)).limit(1);
+  if (still) return;
+  await Promise.all([
+    db.update(schema.partnerTask).set({ assigneeName: to }).where(eq(schema.partnerTask.assigneeName, from)),
+    db.update(schema.partnerCompany).set({ ownerName: to }).where(eq(schema.partnerCompany.ownerName, from)),
+    db.update(schema.partnerSponsorship).set({ ownerName: to }).where(eq(schema.partnerSponsorship.ownerName, from)),
+    db.update(schema.partnerCounterpart).set({ ownerName: to }).where(eq(schema.partnerCounterpart.ownerName, from)),
+    db.update(schema.partnerNeed).set({ requestedBy: to }).where(eq(schema.partnerNeed.requestedBy, from)),
+  ]);
+}
+
 export async function saveTeamMember(data: TeamInput) {
   return guarded("team:write", async () => {
     const { id, ...v } = input.parse(data);
-    if (id) await db.update(schema.teamMember).set(v).where(eq(schema.teamMember.id, id));
+    if (id) {
+      const [before] = await db.select({ name: schema.teamMember.name }).from(schema.teamMember).where(eq(schema.teamMember.id, id)).limit(1);
+      await db.update(schema.teamMember).set(v).where(eq(schema.teamMember.id, id));
+      if (before && before.name.trim() !== v.name.trim()) await renameInDashboard(before.name.trim(), v.name.trim());
+    }
     else await db.insert(schema.teamMember).values({ ...v, position: await nextPosition(schema.teamMember) });
     refresh(TAGS.team);
   });

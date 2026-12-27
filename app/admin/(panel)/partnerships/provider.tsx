@@ -269,7 +269,7 @@ function CommDialog({ init, onClose }: { init: Partial<CommRow>; onClose: () => 
 
 function NeedDialog({ init, onClose }: { init: Partial<NeedRow>; onClose: () => void }) {
   const { run, pending } = useAction();
-  const { companies, projects } = usePartnerships();
+  const { companies, projects, people } = usePartnerships();
   const [f, setF] = useState({
     title: init.title ?? "",
     description: init.description ?? "",
@@ -282,7 +282,7 @@ function NeedDialog({ init, onClose }: { init: Partial<NeedRow>; onClose: () => 
     quantity: init.quantity ?? "",
     estimated: init.estimatedCents != null ? String(init.estimatedCents / 100) : "",
     dueAt: dayOf(init.dueAt),
-    requestedBy: init.requestedBy ?? "",
+    requestedBy: init.requestedBy ?? null,
     notes: init.notes ?? "",
   });
   return (
@@ -306,7 +306,7 @@ function NeedDialog({ init, onClose }: { init: Partial<NeedRow>; onClose: () => 
         <F label="Quantidade"><Input value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} maxLength={80} /></F>
         <F label="Valor estimado (€)"><Input inputMode="decimal" value={f.estimated} onChange={(e) => setF({ ...f, estimated: e.target.value })} /></F>
         <F label="Prazo"><Input type="date" value={f.dueAt} onChange={(e) => setF({ ...f, dueAt: e.target.value })} /></F>
-        <F label="Pedido por"><Input value={f.requestedBy} onChange={(e) => setF({ ...f, requestedBy: e.target.value })} maxLength={120} /></F>
+        <F label="Pedido por"><SearchPick value={f.requestedBy} onChange={(v) => setF({ ...f, requestedBy: v })} placeholder="Ninguém" searchPlaceholder="Pesquisar membro…" options={peopleOptions(people, [init.requestedBy])} /></F>
       </div>
       <F label="Notas"><Textarea rows={3} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={4000} /></F>
     </FormDialog>

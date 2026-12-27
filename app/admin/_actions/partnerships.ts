@@ -12,6 +12,20 @@ const W = "partnerships:write" as const;
 /** Erro com mensagem para mostrar a quem está a usar (os outros erros saem genéricos). */
 const fail = (message: string) => new z.ZodError([{ code: "custom", path: [], message }]);
 
+const plain = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+
+/**
+ * Responsáveis são sempre membros da página Equipa: devolve o nome tal como lá está (ignora acentos e maiúsculas).
+ * Um nome antigo que já estava guardado pode ficar, para se poder editar o resto do registo.
+ */
+async function teamName(name: string | null | undefined, stored?: string | null) {
+  if (!name || name === stored) return name;
+  const members = await db.selectDistinct({ name: schema.teamMember.name }).from(schema.teamMember);
+  const hit = members.find((m) => plain(m.name) === plain(name));
+  if (!hit) throw fail(`“${name}” não está na página Equipa. Escolhe um membro da lista ou adiciona-o primeiro em Equipa.`);
+  return hit.name.trim();
+}
+
 const text = (max: number) =>
   z
     .string()
@@ -87,7 +101,8 @@ export type CompanyInput = z.input<typeof companyInput>;
 export async function saveCompany(data: CompanyInput) {
   return guarded(W, async () => {
     const { id, valueEuros, ...v } = companyInput.parse(data);
-    const values = { ...v, ownerName: v.ownerId ? null : v.ownerName, valueCents: valueEuros };
+    const [stored] = id ? await db.select({ n: schema.partnerCompany.ownerName }).from(schema.partnerCompany).where(eq(schema.partnerCompany.id, id)).limit(1) : [];
+    const values = { ...v, ownerName: v.ownerId ? null : await teamName(v.ownerName, stored?.n), valueCents: valueEuros };
     if (id) {
       await db.update(schema.partnerCompany).set({ ...values, updatedAt: new Date() }).where(eq(schema.partnerCompany.id, id));
       // fase, valor e próximo passo vêm dos apoios; o contacto principal vem da lista de contactos
@@ -279,7 +294,8 @@ export async function saveTask(data: TaskInput) {
   return guarded(W, async () => {
     const { id, ...v } = taskInput.parse(data);
     // ao escolher uma conta, o nome livre deixa de ser necessário
-    const row: Partial<typeof schema.partnerTask.$inferInsert> & { title: string } = v.assigneeId ? { ...v, assigneeName: null } : v;
+    const [stored] = id ? await db.select({ n: schema.partnerTask.assigneeName }).from(schema.partnerTask).where(eq(schema.partnerTask.id, id)).limit(1) : [];
+    const row: Partial<typeof schema.partnerTask.$inferInsert> & { title: string } = { ...v, assigneeName: v.assigneeId ? null : await teamName(v.assigneeName, stored?.n) };
     if (id) {
       // «Em curso» só se aplica a tarefas abertas; concluir é na caixa de seleção
       const [cur] = await db.select({ doneAt: schema.partnerTask.doneAt }).from(schema.partnerTask).where(eq(schema.partnerTask.id, id)).limit(1);
@@ -331,7 +347,8 @@ export type NeedInput = z.input<typeof needInput>;
 export async function saveNeed(data: NeedInput) {
   return guarded(W, async () => {
     const { id, estimatedEuros, dueAt, ...rest } = needInput.parse(data);
-    const v = { ...rest, estimatedCents: estimatedEuros, dueAt: data.dueAt === undefined ? undefined : dueAt };
+    const [stored] = id ? await db.select({ n: schema.partnerNeed.requestedBy }).from(schema.partnerNeed).where(eq(schema.partnerNeed.id, id)).limit(1) : [];
+    const v = { ...rest, requestedBy: await teamName(rest.requestedBy, stored?.n), estimatedCents: estimatedEuros, dueAt: data.dueAt === undefined ? undefined : dueAt };
     if (id) await db.update(schema.partnerNeed).set({ ...v, updatedAt: new Date() }).where(eq(schema.partnerNeed.id, id));
     else {
       const [last] = await db.select({ n: max(schema.partnerNeed.number) }).from(schema.partnerNeed);
@@ -459,7 +476,8 @@ async function logPhase(companyId: string, project: string, from: string | null,
 export async function saveSponsorship(data: SponsorshipInput) {
   return guarded(W, async () => {
     const { id, askedEuros, cashEuros, inKindEuros, ...v } = sponsorshipInput.parse(data);
-    const values = { ...v, askedCents: askedEuros, cashCents: cashEuros, inKindCents: inKindEuros };
+    const [stored] = id ? await db.select({ n: schema.partnerSponsorship.ownerName }).from(schema.partnerSponsorship).where(eq(schema.partnerSponsorship.id, id)).limit(1) : [];
+    const values = { ...v, ownerName: await teamName(v.ownerName, stored?.n), askedCents: askedEuros, cashCents: cashEuros, inKindCents: inKindEuros };
     const clash = await db
       .select({ id: schema.partnerSponsorship.id })
       .from(schema.partnerSponsorship)
@@ -564,7 +582,9 @@ export type CounterpartInput = z.input<typeof counterpartInput>;
 
 export async function saveCounterpart(data: CounterpartInput) {
   return guarded(W, async () => {
-    const { id, ...v } = counterpartInput.parse(data);
+    const { id, ...rest } = counterpartInput.parse(data);
+    const [stored] = id ? await db.select({ n: schema.partnerCounterpart.ownerName }).from(schema.partnerCounterpart).where(eq(schema.partnerCounterpart.id, id)).limit(1) : [];
+    const v = { ...rest, ownerName: await teamName(rest.ownerName, stored?.n) };
     if (id) await db.update(schema.partnerCounterpart).set({ ...v, updatedAt: new Date() }).where(eq(schema.partnerCounterpart.id, id));
     else await db.insert(schema.partnerCounterpart).values(v);
   });
