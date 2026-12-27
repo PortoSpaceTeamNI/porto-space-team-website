@@ -9,6 +9,7 @@ import { lisbonDayKey, lisbonTimeOfDay } from "@/lib/interviews/lisbon-time";
 import { saveCommunication, saveCompany, saveNeed, saveTask, type CommInput, type CompanyInput, type NeedInput, type TaskInput } from "../../_actions/partnerships";
 import { FormDialog } from "../../_components/form-dialog";
 import { SearchPick } from "./search-pick";
+import { peopleOptions, type Person } from "./people";
 import { useAction } from "../../_components/use-action";
 import {
   CHANNELS, CHANNEL_LABEL, DIRECTIONS, DIRECTION_LABEL, KINDS, KIND_LABEL, NEED_STATUSES, NEED_STATUS_LABEL,
@@ -21,8 +22,8 @@ type Ctx = {
   meId: string;
   users: UserOpt[];
   companies: CompanyOpt[];
-  /** Nomes da equipa de operações (sem conta no site) que também podem ser responsáveis. */
-  team: string[];
+  /** Membros da equipa que podem ser responsáveis, já ordenados. */
+  people: Person[];
   projects: { id: string; nome: string }[];
   userName: (id: string | null | undefined) => string;
   companyName: (id: string | null | undefined) => string;
@@ -65,8 +66,8 @@ function F({ label, children, className }: { label: string; children: React.Reac
 }
 
 export function PartnershipsProvider({
-  canWrite, meId, users, companies, team = [], projects = [], children,
-}: { canWrite: boolean; meId: string; users: UserOpt[]; companies: CompanyOpt[]; team?: string[]; projects?: { id: string; nome: string }[]; children: React.ReactNode }) {
+  canWrite, meId, users, companies, people = [], projects = [], children,
+}: { canWrite: boolean; meId: string; users: UserOpt[]; companies: CompanyOpt[]; people?: Person[]; projects?: { id: string; nome: string }[]; children: React.ReactNode }) {
   const [company, setCompany] = useState<Partial<CompanyRow> | null>(null);
   const [task, setTask] = useState<Partial<TaskRow> | null>(null);
   const [comm, setComm] = useState<Partial<CommRow> | null>(null);
@@ -77,13 +78,13 @@ export function PartnershipsProvider({
 
   const value = useMemo<Ctx>(
     () => ({
-      canWrite, meId, users, companies, team, projects, userName, companyName,
+      canWrite, meId, users, companies, people, projects, userName, companyName,
       openCompany: (c) => canWrite && setCompany(c ?? {}),
       openTask: (t) => canWrite && setTask(t ?? {}),
       openComm: (c) => canWrite && setComm(c ?? {}),
       openNeed: (n) => canWrite && setNeed(n ?? {}),
     }),
-    [canWrite, meId, users, companies, team, projects, userName, companyName],
+    [canWrite, meId, users, companies, people, projects, userName, companyName],
   );
 
   return (
@@ -99,9 +100,15 @@ export function PartnershipsProvider({
 
 const opts = <T extends string>(list: readonly T[], labels: Record<T, string>) => list.map((v) => ({ value: v, label: labels[v] }));
 
+/** O responsável escolhe-se pelo nome; se essa pessoa tiver conta, fica ligado à conta (e aparece-lhe em «as minhas»). */
+function splitPerson(name: string | null, users: UserOpt[]) {
+  const account = name ? users.find((u) => u.name.trim().toLowerCase() === name.trim().toLowerCase()) : undefined;
+  return { id: account?.id ?? null, name: account ? null : name };
+}
+
 function CompanyDialog({ init, onClose }: { init: Partial<CompanyRow>; onClose: () => void }) {
   const { run, pending } = useAction();
-  const { users, meId } = usePartnerships();
+  const { users, people, userName, meId } = usePartnerships();
   const [f, setF] = useState({
     name: init.name ?? "",
     kind: init.kind ?? "company",
@@ -111,7 +118,7 @@ function CompanyDialog({ init, onClose }: { init: Partial<CompanyRow>; onClose: 
     contactName: init.contactName ?? "",
     contactEmail: init.contactEmail ?? "",
     contactPhone: init.contactPhone ?? "",
-    ownerId: (init.id ? init.ownerId : (init.ownerId ?? meId)) ?? null,
+    owner: (init.id ? (init.ownerId ? userName(init.ownerId) : init.ownerName) : userName(meId)) ?? null,
     nextStep: init.nextStep ?? "",
     nextStepAt: dayOf(init.nextStepAt),
     value: init.valueCents != null ? String(init.valueCents / 100) : "",
@@ -135,7 +142,7 @@ function CompanyDialog({ init, onClose }: { init: Partial<CompanyRow>; onClose: 
       title={init.id ? "Editar empresa" : "Nova empresa"}
       onSubmit={() =>
         run(
-          () => saveCompany({ id: init.id, ...f, tags: Array.from(new Set(f.tags.split(",").map((t) => t.trim()).filter(Boolean))), valueEuros: num(f.value) } as CompanyInput),
+          () => saveCompany({ id: init.id, ...f, ownerId: splitPerson(f.owner, users).id, ownerName: splitPerson(f.owner, users).name, tags: Array.from(new Set(f.tags.split(",").map((t) => t.trim()).filter(Boolean))), valueEuros: num(f.value) } as CompanyInput),
           init.id ? "Empresa atualizada" : "Empresa criada",
           onClose,
         )
@@ -156,7 +163,7 @@ function CompanyDialog({ init, onClose }: { init: Partial<CompanyRow>; onClose: 
         <F label="Telefone"><Input value={f.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} /></F>
         </>}
         <F label="Responsável">
-          <Pick value={f.ownerId} onChange={(v) => set("ownerId", v)} allowNone placeholder="Sem responsável" options={users.map((u) => ({ value: u.id, label: u.name }))} />
+          <SearchPick value={f.owner} onChange={(v) => set("owner", v)} placeholder="Sem responsável" emptyLabel="Sem responsável" searchPlaceholder="Pesquisar membro…" options={peopleOptions(people, [...users.map((u) => u.name), f.owner])} />
         </F>
         {!derived && <>
         <F label="Próximo passo"><Input value={f.nextStep} onChange={(e) => set("nextStep", e.target.value)} /></F>
@@ -173,24 +180,18 @@ function CompanyDialog({ init, onClose }: { init: Partial<CompanyRow>; onClose: 
 
 function TaskDialog({ init, onClose }: { init: Partial<TaskRow>; onClose: () => void }) {
   const { run, pending } = useAction();
-  const { users, companies, meId, team } = usePartnerships();
-  const initWho = init.id ? (init.assigneeId ? `u:${init.assigneeId}` : init.assigneeName ? `n:${init.assigneeName}` : null) : `u:${init.assigneeId ?? meId}`;
+  const { users, companies, meId, people, userName } = usePartnerships();
+  const initWho = (init.id ? (init.assigneeId ? userName(init.assigneeId) : init.assigneeName) : userName(init.assigneeId ?? meId)) ?? null;
   const [f, setF] = useState({
     title: init.title ?? "",
     companyId: init.companyId ?? null,
-    who: initWho as string | null,
+    who: initWho,
     priority: init.priority ?? "medium",
     status: init.status === "doing" ? "doing" : "todo",
     notes: init.notes ?? "",
     dueAt: dayOf(init.dueAt),
   });
-  // contas do site + nomes da equipa de operações (sem repetir quem já tem conta)
-  const accountNames = new Set(users.map((u) => u.name.trim().toLowerCase()));
-  const whoOptions = [
-    ...users.map((u) => ({ value: `u:${u.id}`, label: u.name, group: "Contas do site" })),
-    ...team.filter((n) => !accountNames.has(n.trim().toLowerCase())).map((n) => ({ value: `n:${n}`, label: n, group: "Membros da equipa" })),
-    ...(initWho?.startsWith("n:") && !team.includes(initWho.slice(2)) ? [{ value: initWho, label: initWho.slice(2), group: "Outros" }] : []),
-  ];
+  const whoOptions = peopleOptions(people, [...users.map((u) => u.name), initWho]);
   return (
     <FormDialog
       open
@@ -204,8 +205,8 @@ function TaskDialog({ init, onClose }: { init: Partial<TaskRow>; onClose: () => 
               id: init.id,
               title: f.title,
               companyId: f.companyId,
-              assigneeId: f.who?.startsWith("u:") ? f.who.slice(2) : null,
-              assigneeName: f.who?.startsWith("n:") ? f.who.slice(2) : null,
+              assigneeId: splitPerson(f.who, users).id,
+              assigneeName: splitPerson(f.who, users).name,
               priority: f.priority as TaskInput["priority"],
               status: f.status as TaskInput["status"],
               notes: f.notes,

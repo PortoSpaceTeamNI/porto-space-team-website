@@ -706,6 +706,8 @@ export const partnerCompany = pgTable(
     /** prospect | contacted | negotiating | confirmed | declined | inactive */
     stage: text("stage").notNull().default("prospect"),
     ownerId: text("owner_id").references(() => user.id, { onDelete: "set null" }),
+    /** Responsável escolhido na Equipa, quando não tem conta neste site. */
+    ownerName: text("owner_name"),
     nextStep: text("next_step"),
     nextStepAt: timestamp("next_step_at", { withTimezone: true }),
     /** Valor esperado/acordado em cêntimos. */

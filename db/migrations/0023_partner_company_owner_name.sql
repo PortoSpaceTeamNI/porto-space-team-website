@@ -1,0 +1,1 @@
+ALTER TABLE "partner_company" ADD COLUMN "owner_name" text;

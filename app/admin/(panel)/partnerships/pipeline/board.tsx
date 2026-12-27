@@ -106,7 +106,7 @@ export function PipelineBoard({ items }: { items: CompanyRow[] }) {
                       )}
                     </div>
                     <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="truncate">{c.ownerId ? userName(c.ownerId) : owners.join(", ") || "Sem responsável"}</span>
+                      <span className="truncate">{c.ownerId ? userName(c.ownerId) : (c.ownerName ?? owners.join(", ")) || "Sem responsável"}</span>
                       {c.valueCents != null && <span className="tabular-nums">{eur(c.valueCents)}</span>}
                     </div>
                     {c.nextStepAt && (

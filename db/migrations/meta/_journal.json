@@ -162,6 +162,13 @@
       "when": 1798396553023,
       "tag": "0022_partner_sponsorship_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798398678279,
+      "tag": "0023_partner_company_owner_name",
+      "breakpoints": true
     }
   ]
 }

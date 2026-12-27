@@ -1,3 +1,4 @@
+import type { Person } from "./people";
 import { lisbonDayKey } from "@/lib/interviews/lisbon-time";
 
 export const STAGES = ["prospect", "contacted", "negotiating", "confirmed", "declined", "inactive"] as const;
@@ -99,7 +100,8 @@ export type PartnerConfig = {
   projects: { id: string; nome: string }[];
   departments: string[];
   tiers: { id: string; nome: string; beneficios: string[] }[];
-  team: string[];
+  /** Responsáveis possíveis, já ordenados (página Equipa). */
+  people: Person[];
 };
 
 export type ContactRow = { id: string; companyId: string; name: string; role: string | null; email: string | null; phone: string | null; linkedin: string | null; notes: string | null };
@@ -139,6 +141,7 @@ export type CompanyRow = {
   contactPhone: string | null;
   stage: string;
   ownerId: string | null;
+  ownerName: string | null;
   nextStep: string | null;
   nextStepAt: string | null;
   valueCents: number | null;

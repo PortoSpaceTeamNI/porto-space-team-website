@@ -1,6 +1,7 @@
 import "server-only";
-import { and, asc, count, desc, eq, isNull, max, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, max, ne, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { orderPeople } from "./people";
 import type { CommRow, CompanyRow, ContactRow, CounterpartRow, NeedRow, PartnerConfig, SponsorshipRow, TaskRow, TemplateRow, UserOpt } from "./constants";
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -9,7 +10,8 @@ export async function getUsers(): Promise<UserOpt[]> {
   return db
     .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email })
     .from(schema.user)
-    .where(eq(schema.user.approvalStatus, "APPROVED"))
+    // contas só-inventário (e convidados) não entram no Dashboard, não podem ser responsáveis
+    .where(and(eq(schema.user.approvalStatus, "APPROVED"), ne(schema.user.role, "inventory")))
     .orderBy(asc(schema.user.name))
     .limit(500);
 }
@@ -55,6 +57,7 @@ export async function getCompanies(opts: { archived?: boolean; withStats?: boole
     contactPhone: r.contactPhone,
     stage: r.stage,
     ownerId: r.ownerId,
+    ownerName: r.ownerName,
     nextStep: r.nextStep,
     nextStepAt: iso(r.nextStepAt),
     valueCents: r.valueCents,
@@ -197,9 +200,12 @@ export async function getTemplates(): Promise<TemplateRow[]> {
 export async function getPartnerConfig(): Promise<PartnerConfig> {
   const [[row], members] = await Promise.all([
     db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "partner_config")).limit(1),
-    db.selectDistinct({ name: schema.teamMember.name }).from(schema.teamMember),
+    db
+      .select({ name: schema.teamMember.name, role: schema.teamMember.role, dept: schema.department.slug, year: schema.teamMember.year })
+      .from(schema.teamMember)
+      .leftJoin(schema.department, eq(schema.department.id, schema.teamMember.departmentId)),
   ]);
-  const v = (row?.value ?? {}) as Partial<{ season: string; email: string; about: string; projects: { id: string; nome: string }[]; departments: string[]; tiers: { id: string; nome: string; beneficios?: string[] }[]; team: string[] }>;
+  const v = (row?.value ?? {}) as Partial<{ season: string; email: string; about: string; projects: { id: string; nome: string }[]; departments: string[]; tiers: { id: string; nome: string; beneficios?: string[] }[] }>;
   return {
     season: v.season ?? null,
     email: v.email ?? null,
@@ -207,8 +213,7 @@ export async function getPartnerConfig(): Promise<PartnerConfig> {
     projects: v.projects ?? [],
     departments: v.departments ?? [],
     tiers: (v.tiers ?? []).map((t) => ({ id: t.id, nome: t.nome, beneficios: t.beneficios ?? [] })),
-    // responsáveis possíveis: membros da equipa (página Equipa) + nomes que já vinham da ferramenta de parcerias
-    team: Array.from(new Set([...members.map((m) => m.name.trim()), ...(v.team ?? [])].filter(Boolean))).sort((a, b) => a.localeCompare(b, "pt")),
+    people: orderPeople(members.map((m) => ({ ...m, role: m.role.pt }))),
   };
 }
 

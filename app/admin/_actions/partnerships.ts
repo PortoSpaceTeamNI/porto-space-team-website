@@ -70,6 +70,8 @@ const companyInput = z.object({
   contactPhone: text(40),
   stage: z.enum(STAGES),
   ownerId: z.string().min(1).nullish().transform((v) => v ?? null),
+  /** Responsável sem conta (nome da Equipa). Ignorado se houver conta. */
+  ownerName: optText(120),
   nextStep: text(300),
   nextStepAt: dayStr,
   valueEuros: z.number().min(0).max(100_000_000).nullish().transform((v) => (v == null ? null : Math.round(v * 100))),
@@ -85,7 +87,7 @@ export type CompanyInput = z.input<typeof companyInput>;
 export async function saveCompany(data: CompanyInput) {
   return guarded(W, async () => {
     const { id, valueEuros, ...v } = companyInput.parse(data);
-    const values = { ...v, valueCents: valueEuros };
+    const values = { ...v, ownerName: v.ownerId ? null : v.ownerName, valueCents: valueEuros };
     if (id) {
       await db.update(schema.partnerCompany).set({ ...values, updatedAt: new Date() }).where(eq(schema.partnerCompany.id, id));
       // fase, valor e próximo passo vêm dos apoios; o contacto principal vem da lista de contactos

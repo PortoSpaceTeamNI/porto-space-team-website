@@ -36,7 +36,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
   ]);
   const row = {
     id: c.id, name: c.name, kind: c.kind, sector: c.sector, website: c.website, contactName: c.contactName, contactEmail: c.contactEmail,
-    contactPhone: c.contactPhone, stage: c.stage, ownerId: c.ownerId, nextStep: c.nextStep, nextStepAt: c.nextStepAt?.toISOString() ?? null,
+    contactPhone: c.contactPhone, stage: c.stage, ownerId: c.ownerId, ownerName: c.ownerName, nextStep: c.nextStep, nextStepAt: c.nextStepAt?.toISOString() ?? null,
     valueCents: c.valueCents, season: c.season, notes: c.notes, archivedAt: c.archivedAt?.toISOString() ?? null,
     tags: c.tags, origin: c.origin, city: c.city, about: c.about, lastContactAt: c.lastContactAt?.toISOString() ?? null,
     supports: sponsorships.map((x) => ({ project: x.project, phase: x.phase, ownerName: x.ownerName })),
@@ -100,7 +100,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ id: st
         <aside className="space-y-4">
           <div className="rounded-xl border bg-card p-4 text-sm">
             <dl className="space-y-3">
-              <div><dt className="text-xs text-muted-foreground">Responsável</dt><dd>{owner[0]?.name ?? "—"}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Responsável</dt><dd>{(owner[0]?.name ?? c.ownerName ?? Array.from(new Set(sponsorships.map((x) => x.ownerName).filter(Boolean))).join(", ")) || "—"}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Valor</dt><dd className="tabular-nums">{eur(c.valueCents)}</dd></div>
               <div>
                 <dt className="text-xs text-muted-foreground">Próximo passo</dt>

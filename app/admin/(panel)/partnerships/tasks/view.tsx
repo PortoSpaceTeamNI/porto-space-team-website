@@ -6,11 +6,12 @@ import { lisbonToday } from "@/lib/interviews/lisbon-time";
 import { EmptyState } from "../../../_components/page-header";
 import { dayOf, type TaskRow } from "../constants";
 import { usePartnerships } from "../provider";
+import { peopleOptions } from "../people";
 import { SearchPick } from "../search-pick";
 import { TaskItem } from "../shared";
 
 export function TasksView({ items, meId }: { items: TaskRow[]; meId: string }) {
-  const { team, userName } = usePartnerships();
+  const { people, userName } = usePartnerships();
   // o responsável é uma conta do site ou um nome da equipa: filtra-se sempre pelo nome
   const nameOf = useCallback((t: TaskRow) => (t.assigneeId ? userName(t.assigneeId) : (t.assigneeName?.trim() ?? "")), [userName]);
   // começa nas minhas tarefas, se as houver; senão mostra todas
@@ -18,12 +19,8 @@ export function TasksView({ items, meId }: { items: TaskRow[]; meId: string }) {
   const options = useMemo(() => {
     const open = new Map<string, number>();
     for (const t of items) if (nameOf(t)) open.set(nameOf(t), (open.get(nameOf(t)) ?? 0) + (t.doneAt ? 0 : 1));
-    const sort = (l: string[]) => l.sort((x, y) => x.localeCompare(y, "pt"));
-    return [
-      ...sort([...open.keys()]).map((n) => ({ value: n, label: `${n} (${open.get(n)})`, group: "Com tarefas (em aberto)" })),
-      ...sort(team.filter((n) => !open.has(n))).map((n) => ({ value: n, label: n, group: "Outros membros da equipa" })),
-    ];
-  }, [items, team, nameOf]);
+    return peopleOptions(people, [...open.keys()], (n) => (open.get(n) ? `${n} (${open.get(n)})` : n));
+  }, [items, people, nameOf]);
   const [showDone, setShowDone] = useState(false);
   const today = lisbonToday();
 

@@ -39,6 +39,7 @@ import {
   type SponsorshipRow,
 } from "../../constants";
 import { Pick } from "../../provider";
+import { peopleOptions } from "../../people";
 import { SearchPick } from "../../search-pick";
 import { Muted, Section } from "../../shared";
 
@@ -161,7 +162,7 @@ function SponsorshipDialog({ companyId, init, config, taken, onClose }: { compan
   const projects = config.projects.filter((p) => !taken.includes(p.id) || p.id === init.project);
   const depts = Array.from(new Set([...config.departments, ...f.departments]));
   const kinds = Array.from(new Set([...Object.keys(SUPPORT_LABEL), ...f.supportKinds]));
-  const people = Array.from(new Set([...config.team, ...(f.ownerName ? [f.ownerName] : [])])).sort((a, b) => a.localeCompare(b, "pt"));
+  const people = peopleOptions(config.people, [f.ownerName]);
   return (
     <FormDialog
       open
@@ -210,7 +211,7 @@ function SponsorshipDialog({ companyId, init, config, taken, onClose }: { compan
         <F label="Garantido em espécie (€)"><Input inputMode="decimal" value={f.inKind} onChange={(e) => set("inKind", e.target.value)} /></F>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
-        <F label="Quem trata"><SearchPick value={f.ownerName} onChange={(v) => set("ownerName", v)} placeholder="Ninguém" options={people.map((n) => ({ value: n, label: n }))} searchPlaceholder="Pesquisar…" /></F>
+        <F label="Quem trata"><SearchPick value={f.ownerName} onChange={(v) => set("ownerName", v)} placeholder="Ninguém" options={people} searchPlaceholder="Pesquisar membro…" /></F>
         <F label="Próximo passo" className="sm:col-span-1"><Input value={f.nextStep} onChange={(e) => set("nextStep", e.target.value)} maxLength={300} /></F>
         <F label="Data do próximo passo"><Input type="date" value={f.nextStepAt} onChange={(e) => set("nextStepAt", e.target.value)} /></F>
       </div>
@@ -345,7 +346,7 @@ function CounterpartDialog({ companyId, init, config, onClose }: { companyId: st
     deliveryNote: init.deliveryNote ?? "",
     note: init.note ?? "",
   });
-  const people = Array.from(new Set([...config.team, ...(f.ownerName ? [f.ownerName] : [])])).sort((a, b) => a.localeCompare(b, "pt"));
+  const people = peopleOptions(config.people, [f.ownerName]);
   return (
     <FormDialog open onClose={onClose} pending={pending} title={init.id ? "Editar contrapartida" : "Nova contrapartida"} onSubmit={() => run(() => saveCounterpart({ id: init.id, companyId, ...f } as CounterpartInput), init.id ? "Contrapartida atualizada" : "Contrapartida criada", onClose)}>
       <F label="O que prometemos"><Input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} required maxLength={500} autoFocus placeholder="Post no Instagram, logótipo no Rocket…" /></F>
@@ -353,7 +354,7 @@ function CounterpartDialog({ companyId, init, config, onClose }: { companyId: st
         <F label="Categoria"><Input value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} maxLength={80} placeholder="Visibilidade…" /></F>
         <F label="Projeto"><Pick value={f.project} onChange={(v) => setF({ ...f, project: v })} allowNone placeholder="Nenhum" options={config.projects.map((p) => ({ value: p.id, label: p.nome }))} /></F>
         <F label="Prazo"><Input type="date" value={f.dueAt} onChange={(e) => setF({ ...f, dueAt: e.target.value })} /></F>
-        <F label="Responsável"><SearchPick value={f.ownerName} onChange={(v) => setF({ ...f, ownerName: v })} placeholder="Ninguém" options={people.map((n) => ({ value: n, label: n }))} /></F>
+        <F label="Responsável"><SearchPick value={f.ownerName} onChange={(v) => setF({ ...f, ownerName: v })} placeholder="Ninguém" options={people} /></F>
       </div>
       <F label="O que fazer na entrega"><Input value={f.deliveryNote} onChange={(e) => setF({ ...f, deliveryNote: e.target.value })} maxLength={1000} /></F>
       <F label="Nota"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} maxLength={1000} /></F>

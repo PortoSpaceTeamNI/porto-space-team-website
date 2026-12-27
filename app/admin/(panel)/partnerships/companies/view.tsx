@@ -16,6 +16,7 @@ import { useAction } from "../../../_components/use-action";
 import { dateFmt } from "../../../_lib/labels";
 import { KINDS, KIND_LABEL, STAGES, STAGE_LABEL, eur, isOverdue, type CompanyRow } from "../constants";
 import { Pick, usePartnerships } from "../provider";
+import { peopleOptions } from "../people";
 import { SearchPick } from "../search-pick";
 import { DropdownMenuItem, DropdownMenuSeparator, MoreMenu, StageBadge } from "../shared";
 import { DeleteCompanyDialog } from "../delete-company";
@@ -25,10 +26,10 @@ const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 
 /** Responsáveis de uma empresa: o da ficha e quem trata de cada apoio. */
 const ownersOf = (c: CompanyRow, userName: (id: string) => string) =>
-  Array.from(new Set([c.ownerId ? userName(c.ownerId) : null, ...(c.supports ?? []).map((x) => x.ownerName?.trim())].filter((n): n is string => !!n)));
+  Array.from(new Set([c.ownerId ? userName(c.ownerId) : c.ownerName, ...(c.supports ?? []).map((x) => x.ownerName?.trim())].filter((n): n is string => !!n)));
 
 export function CompaniesView({ items, projects, initialStage, initialOwner }: { items: CompanyRow[]; projects: { id: string; nome: string }[]; initialStage: string | null; initialOwner: string | null }) {
-  const { canWrite, team, userName, openCompany } = usePartnerships();
+  const { canWrite, people, userName, openCompany } = usePartnerships();
   const { run } = useAction();
   const [q, setQ] = useState("");
   const dq = useDeferredValue(q);
@@ -36,14 +37,7 @@ export function CompaniesView({ items, projects, initialStage, initialOwner }: {
   const [kind, setKind] = useState<string | null>(null);
   const [owner, setOwner] = useState<string | null>(initialOwner ? userName(initialOwner) : null);
   const [project, setProject] = useState<string | null>(null);
-  const owners = useMemo(() => {
-    const used = new Set(items.flatMap((c) => ownersOf(c, userName)));
-    const sort = (l: string[]) => l.sort((x, y) => x.localeCompare(y, "pt"));
-    return [
-      ...sort([...used]).map((n) => ({ value: n, label: n, group: "Com empresas" })),
-      ...sort(team.filter((n) => !used.has(n))).map((n) => ({ value: n, label: n, group: "Outros membros da equipa" })),
-    ];
-  }, [items, team, userName]);
+  const owners = useMemo(() => peopleOptions(people, items.flatMap((c) => ownersOf(c, userName))), [items, people, userName]);
   const [season, setSeason] = useState<string | null>(null);
   const [archived, setArchived] = useState(false);
   const [del, setDel] = useState<{ id: string; name: string } | null>(null);

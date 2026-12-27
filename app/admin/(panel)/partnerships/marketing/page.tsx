@@ -48,7 +48,7 @@ export default async function MarketingPage() {
                   </TableCell>
                   <TableCell className="text-sm">{c.contactName ?? "—"}{c.contactEmail && <p className="text-xs text-muted-foreground">{c.contactEmail}</p>}</TableCell>
                   <TableCell className="text-sm">{c.website ? <a href={c.website} target="_blank" rel="noreferrer" className="hover:underline">{c.website.replace(/^https?:\/\//, "")}</a> : "—"}</TableCell>
-                  <TableCell className="text-sm">{name(c.ownerId)}</TableCell>
+                  <TableCell className="text-sm">{c.ownerId ? name(c.ownerId) : (c.ownerName ?? (Array.from(new Set((c.supports ?? []).map((x) => x.ownerName).filter(Boolean))).join(", ") || "—"))}</TableCell>
                   <TableCell className="text-sm">{c.season ?? "—"}</TableCell>
                   <TableCell className="text-right tabular-nums">{eur(c.valueCents)}</TableCell>
                 </TableRow>

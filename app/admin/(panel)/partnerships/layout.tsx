@@ -29,7 +29,7 @@ export default async function PartnershipsLayout({ children }: { children: React
       meId={session.user.id}
       users={users}
       companies={companies.map((c) => ({ id: c.id, name: c.name }))}
-      team={config.team}
+      people={config.people}
       projects={config.projects}
     >
       <TabsNav counts={{ companies: companies.length, tasks: tasks[0]?.n ?? 0, needs: needs[0]?.n ?? 0, overdue: overdue[0]?.n ?? 0 }} />
