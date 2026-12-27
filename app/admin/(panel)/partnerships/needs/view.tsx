@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { deleteNeed } from "../../../_actions/partnerships";
 import { ConfirmDialog } from "../../../_components/confirm-dialog";
 import { EmptyState } from "../../../_components/page-header";
+import { dateFmt } from "../../../_lib/labels";
 import { useAction } from "../../../_components/use-action";
 import { NEED_STATUSES, NEED_STATUS_LABEL, NEED_STATUS_STYLE, PRIORITIES, PRIORITY_LABEL, PRIORITY_STYLE, SUPPORT_LABEL, eur, type NeedRow } from "../constants";
 import { Pick, usePartnerships } from "../provider";
@@ -73,7 +74,8 @@ export function NeedsView({ items, projects = [] }: { items: NeedRow[]; projects
                 </p>
               )}
               {n.notes && <p className="line-clamp-3 whitespace-pre-wrap text-xs text-muted-foreground">{n.notes}</p>}
-              <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
+              <p className="mt-auto pt-1 text-xs text-muted-foreground">{n.createdByName ? `Criada por ${n.createdByName} · ${dateFmt(n.createdAt)}` : `Criada em ${dateFmt(n.createdAt)}`}</p>
+              <div className="flex flex-wrap items-center gap-1.5">
                 <Badge className={cn("border-0", NEED_STATUS_STYLE[n.status as keyof typeof NEED_STATUS_STYLE])}>{NEED_STATUS_LABEL[n.status as keyof typeof NEED_STATUS_LABEL] ?? n.status}</Badge>
                 <Badge className={cn("border-0", PRIORITY_STYLE[n.priority as keyof typeof PRIORITY_STYLE])}>{PRIORITY_LABEL[n.priority as keyof typeof PRIORITY_LABEL] ?? n.priority}</Badge>
                 {n.area && <Badge variant="outline" className="font-normal">{n.area}</Badge>}

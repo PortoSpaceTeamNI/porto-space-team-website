@@ -123,6 +123,8 @@ export async function getTasks(opts: { companyId?: string; assigneeId?: string; 
     priority: r.priority,
     notes: r.notes,
     number: r.number,
+    createdByName: r.createdByName,
+    createdAt: r.createdAt.toISOString(),
     doneAt: iso(r.doneAt),
   }));
 }
@@ -151,6 +153,8 @@ export async function getNeeds(opts: { companyId?: string } = {}): Promise<NeedR
     requestedBy: r.requestedBy,
     notes: r.notes,
     number: r.number,
+    createdByName: r.createdByName,
+    createdAt: r.createdAt.toISOString(),
   }));
 }
 

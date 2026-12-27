@@ -181,6 +181,8 @@ export type TaskRow = {
   priority: string;
   notes: string | null;
   number: number | null;
+  createdByName: string | null;
+  createdAt: string;
   doneAt: string | null;
 };
 export type NeedRow = {
@@ -199,6 +201,8 @@ export type NeedRow = {
   requestedBy: string | null;
   notes: string | null;
   number: number | null;
+  createdByName: string | null;
+  createdAt: string;
 };
 
 export const stageLabel = (s: string) => STAGE_LABEL[s as Stage] ?? s;

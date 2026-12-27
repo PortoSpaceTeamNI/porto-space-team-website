@@ -169,6 +169,13 @@
       "when": 1798398678279,
       "tag": "0023_partner_company_owner_name",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798399380496,
+      "tag": "0024_partner_need_created_by",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "partner_need" ADD COLUMN "created_by_name" text;

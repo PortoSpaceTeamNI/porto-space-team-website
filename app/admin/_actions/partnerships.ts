@@ -303,7 +303,7 @@ export async function saveTask(data: TaskInput) {
       await db.update(schema.partnerTask).set(row).where(eq(schema.partnerTask.id, id));
     } else {
       const [last] = await db.select({ n: max(schema.partnerTask.number) }).from(schema.partnerTask);
-      await db.insert(schema.partnerTask).values({ ...row, number: (last?.n ?? 0) + 1 });
+      await db.insert(schema.partnerTask).values({ ...row, number: (last?.n ?? 0) + 1, createdByName: (await getSession())?.user.name ?? null });
     }
   });
 }
@@ -352,7 +352,7 @@ export async function saveNeed(data: NeedInput) {
     if (id) await db.update(schema.partnerNeed).set({ ...v, updatedAt: new Date() }).where(eq(schema.partnerNeed.id, id));
     else {
       const [last] = await db.select({ n: max(schema.partnerNeed.number) }).from(schema.partnerNeed);
-      await db.insert(schema.partnerNeed).values({ ...v, number: (last?.n ?? 0) + 1 });
+      await db.insert(schema.partnerNeed).values({ ...v, number: (last?.n ?? 0) + 1, createdByName: (await getSession())?.user.name ?? null });
     }
   });
 }

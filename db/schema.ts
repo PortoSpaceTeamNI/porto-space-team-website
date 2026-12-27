@@ -802,6 +802,8 @@ export const partnerNeed = pgTable("partner_need", {
   estimatedCents: integer("estimated_cents"),
   dueAt: timestamp("due_at", { withTimezone: true }),
   requestedBy: text("requested_by"),
+  /** Quem a registou no site (nome da conta, posto pelo servidor ao criar). */
+  createdByName: text("created_by_name"),
   notes: text("notes"),
   position: integer("position").notNull().default(0),
   /** Nº do ticket (referência curta usada pela equipa). */
