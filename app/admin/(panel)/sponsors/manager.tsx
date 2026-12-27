@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Eye, EyeOff, Home, Layers, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Copy, ExternalLink, Eye, EyeOff, Home, Layers, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,12 +30,13 @@ import { emptyLocalized, LocalizedField, type Localized } from "../../_component
 import { ReadOnly } from "../../_components/read-only";
 import { SortableList } from "../../_components/sortable-list";
 import { useAction } from "../../_components/use-action";
+import { CopyDialog } from "./copy-dialog";
 import { LogoPreview } from "./logo-preview";
 import { SPONSOR_PRESETS, TIER_INFO } from "./presets";
 import { SponsorsPreview } from "./preview";
 import { TierHint } from "./tier-hint";
 
-type Category = { id: string; name: Localized; tier: number; position: number; visible: boolean };
+type Category = { id: string; name: Localized; tier: number; position: number; hiddenYears: string[] };
 type Sponsor = {
   id: string;
   categoryId: string;
@@ -95,7 +96,7 @@ type Props = { categories: Category[]; sponsors: Sponsor[]; years: string[]; act
 
 export function SponsorsManager({ categories, sponsors, years, activeYear, canEdit }: Props) {
   const { run, pending } = useAction();
-  const [cats, setCats] = useState(categories);
+  const [allCats, setCats] = useState(categories);
   const [all, setSps] = useState(sponsors);
   const [seen, setSeen] = useState({ categories, sponsors });
   if (seen.categories !== categories || seen.sponsors !== sponsors) {
@@ -107,8 +108,11 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
   const [picked, setPicked] = useState<string | null>(null);
   const year = picked && years.includes(picked) ? picked : activeYear;
   const sps = useMemo(() => all.filter((s) => s.year === year), [all, year]);
+  // cada ano usa os tipos que quiser (há anos sem Diamante): `visible` é relativo ao ano escolhido
+  const cats = useMemo(() => allCats.map((c) => ({ ...c, visible: !c.hiddenYears.includes(year) })), [allCats, year]);
   const live = year === activeYear;
-  const [newYear, setNewYear] = useState<{ start: string; copy: boolean } | null>(null);
+  const [copying, setCopying] = useState(false);
+  const [newYear, setNewYear] = useState<{ start: string; from: string } | null>(null);
   const [cat, setCat] = useState<CatDraft | null>(null);
   const [sp, setSp] = useState<SpDraft | null>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -215,7 +219,7 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
           );
         })}
         {canEdit && (
-          <Button variant="outline" size="sm" onClick={() => setNewYear({ start: String(Math.max(...years.map((y) => Number(y.slice(0, 4)))) + 1), copy: true })}>
+          <Button variant="outline" size="sm" onClick={() => setNewYear({ start: String(Math.max(...years.map((y) => Number(y.slice(0, 4)))) + 1), from: sps.length ? year : activeYear })}>
             <Plus /> Adicionar ano letivo
           </Button>
         )}
@@ -256,12 +260,17 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
       <ReadOnly enabled={!canEdit}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {sps.length} patrocinador(es) em {year} · {cats.length} tipo(s) · {homeCount} na página inicial
+          {sps.length} patrocinador(es) em {year} · {cats.filter((c) => c.visible).length} tipo(s) · {homeCount} na página inicial
         </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => (setErrors({}), setCat({ name: emptyLocalized(), tier: 3 }))}>
             <Layers /> Novo tipo
           </Button>
+          {all.some((s) => s.year !== year) && (
+            <Button variant="outline" onClick={() => setCopying(true)}>
+              <Copy /> Copiar de outro ano
+            </Button>
+          )}
           <Button disabled={cats.length === 0} onClick={() => openSponsor()}>
             <Plus /> Novo patrocinador
           </Button>
@@ -296,22 +305,20 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
                       </div>
                       <TierHint tier={c.tier} label className="hidden sm:inline-flex" />
                       <Badge variant="outline">Tamanho {c.tier}</Badge>
-                      {!c.visible && <Badge variant="secondary"><EyeOff /> Oculta no site</Badge>}
+                      {!c.visible && <Badge variant="secondary"><EyeOff /> Não se usa em {year}</Badge>}
                       <div className="flex items-center">
                         {ctx.buttons}
                         <ConfirmDialog
-                          title={c.visible ? `Esconder a secção "${c.name.pt}" do site?` : `Tornar a secção "${c.name.pt}" visível no site?`}
+                          title={c.visible ? `Não usar "${c.name.pt}" em ${year}?` : `Usar "${c.name.pt}" em ${year}?`}
                           description={
                             c.visible
-                              ? "A secção e os seus patrocinadores deixam de aparecer no site (na página de patrocinadores e na página inicial). Podes voltar a mostrá-la quando quiseres."
-                              : list.filter((s) => s.visible).length === 0
-                                ? "Ainda não tem patrocinadores visíveis, por isso só vai aparecer no site quando tiver pelo menos um."
-                                : "A secção e os seus patrocinadores passam a aparecer no site."
+                              ? `${list.length ? "Os patrocinadores deste tipo ficam guardados, mas não aparecem no site em " + year + "." : "A secção deixa de contar para " + year + "."} Os outros anos letivos não mudam.`
+                              : `A secção volta a contar para ${year} e aparece no site quando tiver patrocinadores visíveis. Os outros anos letivos não mudam.`
                           }
-                          confirmLabel={c.visible ? "Esconder" : "Tornar visível"}
-                          onConfirm={() => run(() => setSponsorCategoryVisible(c.id, !c.visible), c.visible ? "Secção escondida" : "Secção visível")}
+                          confirmLabel={c.visible ? "Não usar" : "Usar"}
+                          onConfirm={() => run(() => setSponsorCategoryVisible(c.id, !c.visible, year), c.visible ? `${c.name.pt} não se usa em ${year}` : `${c.name.pt} usa-se em ${year}`)}
                           trigger={
-                            <Button variant="ghost" size="icon-xs" aria-label={c.visible ? `Esconder a secção ${c.name.pt}` : `Mostrar a secção ${c.name.pt}`} title={c.visible ? "Visível no site: clica para esconder" : "Oculta no site: clica para mostrar"}>
+                            <Button variant="ghost" size="icon-xs" aria-label={c.visible ? `Não usar ${c.name.pt} em ${year}` : `Usar ${c.name.pt} em ${year}`} title={c.visible ? `Usa-se em ${year}: clica para tirar` : `Não se usa em ${year}: clica para usar`}>
                               {c.visible ? <Eye /> : <EyeOff className="text-muted-foreground" />}
                             </Button>
                           }
@@ -333,7 +340,7 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
                         />
                       </div>
                     </header>
-                    <div className="p-2 sm:p-3">
+                    {(c.visible || list.length > 0) && <div className={cn("p-2 sm:p-3", !c.visible && "opacity-60")}>
                       {list.length === 0 ? (
                         <p className="rounded-lg border border-dashed px-3 py-5 text-center text-sm text-muted-foreground">Sem patrocinadores neste tipo em {year}.</p>
                       ) : (
@@ -397,7 +404,7 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
                       <Button variant="ghost" size="sm" className="mt-2" onClick={() => openSponsor(c.id)}>
                         <Plus /> Adicionar a {c.name.pt}
                       </Button>
-                    </div>
+                    </div>}
                   </section>
                 );
               }}
@@ -414,6 +421,8 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
       </div>
       </ReadOnly>
 
+      {copying && <CopyDialog key={year} to={year} years={years} sponsors={all} categories={allCats} onClose={() => setCopying(false)} />}
+
       {/* Ano letivo */}
       <FormDialog
         open={newYear !== null}
@@ -421,7 +430,7 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
         title="Adicionar ano letivo"
         pending={pending}
         submitLabel="Adicionar"
-        onSubmit={() => newYear && run(() => addSponsorYear(Number(newYear.start), newYear.copy ? year : null), "Ano letivo adicionado", (r) => (setPicked(r.year), setNewYear(null)))}
+        onSubmit={() => newYear && run(() => addSponsorYear(Number(newYear.start), newYear.from || null), "Ano letivo adicionado", (r) => (setPicked(r.year), setNewYear(null)))}
       >
         {newYear && (
           <>
@@ -430,9 +439,17 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
               <Input id="sp-year" type="number" min={2015} max={2100} required value={newYear.start} onChange={(e) => setNewYear({ ...newYear, start: e.target.value })} className="w-32" />
               {Number(newYear.start) >= 2015 && <p className="text-xs text-muted-foreground">Fica criado {newYear.start}/{String(Number(newYear.start) + 1).slice(2)}. O site só muda quando carregares em “Mostrar no site”.</p>}
             </div>
-            <label className="flex items-center gap-2 rounded-lg border p-3 text-sm">
-              <Switch checked={newYear.copy} onCheckedChange={(copy) => setNewYear({ ...newYear, copy })} /> Começar com uma cópia dos patrocinadores de {year}
-            </label>
+            <div className="space-y-1.5">
+              <Label htmlFor="sp-year-from">Começar com</Label>
+              <select id="sp-year-from" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={newYear.from} onChange={(e) => setNewYear({ ...newYear, from: e.target.value })}>
+                {years.map((y) => {
+                  const n = all.filter((s) => s.year === y).length;
+                  return n > 0 && <option key={y} value={y}>Cópia de {y} ({n} patrocinadores)</option>;
+                })}
+                <option value="">Vazio</option>
+              </select>
+              <p className="text-xs text-muted-foreground">Para trazer só alguns, começa vazio e usa depois “Copiar de outro ano”.</p>
+            </div>
           </>
         )}
       </FormDialog>

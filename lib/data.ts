@@ -57,7 +57,7 @@ export const getSponsors = cache(
       db.select().from(schema.sponsor).where(and(eq(schema.sponsor.visible, true), eq(schema.sponsor.year, active))).orderBy(asc(schema.sponsor.position)),
     ]);
     return categories
-      .filter((c) => c.visible !== false)
+      .filter((c) => !c.hiddenYears.includes(active))
       .map((c) => ({ ...c, sponsors: sponsors.filter((s) => s.categoryId === c.id) }))
       .filter((c) => c.sponsors.length > 0);
   },

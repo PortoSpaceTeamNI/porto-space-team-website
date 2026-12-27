@@ -1,0 +1,1 @@
+ALTER TABLE "sponsor_category" DROP COLUMN "visible";

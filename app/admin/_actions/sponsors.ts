@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, count, eq, inArray } from "drizzle-orm";
+import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { TAGS } from "@/lib/data";
@@ -26,10 +26,18 @@ export async function saveSponsorCategory(data: SponsorCategoryInput) {
   });
 }
 
-/** Mostra/esconde a secção de um tipo de patrocínio no site (o olho no admin). */
-export async function setSponsorCategoryVisible(id: string, visible: boolean) {
+/** Usa ou não um tipo de patrocínio num ano letivo (o olho no admin). Omitir o ano = o que está à mostra no site. */
+export async function setSponsorCategoryVisible(id: string, visible: boolean, year?: string) {
   return guarded("sponsors:write", async () => {
-    await db.update(schema.sponsorCategory).set({ visible: z.boolean().parse(visible) }).where(eq(schema.sponsorCategory.id, idSchema.parse(id)));
+    const { years, active } = await getSponsorYears();
+    const y = z.string().optional().parse(year) ?? active;
+    if (!years.includes(y)) throw fail("Esse ano letivo não existe.");
+    const col = schema.sponsorCategory.hiddenYears;
+    const cleared = sql`array_remove(${col}, ${y})`;
+    await db
+      .update(schema.sponsorCategory)
+      .set({ hiddenYears: z.boolean().parse(visible) ? cleared : sql`array_append(${cleared}, ${y})` })
+      .where(eq(schema.sponsorCategory.id, idSchema.parse(id)));
     refresh(TAGS.sponsors);
   });
 }
@@ -145,6 +153,40 @@ async function writeYears(value: SponsorYears) {
   await db.insert(schema.siteSetting).values({ key: SPONSOR_YEARS_KEY, value }).onConflictDoUpdate({ target: schema.siteSetting.key, set: { value } });
 }
 
+const copyOf = ({ categoryId, name, url, logoLight, logoDark, description, visible, showOnHome }: typeof schema.sponsor.$inferSelect, year: string, position: number) => ({
+  categoryId, name, url, logoLight, logoDark, description, visible, showOnHome, year, position,
+});
+const sameName = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Copia patrocinadores de um ano letivo para outro que já existe. Os que já lá estão (mesmo nome) são ignorados; o ano de origem não muda. */
+export async function copySponsors(from: string, to: string, ids: string[]) {
+  return guarded("sponsors:write", async () => {
+    const list = reorderIds.min(1, "Escolhe pelo menos um patrocinador").parse(ids);
+    const { years } = await getSponsorYears();
+    if (from === to || !years.includes(from) || !years.includes(to)) throw fail("Escolhe dois anos letivos diferentes que existam.");
+    const rows = await db.select().from(schema.sponsor).where(inArray(schema.sponsor.year, [from, to])).orderBy(asc(schema.sponsor.position));
+    const target = rows.filter((r) => r.year === to);
+    const have = new Set(target.map((r) => sameName(r.name)));
+    const next = new Map<string, number>();
+    for (const r of target) next.set(r.categoryId, Math.max(next.get(r.categoryId) ?? 0, r.position + 1));
+    const values = rows
+      .filter((r) => r.year === from && list.includes(r.id) && !have.has(sameName(r.name)))
+      .map((r) => {
+        const position = next.get(r.categoryId) ?? 0;
+        next.set(r.categoryId, position + 1);
+        return copyOf(r, to, position);
+      });
+    if (values.length) {
+      await db.insert(schema.sponsor).values(values);
+      // um tipo que recebeu patrocinadores passa a usar-se nesse ano
+      const cats = Array.from(new Set(values.map((v) => v.categoryId)));
+      await db.update(schema.sponsorCategory).set({ hiddenYears: sql`array_remove(${schema.sponsorCategory.hiddenYears}, ${to})` }).where(inArray(schema.sponsorCategory.id, cats));
+    }
+    refresh(TAGS.sponsors);
+    return { copied: values.length, skipped: list.length - values.length };
+  });
+}
+
 /** Cria um ano letivo de patrocinadores (start = ano em que começa), vazio ou com uma cópia dos de outro ano. Não muda o que está no site. */
 export async function addSponsorYear(start: number, copyFrom?: string | null) {
   return guarded("sponsors:write", async () => {
@@ -156,21 +198,13 @@ export async function addSponsorYear(start: number, copyFrom?: string | null) {
     await writeYears({ years: [...cur.years, key].sort(), active: cur.active });
     let copied = 0;
     if (copyFrom) {
+      const col = schema.sponsorCategory.hiddenYears;
+      // os tipos que esse ano não usa também ficam de fora no ano novo
+      await db.update(schema.sponsorCategory).set({ hiddenYears: sql`array_append(array_remove(${col}, ${key}), ${key})` }).where(sql`${copyFrom} = any(${col})`);
       const rows = await db.select().from(schema.sponsor).where(eq(schema.sponsor.year, copyFrom)).orderBy(asc(schema.sponsor.position));
       if (rows.length) {
         await db.insert(schema.sponsor).values(
-          rows.map((r) => ({
-            categoryId: r.categoryId,
-            name: r.name,
-            url: r.url,
-            logoLight: r.logoLight,
-            logoDark: r.logoDark,
-            description: r.description,
-            position: r.position,
-            visible: r.visible,
-            showOnHome: r.showOnHome,
-            year: key,
-          })),
+          rows.map((r) => copyOf(r, key, r.position)),
         );
       }
       copied = rows.length;
@@ -198,6 +232,7 @@ export async function removeSponsorYear(year: string) {
     const [{ n }] = await db.select({ n: count() }).from(schema.sponsor).where(eq(schema.sponsor.year, year));
     if (n > 0) throw fail("Este ano ainda tem patrocinadores, por isso não pode ser removido.");
     await writeYears({ years: cur.years.filter((y) => y !== year), active: cur.active });
+    await db.update(schema.sponsorCategory).set({ hiddenYears: sql`array_remove(${schema.sponsorCategory.hiddenYears}, ${year})` });
     refresh(TAGS.sponsors);
   });
 }
