@@ -105,7 +105,7 @@ export function ProjectBoard({ items }: { items: ProjectCard[] }) {
                         </MoreMenu>
                       )}
                     </div>
-                    <p className="mt-1 truncate text-xs text-muted-foreground">{[c.ownerName ?? "Sem responsável", c.tier ? (TIER_LABEL[c.tier] ?? c.tier) : null].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-1 truncate text-xs text-muted-foreground">{[c.ownerName ?? "Não atribuído", c.tier ? (TIER_LABEL[c.tier] ?? c.tier) : null].filter(Boolean).join(" · ")}</p>
                     {c.nextStep && <p className="mt-1 line-clamp-2 text-xs">{c.nextStep}</p>}
                     {c.nextStepAt && (
                       <p className={cn("mt-1 flex items-center gap-1 text-xs text-muted-foreground", isOverdue(c.nextStepAt, today) && "text-destructive")}>

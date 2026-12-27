@@ -6,7 +6,7 @@ import { lisbonToday } from "@/lib/interviews/lisbon-time";
 import { EmptyState } from "../../../_components/page-header";
 import { dayOf, type TaskRow } from "../constants";
 import { usePartnerships } from "../provider";
-import { peopleOptions } from "../people";
+import { UNASSIGNED, UNASSIGNED_LABEL, peopleOptions } from "../people";
 import { SearchPick } from "../search-pick";
 import { TaskItem } from "../shared";
 
@@ -19,13 +19,14 @@ export function TasksView({ items, meId }: { items: TaskRow[]; meId: string }) {
   const options = useMemo(() => {
     const open = new Map<string, number>();
     for (const t of items) if (nameOf(t)) open.set(nameOf(t), (open.get(nameOf(t)) ?? 0) + (t.doneAt ? 0 : 1));
-    return peopleOptions(people, [...open.keys()], (n) => (open.get(n) ? `${n} (${open.get(n)})` : n));
+    const free = items.filter((t) => !nameOf(t) && !t.doneAt).length;
+    return [{ value: UNASSIGNED, label: free ? `${UNASSIGNED_LABEL} (${free})` : UNASSIGNED_LABEL }, ...peopleOptions(people, [...open.keys()], (n) => (open.get(n) ? `${n} (${open.get(n)})` : n))];
   }, [items, people, nameOf]);
   const [showDone, setShowDone] = useState(false);
   const today = lisbonToday();
 
   const groups = useMemo(() => {
-    const list = items.filter((t) => !who || nameOf(t) === who);
+    const list = items.filter((t) => !who || (who === UNASSIGNED ? !nameOf(t) : nameOf(t) === who));
     const open = list.filter((t) => !t.doneAt);
     return [
       { key: "late", title: "Atrasadas", tone: "text-destructive", items: open.filter((t) => t.dueAt && dayOf(t.dueAt) < today) },
@@ -46,7 +47,7 @@ export function TasksView({ items, meId }: { items: TaskRow[]; meId: string }) {
         <span className="text-xs text-muted-foreground">{total} em aberto</span>
       </div>
       {total === 0 && groups[4].items.length === 0 ? (
-        <EmptyState icon={ListChecks} title={who ? `${who} não tem tarefas` : "Sem tarefas"} description="Cria uma tarefa para não perder nenhum follow-up." />
+        <EmptyState icon={ListChecks} title={who && who !== UNASSIGNED ? `${who} não tem tarefas` : "Sem tarefas"} description="Cria uma tarefa para não perder nenhum follow-up." />
       ) : (
         groups.map((g) => {
           if (g.key === "done") {

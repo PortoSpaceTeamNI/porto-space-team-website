@@ -15,7 +15,7 @@ export function SearchPick({
   onChange,
   options,
   placeholder = "Escolher…",
-  emptyLabel = "Ninguém",
+  emptyLabel = "Não atribuído",
   searchPlaceholder = "Pesquisar…",
 }: {
   value: string | null;
@@ -43,7 +43,7 @@ export function SearchPick({
             <CommandEmpty>Sem resultados.</CommandEmpty>
             <CommandGroup>
               <CommandItem
-                value="__none__ ninguém sem"
+                value={`${emptyLabel} __none__`}
                 onSelect={() => {
                   onChange(null);
                   setOpen(false);

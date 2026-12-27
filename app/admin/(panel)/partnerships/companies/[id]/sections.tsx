@@ -120,13 +120,11 @@ export function SponsorshipsPanel({ companyId, items, config, canWrite }: { comp
                 {sp.offering && <p className="mt-1.5 whitespace-pre-wrap">{sp.offering}</p>}
                 {sp.departments.length > 0 && <p className="mt-1 text-xs text-muted-foreground">Departamentos: {sp.departments.join(", ")}</p>}
                 {money.length > 0 && <p className="mt-1 text-xs tabular-nums text-muted-foreground">{money.join(" · ")}</p>}
-                {(sp.nextStep || sp.ownerName) && (
-                  <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                     {sp.nextStep && <>Próximo passo: <span className="text-foreground">{sp.nextStep}</span>{sp.nextStepAt && ` (${dateFmt(sp.nextStepAt)})`}</>}
-                    {sp.nextStep && sp.ownerName && " · "}
-                    {sp.ownerName && <>Quem trata: {sp.ownerName}</>}
-                  </p>
-                )}
+                    {sp.nextStep && " · "}
+                    Quem trata: {sp.ownerName ?? "Não atribuído"}
+                </p>
                 {sp.declinedReason && <p className="mt-1 text-xs text-muted-foreground">Motivo: {sp.declinedReason}</p>}
                 {sp.notes && <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">{sp.notes}</p>}
               </li>
@@ -211,7 +209,7 @@ function SponsorshipDialog({ companyId, init, config, taken, onClose }: { compan
         <F label="Garantido em espécie (€)"><Input inputMode="decimal" value={f.inKind} onChange={(e) => set("inKind", e.target.value)} /></F>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
-        <F label="Quem trata"><SearchPick value={f.ownerName} onChange={(v) => set("ownerName", v)} placeholder="Ninguém" options={people} searchPlaceholder="Pesquisar membro…" /></F>
+        <F label="Quem trata"><SearchPick value={f.ownerName} onChange={(v) => set("ownerName", v)} placeholder="Não atribuído" options={people} searchPlaceholder="Pesquisar membro…" /></F>
         <F label="Próximo passo" className="sm:col-span-1"><Input value={f.nextStep} onChange={(e) => set("nextStep", e.target.value)} maxLength={300} /></F>
         <F label="Data do próximo passo"><Input type="date" value={f.nextStepAt} onChange={(e) => set("nextStepAt", e.target.value)} /></F>
       </div>
@@ -354,7 +352,7 @@ function CounterpartDialog({ companyId, init, config, onClose }: { companyId: st
         <F label="Categoria"><Input value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} maxLength={80} placeholder="Visibilidade…" /></F>
         <F label="Projeto"><Pick value={f.project} onChange={(v) => setF({ ...f, project: v })} allowNone placeholder="Nenhum" options={config.projects.map((p) => ({ value: p.id, label: p.nome }))} /></F>
         <F label="Prazo"><Input type="date" value={f.dueAt} onChange={(e) => setF({ ...f, dueAt: e.target.value })} /></F>
-        <F label="Responsável"><SearchPick value={f.ownerName} onChange={(v) => setF({ ...f, ownerName: v })} placeholder="Ninguém" options={people} /></F>
+        <F label="Responsável"><SearchPick value={f.ownerName} onChange={(v) => setF({ ...f, ownerName: v })} placeholder="Não atribuído" options={people} /></F>
       </div>
       <F label="O que fazer na entrega"><Input value={f.deliveryNote} onChange={(e) => setF({ ...f, deliveryNote: e.target.value })} maxLength={1000} /></F>
       <F label="Nota"><Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} maxLength={1000} /></F>

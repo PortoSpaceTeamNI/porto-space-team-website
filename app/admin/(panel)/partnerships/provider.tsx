@@ -163,7 +163,7 @@ function CompanyDialog({ init, onClose }: { init: Partial<CompanyRow>; onClose: 
         <F label="Telefone"><Input value={f.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} /></F>
         </>}
         <F label="Responsável">
-          <SearchPick value={f.owner} onChange={(v) => set("owner", v)} placeholder="Sem responsável" emptyLabel="Sem responsável" searchPlaceholder="Pesquisar membro…" options={peopleOptions(people, [...users.map((u) => u.name), f.owner])} />
+          <SearchPick value={f.owner} onChange={(v) => set("owner", v)} placeholder="Não atribuído" emptyLabel="Não atribuído" searchPlaceholder="Pesquisar membro…" options={peopleOptions(people, [...users.map((u) => u.name), f.owner])} />
         </F>
         {!derived && <>
         <F label="Próximo passo"><Input value={f.nextStep} onChange={(e) => set("nextStep", e.target.value)} /></F>
@@ -220,7 +220,7 @@ function TaskDialog({ init, onClose }: { init: Partial<TaskRow>; onClose: () => 
       <F label="Tarefa"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} autoFocus required maxLength={300} /></F>
       <div className="grid gap-4 sm:grid-cols-2">
         <F label="Empresa"><Pick value={f.companyId} onChange={(v) => setF({ ...f, companyId: v })} allowNone placeholder="Sem empresa" options={companies.map((c) => ({ value: c.id, label: c.name }))} /></F>
-        <F label="Responsável"><SearchPick value={f.who} onChange={(v) => setF({ ...f, who: v })} placeholder="Ninguém" options={whoOptions} searchPlaceholder="Pesquisar membro…" /></F>
+        <F label="Responsável"><SearchPick value={f.who} onChange={(v) => setF({ ...f, who: v })} placeholder="Não atribuído" options={whoOptions} searchPlaceholder="Pesquisar membro…" /></F>
         <F label="Data limite"><Input type="date" value={f.dueAt} onChange={(e) => setF({ ...f, dueAt: e.target.value })} /></F>
         <F label="Prioridade"><Pick value={f.priority} onChange={(v) => setF({ ...f, priority: v ?? "medium" })} options={opts(PRIORITIES, PRIORITY_LABEL)} /></F>
         <F label="Estado"><Pick value={f.status} onChange={(v) => setF({ ...f, status: v ?? "todo" })} options={[{ value: "todo", label: "Por fazer" }, { value: "doing", label: "Em curso" }]} /></F>
@@ -306,7 +306,7 @@ function NeedDialog({ init, onClose }: { init: Partial<NeedRow>; onClose: () => 
         <F label="Quantidade"><Input value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} maxLength={80} /></F>
         <F label="Valor estimado (€)"><Input inputMode="decimal" value={f.estimated} onChange={(e) => setF({ ...f, estimated: e.target.value })} /></F>
         <F label="Prazo"><Input type="date" value={f.dueAt} onChange={(e) => setF({ ...f, dueAt: e.target.value })} /></F>
-        <F label="Pedido por"><SearchPick value={f.requestedBy} onChange={(v) => setF({ ...f, requestedBy: v })} placeholder="Ninguém" searchPlaceholder="Pesquisar membro…" options={peopleOptions(people, [init.requestedBy])} /></F>
+        <F label="Pedido por"><SearchPick value={f.requestedBy} onChange={(v) => setF({ ...f, requestedBy: v })} placeholder="Não atribuído" searchPlaceholder="Pesquisar membro…" options={peopleOptions(people, [init.requestedBy])} /></F>
       </div>
       <F label="Notas"><Textarea rows={3} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={4000} /></F>
     </FormDialog>

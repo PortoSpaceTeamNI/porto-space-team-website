@@ -27,6 +27,10 @@ export function orderPeople(members: { name: string; role: string; dept: string 
     .map((m) => ({ name: m.name, group: PEOPLE_GROUPS[m.g] }));
 }
 
+/** Valor dos filtros para ver o que ainda não tem responsável (guardado como vazio na base de dados). */
+export const UNASSIGNED = "__unassigned__";
+export const UNASSIGNED_LABEL = "Não atribuído";
+
 /** Opções do seletor. `extra` = nomes em uso que não estão na Equipa: ficam no fim, para não se perderem. */
 export function peopleOptions(people: Person[], extra: (string | null | undefined)[] = [], label: (name: string) => string = (n) => n): SearchOption[] {
   const known = new Set(people.map((p) => p.name));

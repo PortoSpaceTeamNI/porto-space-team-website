@@ -16,7 +16,7 @@ import { useAction } from "../../../_components/use-action";
 import { dateFmt } from "../../../_lib/labels";
 import { KINDS, KIND_LABEL, STAGES, STAGE_LABEL, eur, isOverdue, type CompanyRow } from "../constants";
 import { Pick, usePartnerships } from "../provider";
-import { peopleOptions } from "../people";
+import { UNASSIGNED, UNASSIGNED_LABEL, peopleOptions } from "../people";
 import { SearchPick } from "../search-pick";
 import { DropdownMenuItem, DropdownMenuSeparator, MoreMenu, StageBadge } from "../shared";
 import { DeleteCompanyDialog } from "../delete-company";
@@ -28,6 +28,9 @@ const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 const ownersOf = (c: CompanyRow, userName: (id: string) => string) =>
   Array.from(new Set([c.ownerId ? userName(c.ownerId) : c.ownerName, ...(c.supports ?? []).map((x) => x.ownerName?.trim())].filter((n): n is string => !!n)));
 
+/** Sem responsável na ficha e com algum apoio (ou nenhum) por atribuir. */
+const isUnassigned = (c: CompanyRow) => !c.ownerId && !c.ownerName && (!c.supports?.length || c.supports.some((x) => !x.ownerName));
+
 export function CompaniesView({ items, projects, initialStage, initialOwner }: { items: CompanyRow[]; projects: { id: string; nome: string }[]; initialStage: string | null; initialOwner: string | null }) {
   const { canWrite, people, userName, openCompany } = usePartnerships();
   const { run } = useAction();
@@ -37,7 +40,7 @@ export function CompaniesView({ items, projects, initialStage, initialOwner }: {
   const [kind, setKind] = useState<string | null>(null);
   const [owner, setOwner] = useState<string | null>(initialOwner ? userName(initialOwner) : null);
   const [project, setProject] = useState<string | null>(null);
-  const owners = useMemo(() => peopleOptions(people, items.flatMap((c) => ownersOf(c, userName))), [items, people, userName]);
+  const owners = useMemo(() => [{ value: UNASSIGNED, label: UNASSIGNED_LABEL }, ...peopleOptions(people, items.flatMap((c) => ownersOf(c, userName)))], [items, people, userName]);
   const [season, setSeason] = useState<string | null>(null);
   const [archived, setArchived] = useState(false);
   const [del, setDel] = useState<{ id: string; name: string } | null>(null);
@@ -51,7 +54,7 @@ export function CompaniesView({ items, projects, initialStage, initialOwner }: {
         (archived || !c.archivedAt) &&
         (!stage || c.stage === stage) &&
         (!kind || c.kind === kind) &&
-        (!owner || ownersOf(c, userName).includes(owner)) &&
+        (!owner || (owner === UNASSIGNED ? isUnassigned(c) : ownersOf(c, userName).includes(owner))) &&
         (!project || c.supports?.some((x) => x.project === project)) &&
         (!season || c.season === season) &&
         (!n || norm(`${c.name} ${c.sector ?? ""} ${c.contactName ?? ""} ${c.contactEmail ?? ""} ${c.city ?? ""} ${c.tags.join(" ")}`).includes(n)),
@@ -104,7 +107,7 @@ export function CompaniesView({ items, projects, initialStage, initialOwner }: {
                     <p className="text-xs text-muted-foreground">{KIND_LABEL[c.kind as keyof typeof KIND_LABEL] ?? c.kind}{c.sector ? ` · ${c.sector}` : ""}{c.archivedAt ? " · arquivada" : ""}</p>
                   </TableCell>
                   <TableCell><StageBadge stage={c.stage} /></TableCell>
-                  <TableCell className="text-sm">{ownersOf(c, userName).join(", ") || <span className="text-muted-foreground">—</span>}</TableCell>
+                  <TableCell className="text-sm">{ownersOf(c, userName).join(", ") || <span className="italic text-muted-foreground">Não atribuído</span>}</TableCell>
                   <TableCell className="max-w-56 text-sm">
                     {c.nextStep || c.nextStepAt ? (
                       <span className={cn(isOverdue(c.nextStepAt, today) && "text-destructive")}>

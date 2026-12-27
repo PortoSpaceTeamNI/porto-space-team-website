@@ -92,7 +92,7 @@ export function TaskItem({ t, showCompany = true, compact }: { t: TaskRow; showC
             </span>
           )}
           {showCompany && t.companyId && <CompanyLink id={t.companyId} className="text-xs font-normal" />}
-          {!compact && (t.assigneeId || t.assigneeName) && <span>{t.assigneeId ? userName(t.assigneeId) : t.assigneeName}</span>}
+          {!compact && <span className={cn(!t.assigneeId && !t.assigneeName && "italic")}>{t.assigneeId ? userName(t.assigneeId) : (t.assigneeName ?? "Não atribuído")}</span>}
           {!done && (t.priority === "high" || t.priority === "critical") && (
             <Badge className={cn("h-4 border-0 px-1.5 text-[10px] font-medium", PRIORITY_STYLE[t.priority as keyof typeof PRIORITY_STYLE])}>{PRIORITY_LABEL[t.priority as keyof typeof PRIORITY_LABEL]}</Badge>
           )}
