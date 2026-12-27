@@ -40,7 +40,7 @@ export const CHANNEL_LABEL: Record<(typeof CHANNELS)[number], string> = {
   other: "Outro",
 };
 export const DIRECTIONS = ["out", "in"] as const;
-export const DIRECTION_LABEL: Record<(typeof DIRECTIONS)[number], string> = { out: "Nós → empresa", in: "Empresa → nós" };
+export const DIRECTION_LABEL: Record<(typeof DIRECTIONS)[number], string> = { out: "PST → Empresa", in: "Empresa → PST" };
 
 export const PRIORITIES = ["low", "medium", "high", "critical"] as const;
 export const PRIORITY_LABEL: Record<(typeof PRIORITIES)[number], string> = { low: "Baixa", medium: "Média", high: "Alta", critical: "Crítica" };
