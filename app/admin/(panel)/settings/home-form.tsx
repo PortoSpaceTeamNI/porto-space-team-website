@@ -1,49 +1,96 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { MAX_HOME_PHOTOS, ORIGINAL_PHOTO, type HomePhoto } from "@/lib/home-photos";
 import { saveHomeSettings } from "../../_actions/settings";
-import { ImageUpload } from "../../_components/image-upload";
-import { LocalizedField } from "../../_components/localized-field";
+import { ImageListUpload } from "../../_components/image-upload";
+import { emptyLocalized, LocalizedField, type Localized } from "../../_components/localized-field";
+import { SortableList } from "../../_components/sortable-list";
 import { useAction } from "../../_components/use-action";
 
-type Home = { heroImage: string | null; heroBadge: { pt: string; en: string } | null };
+type Item = { url: string; badge: Localized };
 
-export function HomeForm({ initial, defaultBadge, defaultImage }: { initial: Home; defaultBadge: { pt: string; en: string }; defaultImage: string }) {
-  const [image, setImage] = useState(initial.heroImage);
-  const [badge, setBadge] = useState(initial.heroBadge ?? defaultBadge);
+export function HomeForm({ initial, defaultBadge, defaultImage }: { initial: HomePhoto[]; defaultBadge: Localized; defaultImage: string }) {
+  const original = (): Item => ({ url: ORIGINAL_PHOTO, badge: defaultBadge });
+  const [photos, setPhotos] = useState<Item[]>(() => initial.map((p) => ({ url: p.url, badge: p.badge ?? (p.url === ORIGINAL_PHOTO ? defaultBadge : emptyLocalized()) })));
   const { run, pending } = useAction();
+  const hasOriginal = photos.some((p) => p.url === ORIGINAL_PHOTO);
+  const full = photos.length >= MAX_HOME_PHOTOS;
+
+  function add(urls: string[]) {
+    const room = MAX_HOME_PHOTOS - photos.length;
+    if (urls.length > room) toast.error(`Máximo de ${MAX_HOME_PHOTOS} fotos: algumas não foram juntas.`);
+    setPhotos((cur) => [...cur, ...urls.map((url) => ({ url, badge: emptyLocalized() }))].slice(0, MAX_HOME_PHOTOS));
+  }
+
   return (
     <Card className="mt-6 max-w-xl p-6">
       <form
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          // se a etiqueta for igual à original, não guarda override (continua a seguir o texto por omissão)
-          const same = badge.pt === defaultBadge.pt && badge.en === defaultBadge.en;
-          run(() => saveHomeSettings({ heroImage: image, heroBadge: same ? null : badge }), "Página inicial guardada");
+          run(
+            () =>
+              saveHomeSettings({
+                // etiqueta igual à original → null (continua a seguir o texto por omissão)
+                photos: photos.map((p) => ({ url: p.url, badge: p.url === ORIGINAL_PHOTO && p.badge.pt === defaultBadge.pt && p.badge.en === defaultBadge.en ? null : p.badge })),
+              }),
+            "Fotos da página inicial guardadas",
+          );
         }}
       >
         <div>
-          <h2 className="font-semibold">Foto da página inicial</h2>
-          <p className="text-sm text-muted-foreground">A foto em formato vertical que aparece logo no início do site. Se a removeres, volta a usar-se a foto original.</p>
+          <h2 className="font-semibold">Fotos da página inicial</h2>
+          <p className="text-sm text-muted-foreground">
+            Aparecem logo no início do site, em formato vertical (4:5). Com uma foto, fica fixa; com várias, vão passando sozinhas por esta ordem. Se tirares todas, volta a foto original.
+          </p>
         </div>
-        {!image && (
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium">Foto atual (original do site)</p>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={defaultImage} alt="Foto atual da página inicial" className="aspect-[4/5] w-48 rounded-2xl border object-cover" />
-          </div>
-        )}
-        <ImageUpload label={image ? "Foto atual (carregada por ti)" : "Substituir por outra foto"} folder="home" value={image} onChange={setImage} />
-        <LocalizedField
-          label="Etiqueta sobre a foto"
-          value={badge}
-          onChange={setBadge}
-          hint="Texto pequeno no canto da foto. Já aparece o texto atual; altera-o à vontade."
+        <SortableList
+          items={photos}
+          getId={(p) => p.url}
+          onReorder={setPhotos}
+          label="foto"
+          className="space-y-3"
+          itemClassName="rounded-xl border bg-card"
+          renderItem={(p, { index, handle, buttons }) => (
+            <div className="flex gap-3 p-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.url === ORIGINAL_PHOTO ? defaultImage : p.url} alt="" className="aspect-[4/5] w-14 shrink-0 sm:w-20 self-start rounded-lg border object-cover" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex items-center gap-1">
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                    Foto {index + 1}
+                    {p.url === ORIGINAL_PHOTO && <span className="font-normal text-muted-foreground"> · original do site</span>}
+                  </span>
+                  {photos.length > 1 && buttons}
+                  {photos.length > 1 && handle}
+                  <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remover foto ${index + 1}`} onClick={() => setPhotos((cur) => cur.filter((x) => x.url !== p.url))}>
+                    <X />
+                  </Button>
+                </div>
+                <LocalizedField
+                  label="Etiqueta"
+                  value={p.badge}
+                  onChange={(badge) => setPhotos((cur) => cur.map((x) => (x.url === p.url ? { ...x, badge } : x)))}
+                  placeholder="Opcional"
+                />
+              </div>
+            </div>
+          )}
         />
-        <Button type="submit" disabled={pending}>Guardar</Button>
+        {!full && <ImageListUpload label="Adicionar fotos" folder="home" value={[]} onChange={add} />}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={pending}>Guardar</Button>
+          {!hasOriginal && !full && (
+            <Button type="button" variant="outline" onClick={() => setPhotos((cur) => [...cur, original()])}>
+              Juntar a foto original
+            </Button>
+          )}
+        </div>
       </form>
     </Card>
   );

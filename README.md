@@ -92,7 +92,7 @@ Todos os endereços têm a língua à frente (`/pt/...`, `/en/...`).
 
 | Página | O que mostra | De onde vem |
 |---|---|---|
-| `/` | foto e título, contagem decrescente, quem somos, departamentos, projetos, patrocinadores | várias secções do painel |
+| `/` | fotos (uma fixa ou várias a passar) e título, contagem decrescente, quem somos, departamentos, projetos, patrocinadores | várias secções do painel |
 | `/about` ("Quem somos") | missão, números, cronologia da equipa | História, Definições |
 | `/projects`, `/projects/[slug]` | projetos, equipas técnicas, galerias | Projetos |
 | `/competitions` | competições futuras e passadas | Competições |
@@ -151,7 +151,7 @@ Cada pessoa só vê as secções a que tem [acesso](#8-contas-funções-e-permis
 | **Emails** | tudo o que foi enviado, falhou ou está agendado; reenviar |
 | **Notificações** | que caixas recebem cada aviso interno |
 | **Utilizadores** | convites, funções, remoção |
-| **Definições** | textos do site, marca e contactos, números da página inicial, acesso dos membros, acesso ao inventário, MCP |
+| **Definições** | textos do site, marca e contactos, números e fotos da página inicial, acesso dos membros, acesso ao inventário, MCP |
 
 ### Textos do site
 

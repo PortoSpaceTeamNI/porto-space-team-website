@@ -6,7 +6,11 @@
     "primary": "Apply now",
     "secondary": "See projects",
     "photoAlt": "Porto Space Team members with the Invictus II rocket at EuRoC",
-    "badge": "Invictus II · EuRoC"
+    "badge": "Invictus II · EuRoC",
+    "photoAltOther": "Photo of the Porto Space Team",
+    "showPhoto": "Show photo",
+    "pausePhotos": "Pause photos",
+    "playPhotos": "Resume photos"
   },
   "countdown": {
     "label": "Next competition",

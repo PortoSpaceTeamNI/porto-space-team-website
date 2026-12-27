@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { TAGS } from "@/lib/data";
+import { MAX_HOME_PHOTOS, ORIGINAL_PHOTO } from "@/lib/home-photos";
 import { refresh } from "@/lib/refresh";
 import { guarded } from "../_lib/action";
 
@@ -36,34 +37,36 @@ export async function setRecruitmentOpen(open: boolean) {
   });
 }
 
+const photoUrl = z.string().refine((u) => {
+  if (u === ORIGINAL_PHOTO) return true;
+  try {
+    const x = new URL(u);
+    return x.protocol === "https:" && x.hostname.endsWith(".public.blob.vercel-storage.com") && !x.pathname.endsWith(".svg");
+  } catch {
+    return false;
+  }
+}, "Foto inválida: carrega-a pelo painel, em JPG, PNG, WebP ou AVIF");
+
 const home = z.object({
-  heroImage: z
-    .string()
-    .url()
-    .refine((u) => {
-      try {
-        const x = new URL(u);
-        return x.protocol === "https:" && x.hostname.endsWith(".public.blob.vercel-storage.com");
-      } catch {
-        return false;
-      }
-    }, "Imagem inválida: carrega-a pelo painel")
-    .nullable(),
-  heroBadge: z
-    .object({ pt: z.string().trim().max(60), en: z.string().trim().max(60) })
-    .superRefine((v, ctx) => {
-      if (v.pt && !v.en) ctx.addIssue({ code: "custom", path: ["en"], message: "Preenche a versão em inglês do selo" });
-      else if (v.en && !v.pt) ctx.addIssue({ code: "custom", path: ["pt"], message: "Preenche a versão em português do selo" });
-    })
-    .nullable(),
+  photos: z
+    .array(
+      z.object({
+        url: photoUrl,
+        badge: z
+          .object({ pt: z.string().trim().max(60, "A etiqueta tem no máximo 60 letras"), en: z.string().trim().max(60, "A etiqueta tem no máximo 60 letras") })
+          .refine((v) => !!v.pt === !!v.en, "Preenche a etiqueta da foto em português e em inglês")
+          .nullable(),
+      }),
+    )
+    .max(MAX_HOME_PHOTOS, `No máximo ${MAX_HOME_PHOTOS} fotos`)
+    .refine((a) => new Set(a.map((p) => p.url)).size === a.length, "Há fotos repetidas"),
 });
 export type HomeInput = z.input<typeof home>;
 
-/** Foto e etiqueta do topo da home. */
+/** Fotos do topo da home, por ordem. Uma fica fixa; várias vão passando. Lista vazia → foto original. */
 export async function saveHomeSettings(data: HomeInput) {
   return guarded("content:write", async () => {
-    const v = home.parse(data);
-    const value = { heroImage: v.heroImage, heroBadge: v.heroBadge && (v.heroBadge.pt || v.heroBadge.en) ? v.heroBadge : null };
+    const value = home.parse(data);
     await db.insert(schema.siteSetting).values({ key: "home", value }).onConflictDoUpdate({ target: schema.siteSetting.key, set: { value } });
     refresh(TAGS.settings);
   });

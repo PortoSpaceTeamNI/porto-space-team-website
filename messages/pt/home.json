@@ -6,7 +6,11 @@
     "primary": "Candidata-te",
     "secondary": "Ver projetos",
     "photoAlt": "Membros da Porto Space Team com o Rocket Invictus II no EuRoC",
-    "badge": "Invictus II · EuRoC"
+    "badge": "Invictus II · EuRoC",
+    "photoAltOther": "Fotografia da Porto Space Team",
+    "showPhoto": "Mostrar foto",
+    "pausePhotos": "Pausar fotos",
+    "playPhotos": "Retomar fotos"
   },
   "countdown": {
     "label": "Próxima competição",

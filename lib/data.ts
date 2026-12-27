@@ -1,6 +1,7 @@
 import "server-only";
 import { unstable_cache as cache } from "next/cache";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { ORIGINAL_PHOTO, type HomePhoto } from "@/lib/home-photos";
 import { getSponsorYears } from "@/lib/sponsor-years";
 import { db, schema } from "@/db";
 import type { Localized } from "@/db/schema";
@@ -22,7 +23,7 @@ export const TAGS = {
 
 const HOUR = 3600;
 /** Muda quando o conteúdo é alterado diretamente na BD (import/seed), para ignorar cache antigo. */
-const V = "v33";
+const V = "v34";
 
 export const getDepartments = cache(
   async () =>
@@ -184,15 +185,14 @@ export const getBrand = cache(
   { tags: [TAGS.settings], revalidate: HOUR },
 );
 
-export type HomeSettings = { heroImage: string | null; heroBadge: { pt: string; en: string } | null };
-/** Foto e etiqueta do topo da home (site_setting "home"). Vazio → usa a foto/etiqueta por omissão. */
-export const getHomeSettings = cache(
-  async (): Promise<HomeSettings> => {
+/** Fotos do topo da home (site_setting "home"), nunca vazio: sem nada guardado devolve a foto original. */
+export const getHomePhotos = cache(
+  async (): Promise<HomePhoto[]> => {
     const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "home")).limit(1);
-    const v = (row?.value ?? {}) as Partial<HomeSettings>;
-    return { heroImage: v.heroImage ?? null, heroBadge: v.heroBadge ?? null };
+    const photos = (row?.value as { photos?: HomePhoto[] } | undefined)?.photos;
+    return photos?.length ? photos : [{ url: ORIGINAL_PHOTO, badge: null }];
   },
-  ["home-settings", V],
+  ["home-photos", V],
   { tags: [TAGS.settings], revalidate: HOUR },
 );
 

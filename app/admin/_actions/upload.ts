@@ -4,7 +4,7 @@ import { getSession } from "@/lib/session";
 import { can } from "@/lib/authz";
 import { IMAGE_TYPES, MAX_IMAGE_SIZE, uploadPublic } from "@/lib/storage";
 
-const FOLDERS = new Set(["sponsors", "projects", "competitions", "timeline", "team", "misc"]);
+const FOLDERS = new Set(["sponsors", "projects", "competitions", "timeline", "team", "home", "misc"]);
 
 export async function uploadImage(
   formData: FormData,

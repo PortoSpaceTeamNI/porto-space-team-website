@@ -10,7 +10,7 @@ import { InventoryAccess } from "./inventory-access";
 import { McpAccess } from "./mcp-access";
 import { siteUrl } from "@/lib/env";
 import { mcpEnabled } from "@/lib/mcp/tokens";
-import { getHomeSettings } from "@/lib/data";
+import { getHomePhotos } from "@/lib/data";
 import ptHome from "@/messages/pt/home.json";
 import enHome from "@/messages/en/home.json";
 import hero from "@/public/hero-team.png";
@@ -61,9 +61,9 @@ export default async function SettingsPage() {
         : null;
   return (
     <>
-      <PageHeader title="Definições do site" description="Números e foto da página inicial, acessos e integrações. Os textos, o logótipo e os contactos estão nos separadores acima." />
+      <PageHeader title="Definições do site" description="Números e fotos da página inicial, acessos e integrações. Os textos, o logótipo e os contactos estão nos separadores acima." />
       <StatsForm initial={stats} />
-      <HomeForm initial={await getHomeSettings()} defaultBadge={{ pt: ptHome.hero.badge, en: enHome.hero.badge }} defaultImage={hero.src} />
+      <HomeForm initial={await getHomePhotos()} defaultBadge={{ pt: ptHome.hero.badge, en: enHome.hero.badge }} defaultImage={hero.src} />
       {mcp && (
         <McpAccess
           enabled={mcp[0]}
