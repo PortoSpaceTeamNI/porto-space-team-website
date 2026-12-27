@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Eye, EyeOff, Home, Layers, Pencil, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Eye, EyeOff, Home, Layers, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,15 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import type { GridGroup } from "@/components/site/sponsors-grid";
 import {
+  addSponsorYear,
   deleteSponsor,
   deleteSponsorCategory,
+  removeSponsorYear,
   reorderSponsorCategories,
   reorderSponsors,
   saveSponsor,
   saveSponsorCategory,
+  setActiveSponsorYear,
   setSponsorCategoryVisible,
   setSponsorFlags,
 } from "../../_actions/sponsors";
@@ -24,6 +27,7 @@ import { EmptyState } from "../../_components/page-header";
 import { FormDialog } from "../../_components/form-dialog";
 import { ImageUpload } from "../../_components/image-upload";
 import { emptyLocalized, LocalizedField, type Localized } from "../../_components/localized-field";
+import { ReadOnly } from "../../_components/read-only";
 import { SortableList } from "../../_components/sortable-list";
 import { useAction } from "../../_components/use-action";
 import { LogoPreview } from "./logo-preview";
@@ -43,6 +47,7 @@ type Sponsor = {
   position: number;
   visible: boolean;
   showOnHome: boolean;
+  year: string;
 };
 type CatDraft = { id?: string; name: Localized; tier: number };
 type SpDraft = {
@@ -55,6 +60,7 @@ type SpDraft = {
   description: Localized;
   visible: boolean;
   showOnHome: boolean;
+  year: string;
 };
 type Errors = Partial<Record<"name" | "url" | "logoLight" | "categoryId" | "tierName", string>>;
 
@@ -85,16 +91,24 @@ function CheckerThumb({ src }: { src: string }) {
   );
 }
 
-export function SponsorsManager({ categories, sponsors }: { categories: Category[]; sponsors: Sponsor[] }) {
+type Props = { categories: Category[]; sponsors: Sponsor[]; years: string[]; activeYear: string; canEdit: boolean };
+
+export function SponsorsManager({ categories, sponsors, years, activeYear, canEdit }: Props) {
   const { run, pending } = useAction();
   const [cats, setCats] = useState(categories);
-  const [sps, setSps] = useState(sponsors);
+  const [all, setSps] = useState(sponsors);
   const [seen, setSeen] = useState({ categories, sponsors });
   if (seen.categories !== categories || seen.sponsors !== sponsors) {
     setSeen({ categories, sponsors });
     setCats(categories);
     setSps(sponsors);
   }
+  // abre no ano que está à mostra no site; o resto da página trabalha só com o ano escolhido
+  const [picked, setPicked] = useState<string | null>(null);
+  const year = picked && years.includes(picked) ? picked : activeYear;
+  const sps = useMemo(() => all.filter((s) => s.year === year), [all, year]);
+  const live = year === activeYear;
+  const [newYear, setNewYear] = useState<{ start: string; copy: boolean } | null>(null);
   const [cat, setCat] = useState<CatDraft | null>(null);
   const [sp, setSp] = useState<SpDraft | null>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -130,7 +144,7 @@ export function SponsorsManager({ categories, sponsors }: { categories: Category
     }, "Ordem dos tipos guardada");
   }
   function reorderIn(categoryId: string, next: Sponsor[]) {
-    setSps((prev) => [...prev.filter((s) => s.categoryId !== categoryId), ...next]);
+    setSps((prev) => [...prev.filter((s) => s.categoryId !== categoryId || s.year !== year), ...next]);
     run(async () => {
       const r = await reorderSponsors(categoryId, next.map((s) => s.id));
       if (!r.ok) revert();
@@ -151,7 +165,7 @@ export function SponsorsManager({ categories, sponsors }: { categories: Category
     setSp(
       s
         ? { ...s, url: s.url ?? "", description: s.description ?? emptyLocalized() }
-        : { categoryId: categoryId ?? cats[0].id, name: "", url: "", logoLight: null, logoDark: null, description: emptyLocalized(), visible: true, showOnHome: false },
+        : { categoryId: categoryId ?? cats[0].id, name: "", url: "", logoLight: null, logoDark: null, description: emptyLocalized(), visible: true, showOnHome: false, year },
     );
   }
 
@@ -181,9 +195,68 @@ export function SponsorsManager({ categories, sponsors }: { categories: Category
 
   return (
     <>
+      <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Ano letivo">
+        {years.map((y) => {
+          const on = y === year;
+          const shown = y === activeYear;
+          return (
+            <button
+              key={y}
+              type="button"
+              aria-pressed={on}
+              title={shown ? `${y}: é o ano à mostra no site` : `Ver os patrocinadores de ${y}`}
+              onClick={() => setPicked(y)}
+              className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors", on ? "border-primary bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted")}
+            >
+              {shown && <Star className="size-3.5 fill-amber-400 text-amber-500" aria-label="À mostra no site" />}
+              {y}
+              <span className="text-xs tabular-nums opacity-70">{all.filter((s) => s.year === y).length}</span>
+            </button>
+          );
+        })}
+        {canEdit && (
+          <Button variant="outline" size="sm" onClick={() => setNewYear({ start: String(Math.max(...years.map((y) => Number(y.slice(0, 4)))) + 1), copy: true })}>
+            <Plus /> Adicionar ano letivo
+          </Button>
+        )}
+      </div>
+
+      <div className={cn("mb-4 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-2.5 text-sm", live ? "border-amber-500/40 bg-amber-500/5" : "bg-muted/40")}>
+        <Star className={cn("size-4 shrink-0", live ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} aria-hidden />
+        <p className="min-w-0 flex-1">
+          {live ? <>O site está a mostrar os patrocinadores de <b>{year}</b>.</> : <>Os patrocinadores de <b>{year}</b> estão guardados, mas não aparecem no site. À mostra está <b>{activeYear}</b>.</>}
+        </p>
+        {canEdit && !live && (
+          <div className="flex flex-wrap gap-2">
+            {sps.length === 0 && (
+              <ConfirmDialog
+                destructive
+                title={`Remover o ano letivo ${year}?`}
+                description="Está vazio, por isso não se perde nenhum patrocinador."
+                confirmLabel="Remover"
+                onConfirm={() => run(() => removeSponsorYear(year), "Ano letivo removido", () => setPicked(null))}
+                trigger={<Button variant="ghost" size="sm" disabled={pending}><Trash2 /> Remover ano</Button>}
+              />
+            )}
+            <ConfirmDialog
+              title={`Mostrar os patrocinadores de ${year} no site?`}
+              description={
+                groups.length === 0
+                  ? `Atenção: ${year} não tem nenhum patrocinador visível, por isso o site fica sem patrocinadores. Os de ${activeYear} continuam guardados.`
+                  : `Os de ${activeYear} deixam de aparecer no site, mas continuam guardados.`
+              }
+              confirmLabel="Mostrar no site"
+              onConfirm={() => run(() => setActiveSponsorYear(year), `O site mostra agora ${year}`)}
+              trigger={<Button size="sm" disabled={pending}><Star /> Mostrar no site</Button>}
+            />
+          </div>
+        )}
+      </div>
+
+      <ReadOnly enabled={!canEdit}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {sps.length} patrocinador(es) · {cats.length} tipo(s) · {homeCount} na página inicial
+          {sps.length} patrocinador(es) em {year} · {cats.length} tipo(s) · {homeCount} na página inicial
         </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => (setErrors({}), setCat({ name: emptyLocalized(), tier: 3 }))}>
@@ -249,7 +322,7 @@ export function SponsorsManager({ categories, sponsors }: { categories: Category
                         <ConfirmDialog
                           destructive
                           title={`Apagar o tipo "${c.name.pt}"?`}
-                          description={list.length ? "Ainda tem patrocinadores — move-os para outro tipo ou apaga-os primeiro." : undefined}
+                          description={all.some((s) => s.categoryId === c.id) ? "Ainda tem patrocinadores, neste ou noutro ano letivo: move-os para outro tipo ou apaga-os primeiro." : "Os tipos são comuns a todos os anos letivos."}
                           confirmLabel="Apagar"
                           onConfirm={() => run(() => deleteSponsorCategory(c.id), "Tipo apagado")}
                           trigger={
@@ -262,7 +335,7 @@ export function SponsorsManager({ categories, sponsors }: { categories: Category
                     </header>
                     <div className="p-2 sm:p-3">
                       {list.length === 0 ? (
-                        <p className="rounded-lg border border-dashed px-3 py-5 text-center text-sm text-muted-foreground">Sem patrocinadores neste tipo.</p>
+                        <p className="rounded-lg border border-dashed px-3 py-5 text-center text-sm text-muted-foreground">Sem patrocinadores neste tipo em {year}.</p>
                       ) : (
                         <SortableList
                           items={list}
@@ -339,6 +412,30 @@ export function SponsorsManager({ categories, sponsors }: { categories: Category
           </p>
         </div>
       </div>
+      </ReadOnly>
+
+      {/* Ano letivo */}
+      <FormDialog
+        open={newYear !== null}
+        onClose={() => setNewYear(null)}
+        title="Adicionar ano letivo"
+        pending={pending}
+        submitLabel="Adicionar"
+        onSubmit={() => newYear && run(() => addSponsorYear(Number(newYear.start), newYear.copy ? year : null), "Ano letivo adicionado", (r) => (setPicked(r.year), setNewYear(null)))}
+      >
+        {newYear && (
+          <>
+            <div className="space-y-1.5">
+              <Label htmlFor="sp-year">Ano em que começa</Label>
+              <Input id="sp-year" type="number" min={2015} max={2100} required value={newYear.start} onChange={(e) => setNewYear({ ...newYear, start: e.target.value })} className="w-32" />
+              {Number(newYear.start) >= 2015 && <p className="text-xs text-muted-foreground">Fica criado {newYear.start}/{String(Number(newYear.start) + 1).slice(2)}. O site só muda quando carregares em “Mostrar no site”.</p>}
+            </div>
+            <label className="flex items-center gap-2 rounded-lg border p-3 text-sm">
+              <Switch checked={newYear.copy} onCheckedChange={(copy) => setNewYear({ ...newYear, copy })} /> Começar com uma cópia dos patrocinadores de {year}
+            </label>
+          </>
+        )}
+      </FormDialog>
 
       {/* Tipo de patrocínio */}
       <FormDialog open={!!cat} onClose={() => setCat(null)} title={cat?.id ? "Editar tipo de patrocínio" : "Novo tipo de patrocínio"} pending={pending} onSubmit={submitCategory}>
@@ -404,6 +501,12 @@ export function SponsorsManager({ categories, sponsors }: { categories: Category
                 {draftCategory && <TierHint tier={draftCategory.tier} label />}
                 <FieldError id="sp-cat-err" msg={errors.categoryId} />
               </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="sp-year-sel">Ano letivo</Label>
+              <select id="sp-year-sel" className="h-10 w-full rounded-md border bg-background px-3 text-sm sm:w-48" value={sp.year} onChange={(e) => setSp({ ...sp, year: e.target.value })}>
+                {years.map((y) => <option key={y} value={y}>{y}{y === activeYear ? " (no site)" : ""}</option>)}
+              </select>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="sp-url">Website</Label>

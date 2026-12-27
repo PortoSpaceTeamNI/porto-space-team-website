@@ -432,13 +432,15 @@ export const sponsor = pgTable(
     /** Logótipo para dark mode (opcional) */
     logoDark: text("logo_dark"),
     description: jsonb("description").$type<Localized>(),
+    /** Ano letivo, ex.: "2026/27". O site mostra só o ano escolhido no admin (site_setting sponsor_years). */
+    year: text("year").notNull(),
     position: integer("position").notNull().default(0),
     visible: boolean("visible").notNull().default(true),
     /** Mostrar na faixa de patrocinadores da página inicial */
     showOnHome: boolean("show_on_home").notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [index("sponsor_cat_idx").on(t.categoryId, t.position)],
+  (t) => [index("sponsor_cat_idx").on(t.categoryId, t.position), index("sponsor_year_idx").on(t.year)],
 );
 
 export const project = pgTable("project", {

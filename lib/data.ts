@@ -1,6 +1,7 @@
 import "server-only";
 import { unstable_cache as cache } from "next/cache";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { getSponsorYears } from "@/lib/sponsor-years";
 import { db, schema } from "@/db";
 import type { Localized } from "@/db/schema";
 import { DEFAULT_CONTACT_EMAIL, SOCIAL } from "@/lib/social";
@@ -47,11 +48,13 @@ export const getProject = (slug: string) =>
     { tags: [TAGS.projects], revalidate: HOUR },
   )();
 
+/** Patrocinadores do ano letivo que está à mostra no site. */
 export const getSponsors = cache(
   async () => {
+    const { active } = await getSponsorYears();
     const [categories, sponsors] = await Promise.all([
       db.select().from(schema.sponsorCategory).orderBy(asc(schema.sponsorCategory.position)),
-      db.select().from(schema.sponsor).where(eq(schema.sponsor.visible, true)).orderBy(asc(schema.sponsor.position)),
+      db.select().from(schema.sponsor).where(and(eq(schema.sponsor.visible, true), eq(schema.sponsor.year, active))).orderBy(asc(schema.sponsor.position)),
     ]);
     return categories
       .filter((c) => c.visible !== false)
