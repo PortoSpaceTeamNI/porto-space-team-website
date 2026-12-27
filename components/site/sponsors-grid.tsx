@@ -35,9 +35,9 @@ function metalClass(name: string) {
 
 const TIERS = {
   1: { item: "w-full @2xl:w-[calc((100%-1rem)/2)]", tile: "min-h-52 p-6 sm:p-8", logo: "h-24 @2xl:h-28" },
-  2: { item: "w-full @md:w-[calc((100%-1rem)/2)] @2xl:w-[calc((100%-2rem)/3)]", tile: "min-h-40 p-4 @2xl:px-6", logo: "h-24 @2xl:h-32" },
-  3: { item: "w-[calc((100%-1rem)/2)] @lg:w-[calc((100%-2rem)/3)] @3xl:w-[calc((100%-3rem)/4)]", tile: "min-h-32 p-3 @2xl:p-4", logo: "h-20 @2xl:h-24" },
-  4: { item: "w-[calc((100%-1rem)/2)] @lg:w-[calc((100%-2rem)/3)] @3xl:w-[calc((100%-4rem)/5)]", tile: "min-h-24 p-3", logo: "h-16 @2xl:h-20" },
+  2: { item: "w-full @md:w-[calc((100%-1rem)/2)] @2xl:w-[calc((100%-2rem)/3)]", tile: "min-h-40 px-5 py-4 @2xl:px-8", logo: "h-24 @2xl:h-32" },
+  3: { item: "w-[calc((100%-1rem)/2)] @lg:w-[calc((100%-2rem)/3)] @3xl:w-[calc((100%-3rem)/4)]", tile: "min-h-32 px-4 py-4 @2xl:px-6 @2xl:py-5", logo: "h-18 @2xl:h-22" },
+  4: { item: "w-[calc((100%-1rem)/2)] @lg:w-[calc((100%-2rem)/3)] @3xl:w-[calc((100%-4rem)/5)]", tile: "min-h-24 px-4 py-3 @2xl:px-5 @2xl:py-4", logo: "h-14 @2xl:h-18" },
 } as const;
 
 export function tierOf(tier: number): 1 | 2 | 3 | 4 {
@@ -65,13 +65,15 @@ function Tile({
       <div className={cn("w-full", cfg.logo)}>
         <SponsorLogo name={sponsor.name} light={sponsor.logoLight} dark={sponsor.logoDark} />
       </div>
-      {description && <p className="mt-3 max-w-prose text-center text-sm text-muted-foreground">{description}</p>}
+      {description && <p className="mt-3 max-w-prose text-center text-sm opacity-70">{description}</p>}
     </>
   );
   const cls = cn(
-    "surface flex flex-col items-center justify-center text-center transition-all duration-300",
+    "flex flex-col items-center justify-center rounded-2xl border bg-white text-center text-zinc-900 shadow-sm shadow-black/[0.03] transition-all duration-300",
+    // fundo branco também no modo escuro, exceto quando o logótipo tem versão própria para escuro
+    sponsor.logoDark ? "dark:bg-card dark:text-foreground" : "dark:border-transparent",
     cfg.tile,
-    linked && "hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5",
+    linked && "hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/10 [&_img]:transition-transform [&_img]:duration-300 hover:[&_img]:scale-[1.03]",
   );
   if (!linked) {
     return (
@@ -90,7 +92,7 @@ function Tile({
     >
       {body}
       <ArrowUpRight
-        className="absolute right-3 top-3 size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        className="absolute right-3 top-3 size-4 opacity-0 transition-opacity group-hover:opacity-50 group-focus-visible:opacity-50"
         aria-hidden
       />
     </a>

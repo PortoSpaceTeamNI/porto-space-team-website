@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Logótipo de patrocinador com variante dark.
- * Sem variante dark, o logótipo fica num cartão claro para não desaparecer.
+ * Sem variante dark, é o cartão à volta que fica branco no modo escuro (ver sponsors-grid), para o logótipo não desaparecer.
  */
 export function SponsorLogo({
   name,
@@ -19,8 +19,7 @@ export function SponsorLogo({
   return (
     <div
       className={cn(
-        "flex h-full w-full items-center justify-center rounded-xl",
-        !dark && "dark:bg-white dark:px-3 dark:py-2",
+        "flex h-full w-full items-center justify-center",
         className,
       )}
     >
