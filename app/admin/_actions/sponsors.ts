@@ -224,13 +224,18 @@ export async function setActiveSponsorYear(year: string) {
   });
 }
 
-/** Remove um ano letivo criado por engano. Só se estiver vazio e não estiver à mostra, para nunca se perderem patrocinadores. */
-export async function removeSponsorYear(year: string) {
+/**
+ * Apaga um ano letivo. Nunca o que está à mostra no site. Se tiver patrocinadores, só com `deleteSponsors` (a pessoa confirmou que os quer perder).
+ * Os ficheiros dos logótipos ficam: podem estar a ser usados noutros anos.
+ */
+export async function removeSponsorYear(year: string, deleteSponsors = false) {
   return guarded("sponsors:write", async () => {
     const cur = await getSponsorYears();
-    if (cur.active === z.string().parse(year)) throw fail("Este ano está à mostra no site. Escolhe outro primeiro.");
+    if (!cur.years.includes(z.string().parse(year))) throw fail("Esse ano letivo já não existe.");
+    if (cur.active === year) throw fail("Este ano está à mostra no site. Escolhe outro com a estrela primeiro.");
     const [{ n }] = await db.select({ n: count() }).from(schema.sponsor).where(eq(schema.sponsor.year, year));
-    if (n > 0) throw fail("Este ano ainda tem patrocinadores, por isso não pode ser removido.");
+    if (n > 0 && z.boolean().parse(deleteSponsors) !== true) throw fail(`Este ano tem ${n} patrocinadores. Confirma que os queres apagar.`);
+    if (n > 0) await db.delete(schema.sponsor).where(eq(schema.sponsor.year, year));
     await writeYears({ years: cur.years.filter((y) => y !== year), active: cur.active });
     await db.update(schema.sponsorCategory).set({ hiddenYears: sql`array_remove(${schema.sponsorCategory.hiddenYears}, ${year})` });
     refresh(TAGS.sponsors);

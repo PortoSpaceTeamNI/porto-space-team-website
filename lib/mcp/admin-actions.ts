@@ -115,7 +115,7 @@ export const ADMIN_ACTIONS: Record<string, AdminActionEntry> = {
   copySponsors: { run: (fn => (a) => fn(a.from, a.to, a.ids))(sponsors.copySponsors as Fn), permission: "sponsors:write", confirm: false },
   addSponsorYear: { run: (fn => (a) => fn(a.start, a.copyFrom))(sponsors.addSponsorYear as Fn), permission: "sponsors:write", confirm: false },
   setActiveSponsorYear: { run: (fn => (a) => fn(a.year))(sponsors.setActiveSponsorYear as Fn), permission: "sponsors:write", confirm: true },
-  removeSponsorYear: { run: (fn => (a) => fn(a.year))(sponsors.removeSponsorYear as Fn), permission: "sponsors:write", confirm: true },
+  removeSponsorYear: { run: (fn => (a) => fn(a.year, a.deleteSponsors))(sponsors.removeSponsorYear as Fn), permission: "sponsors:write", confirm: true },
   saveTeamMember: { run: (fn => (a) => fn(a))(team.saveTeamMember as Fn), permission: "team:write", confirm: false },
   moveTeamMember: { run: (fn => (a) => fn(a.id, a.dir))(team.moveTeamMember as Fn), permission: "team:write", confirm: false },
   reorderTeam: { run: (fn => (a) => fn(a.ids))(team.reorderTeam as Fn), permission: "team:write", confirm: false },

@@ -254,20 +254,22 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
       <div className={cn("mb-4 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-2.5 text-sm", live ? "border-amber-500/40 bg-amber-500/5" : "bg-muted/40")}>
         <Star className={cn("size-4 shrink-0", live ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} aria-hidden />
         <p className="min-w-0 flex-1">
-          {live ? <>O site está a mostrar os patrocinadores de <b>{year}</b>.</> : <>Os patrocinadores de <b>{year}</b> estão guardados, mas não aparecem no site. À mostra está <b>{activeYear}</b>.</>}
+          {live ? <>O site está a mostrar os patrocinadores de <b>{year}</b>.{canEdit && years.length > 1 && <span className="text-muted-foreground"> Para apagar este ano, põe primeiro a estrela noutro.</span>}</> : <>Os patrocinadores de <b>{year}</b> estão guardados, mas não aparecem no site. À mostra está <b>{activeYear}</b>.</>}
         </p>
         {canEdit && !live && (
           <div className="flex flex-wrap gap-2">
-            {sps.length === 0 && (
-              <ConfirmDialog
-                destructive
-                title={`Remover o ano letivo ${year}?`}
-                description="Está vazio, por isso não se perde nenhum patrocinador."
-                confirmLabel="Remover"
-                onConfirm={() => run(() => removeSponsorYear(year), "Ano letivo removido", () => setPicked(null))}
-                trigger={<Button variant="ghost" size="sm" disabled={pending}><Trash2 /> Remover ano</Button>}
-              />
-            )}
+            <ConfirmDialog
+              destructive
+              title={`Apagar o ano letivo ${year}?`}
+              description={
+                sps.length === 0
+                  ? "Está vazio, por isso não se perde nenhum patrocinador."
+                  : `Vais apagar ${sps.length === 1 ? "1 patrocinador" : `os ${sps.length} patrocinadores`} de ${year}, com os links e as descrições. Não dá para recuperar. Os outros anos letivos e o site não mudam.`
+              }
+              confirmLabel={sps.length === 0 ? "Apagar ano" : `Apagar ${year} e ${sps.length === 1 ? "1 patrocinador" : `${sps.length} patrocinadores`}`}
+              onConfirm={() => run(() => removeSponsorYear(year, sps.length > 0), `Ano letivo ${year} apagado`, () => setPicked(null))}
+              trigger={<Button variant="ghost" size="sm" className="text-destructive" disabled={pending}><Trash2 /> Apagar ano</Button>}
+            />
             {showYear(year, <Button size="sm" disabled={pending}><Star /> Mostrar no site</Button>)}
           </div>
         )}
