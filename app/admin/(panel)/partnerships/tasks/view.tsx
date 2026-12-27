@@ -1,23 +1,34 @@
 "use client";
 
 import { ListChecks } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { lisbonToday } from "@/lib/interviews/lisbon-time";
 import { EmptyState } from "../../../_components/page-header";
 import { dayOf, type TaskRow } from "../constants";
-import { Pick, usePartnerships } from "../provider";
+import { usePartnerships } from "../provider";
+import { SearchPick } from "../search-pick";
 import { TaskItem } from "../shared";
 
 export function TasksView({ items, meId }: { items: TaskRow[]; meId: string }) {
-  const { users } = usePartnerships();
-  const names = useMemo(() => Array.from(new Set(items.filter((t) => !t.assigneeId && t.assigneeName).map((t) => t.assigneeName as string))).sort((a, b) => a.localeCompare(b, "pt")), [items]);
+  const { team, userName } = usePartnerships();
+  // o responsável é uma conta do site ou um nome da equipa: filtra-se sempre pelo nome
+  const nameOf = useCallback((t: TaskRow) => (t.assigneeId ? userName(t.assigneeId) : (t.assigneeName?.trim() ?? "")), [userName]);
   // começa nas minhas tarefas, se as houver; senão mostra todas
-  const [who, setWho] = useState<string | null>(() => (items.some((t) => t.assigneeId === meId) ? `u:${meId}` : null));
+  const [who, setWho] = useState<string | null>(() => (items.some((t) => t.assigneeId === meId) ? userName(meId) : null));
+  const options = useMemo(() => {
+    const open = new Map<string, number>();
+    for (const t of items) if (nameOf(t)) open.set(nameOf(t), (open.get(nameOf(t)) ?? 0) + (t.doneAt ? 0 : 1));
+    const sort = (l: string[]) => l.sort((x, y) => x.localeCompare(y, "pt"));
+    return [
+      ...sort([...open.keys()]).map((n) => ({ value: n, label: `${n} (${open.get(n)})`, group: "Com tarefas (em aberto)" })),
+      ...sort(team.filter((n) => !open.has(n))).map((n) => ({ value: n, label: n, group: "Outros membros da equipa" })),
+    ];
+  }, [items, team, nameOf]);
   const [showDone, setShowDone] = useState(false);
   const today = lisbonToday();
 
   const groups = useMemo(() => {
-    const list = items.filter((t) => !who || (who.startsWith("u:") ? t.assigneeId === who.slice(2) : t.assigneeName === who.slice(2)));
+    const list = items.filter((t) => !who || nameOf(t) === who);
     const open = list.filter((t) => !t.doneAt);
     return [
       { key: "late", title: "Atrasadas", tone: "text-destructive", items: open.filter((t) => t.dueAt && dayOf(t.dueAt) < today) },
@@ -26,19 +37,19 @@ export function TasksView({ items, meId }: { items: TaskRow[]; meId: string }) {
       { key: "none", title: "Sem data", items: open.filter((t) => !t.dueAt) },
       { key: "done", title: "Concluídas", items: list.filter((t) => t.doneAt).sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? "")).slice(0, 50) },
     ] as { key: string; title: string; tone?: string; items: TaskRow[] }[];
-  }, [items, who, today]);
+  }, [items, who, today, nameOf]);
 
   const total = groups.reduce((a, g) => a + (g.key === "done" ? 0 : g.items.length), 0);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="w-56">
-          <Pick value={who} onChange={setWho} allowNone placeholder="Todos os responsáveis" options={[...users.map((u) => ({ value: `u:${u.id}`, label: u.id === meId ? `${u.name} (eu)` : u.name })), ...names.map((n) => ({ value: `n:${n}`, label: n }))]} />
+        <div className="w-64">
+          <SearchPick value={who} onChange={setWho} placeholder="Todos os responsáveis" emptyLabel="Todos os responsáveis" searchPlaceholder="Pesquisar membro…" options={options} />
         </div>
         <span className="text-xs text-muted-foreground">{total} em aberto</span>
       </div>
       {total === 0 && groups[4].items.length === 0 ? (
-        <EmptyState icon={ListChecks} title="Sem tarefas" description="Cria uma tarefa para não perder nenhum follow-up." />
+        <EmptyState icon={ListChecks} title={who ? `${who} não tem tarefas` : "Sem tarefas"} description="Cria uma tarefa para não perder nenhum follow-up." />
       ) : (
         groups.map((g) => {
           if (g.key === "done") {
