@@ -79,11 +79,36 @@ export async function saveSponsor(data: SponsorInput) {
     const { id, ...v } = sponsor.parse(data);
     const { years, active } = await getSponsorYears();
     if (v.year && !years.includes(v.year)) throw fail("Esse ano letivo não existe. Adiciona-o primeiro.");
-    if (id) await db.update(schema.sponsor).set(v).where(eq(schema.sponsor.id, id));
-    else {
+    if (id) {
+      const [cur] = await db.select().from(schema.sponsor).where(eq(schema.sponsor.id, id)).limit(1);
+      if (!cur) throw fail("Este patrocinador já não existe. Recarrega a página.");
+      const year = v.year ?? cur.year;
+      // ao mudar de tipo ou de ano, entra no fim da nova lista
+      const moved = cur.categoryId !== v.categoryId || cur.year !== year;
+      const position = moved ? await nextPosition(schema.sponsor, and(eq(schema.sponsor.categoryId, v.categoryId), eq(schema.sponsor.year, year))) : cur.position;
+      await db.update(schema.sponsor).set({ ...v, position }).where(eq(schema.sponsor.id, id));
+    } else {
       const year = v.year ?? active;
       const position = await nextPosition(schema.sponsor, and(eq(schema.sponsor.categoryId, v.categoryId), eq(schema.sponsor.year, year)));
       await db.insert(schema.sponsor).values({ ...v, year, position });
+    }
+    refresh(TAGS.sponsors);
+  });
+}
+
+/** Troca o tipo de um patrocinador (ex.: de Gold para Diamond), só no ano letivo dele. Entra no fim do novo tipo. */
+export async function setSponsorCategory(id: string, categoryId: string) {
+  return guarded("sponsors:write", async () => {
+    const cat = idSchema.parse(categoryId);
+    const [cur] = await db.select().from(schema.sponsor).where(eq(schema.sponsor.id, idSchema.parse(id))).limit(1);
+    const [target] = await db.select().from(schema.sponsorCategory).where(eq(schema.sponsorCategory.id, cat)).limit(1);
+    if (!cur || !target) throw fail("O patrocinador ou o tipo já não existe. Recarrega a página.");
+    if (cur.categoryId === cat) return;
+    const position = await nextPosition(schema.sponsor, and(eq(schema.sponsor.categoryId, cat), eq(schema.sponsor.year, cur.year)));
+    await db.update(schema.sponsor).set({ categoryId: cat, position }).where(eq(schema.sponsor.id, cur.id));
+    // um tipo que recebe um patrocinador passa a usar-se nesse ano
+    if (target.hiddenYears.includes(cur.year)) {
+      await db.update(schema.sponsorCategory).set({ hiddenYears: target.hiddenYears.filter((y) => y !== cur.year) }).where(eq(schema.sponsorCategory.id, cat));
     }
     refresh(TAGS.sponsors);
   });

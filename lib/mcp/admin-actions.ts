@@ -112,6 +112,7 @@ export const ADMIN_ACTIONS: Record<string, AdminActionEntry> = {
   reorderSponsors: { run: (fn => (a) => fn(a.categoryId, a.ids))(sponsors.reorderSponsors as Fn), permission: "sponsors:write", confirm: false },
   setSponsorFlags: { run: (fn => (a) => fn(a.id, a.data))(sponsors.setSponsorFlags as Fn), permission: "sponsors:write", confirm: false },
   setSponsorCategoryVisible: { run: (fn => (a) => fn(a.id, a.visible, a.year))(sponsors.setSponsorCategoryVisible as Fn), permission: "sponsors:write", confirm: false },
+  setSponsorCategory: { run: (fn => (a) => fn(a.id, a.categoryId))(sponsors.setSponsorCategory as Fn), permission: "sponsors:write", confirm: false },
   copySponsors: { run: (fn => (a) => fn(a.from, a.to, a.ids))(sponsors.copySponsors as Fn), permission: "sponsors:write", confirm: false },
   addSponsorYear: { run: (fn => (a) => fn(a.start, a.copyFrom))(sponsors.addSponsorYear as Fn), permission: "sponsors:write", confirm: false },
   setActiveSponsorYear: { run: (fn => (a) => fn(a.year))(sponsors.setActiveSponsorYear as Fn), permission: "sponsors:write", confirm: true },

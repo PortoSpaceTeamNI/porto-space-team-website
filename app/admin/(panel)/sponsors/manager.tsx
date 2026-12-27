@@ -19,6 +19,7 @@ import {
   saveSponsor,
   saveSponsorCategory,
   setActiveSponsorYear,
+  setSponsorCategory,
   setSponsorCategoryVisible,
   setSponsorFlags,
 } from "../../_actions/sponsors";
@@ -162,6 +163,17 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
       if (!r.ok) revert();
       return r;
     });
+  }
+
+  function changeType(s: Sponsor, categoryId: string) {
+    const name = allCats.find((c) => c.id === categoryId)?.name.pt ?? "";
+    // vai para o fim do novo tipo, como no servidor
+    setSps((prev) => [...prev.filter((x) => x.id !== s.id), { ...s, categoryId }]);
+    run(async () => {
+      const r = await setSponsorCategory(s.id, categoryId);
+      if (!r.ok) revert();
+      return r;
+    }, `${s.name} passou para ${name}`);
   }
 
   function openSponsor(categoryId?: string, s?: Sponsor) {
@@ -389,6 +401,16 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
                                 )}
                               </div>
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                                <select
+                                  aria-label={`Tipo de patrocínio de ${s.name}`}
+                                  title="Mudar o tipo de patrocínio"
+                                  className="h-7 max-w-32 rounded-md border bg-background px-1.5 text-xs"
+                                  disabled={pending}
+                                  value={s.categoryId}
+                                  onChange={(e) => changeType(s, e.target.value)}
+                                >
+                                  {cats.map((x) => <option key={x.id} value={x.id}>{x.name.pt}</option>)}
+                                </select>
                                 <label className="flex cursor-pointer items-center gap-1.5">
                                   <Switch size="sm" checked={s.visible} disabled={pending} onCheckedChange={(visible) => flag(s, { visible })} aria-label={`Visível no site: ${s.name}`} />
                                   Visível
