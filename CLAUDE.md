@@ -1,6 +1,6 @@
 # Porto Space Team 2026 (v2)
 
-Next.js 16 (App Router, React 19, TypeScript, Tailwind v4, shadcn/ui). Plano e decisões em `docs/REBUILD.md`.
+Next.js 16 (App Router, React 19, TypeScript, Tailwind v4, shadcn/ui). **Lê primeiro o `README.md`**: explica todas as funcionalidades, permissões, emails, base de dados e como publicar. Histórico de decisões em `docs/REBUILD.md`.
 
 ## Stack
 
@@ -20,6 +20,11 @@ Next.js 16 (App Router, React 19, TypeScript, Tailwind v4, shadcn/ui). Plano e d
 - `docs/REBUILD.md` plano, problemas→soluções, checklist de DNS/entregabilidade
 
 ## Regras
+
+- `main` = produção; trabalha-se em `rebuild/v2` (preview). Nunca fazer merge nem mexer em produção sem pedido explícito.
+- O repositório é público: nada de segredos nem dados pessoais em código, docs ou commits.
+- Ao mudar uma funcionalidade, atualizar o `README.md`. Ao criar/alterar uma action do admin, atualizar `lib/mcp/admin-actions.ts` e `lib/mcp/admin-docs.generated.ts`.
+- Site público: escrever sempre "Rocket", nunca "foguete"/"foguetão" (conteúdo interno pode).
 
 - **Não correr dev server nem build** a menos que o utilizador peça. Verificar com `bunx tsc --noEmit` e `bunx eslint`.
 - Toda a server action do admin começa com `requirePermission(...)`, valida com zod, devolve `{ok,...}` e chama `refresh(...)` se mexer em conteúdo público.

@@ -1,5 +1,7 @@
 # PST Website v2 — plano de reconstrução
 
+> Documento histórico: plano e decisões do início da reconstrução. Para saber como o site funciona hoje, lê o [`README.md`](../README.md).
+
 Branch: `rebuild/v2` (a `main`, antes `master`, continua a ser produção, intocada).
 O deploy de preview do Vercel é gerado automaticamente por cada push desta branch.
 
