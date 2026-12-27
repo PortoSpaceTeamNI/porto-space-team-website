@@ -76,10 +76,14 @@ export function PipelineBoard({ items }: { items: CompanyRow[] }) {
                 <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">{eur(total)}</p>
               </header>
               <ul className="flex flex-1 flex-col gap-2">
-                {col.map((c) => (
+                {col.map((c) => {
+                  // com apoios, a fase deriva deles: muda-se no separador do projeto
+                  const movable = canWrite && !c.supports?.length;
+                  const owners = Array.from(new Set((c.supports ?? []).map((x) => x.ownerName).filter(Boolean)));
+                  return (
                   <li
                     key={c.id}
-                    draggable={canWrite}
+                    draggable={movable}
                     onDragStart={(e) => {
                       e.dataTransfer.effectAllowed = "move";
                       e.dataTransfer.setData("text/plain", c.id);
@@ -89,11 +93,11 @@ export function PipelineBoard({ items }: { items: CompanyRow[] }) {
                       setDragId(null);
                       setOver(null);
                     }}
-                    className={cn("rounded-lg border bg-card p-3 shadow-xs", canWrite && "cursor-grab active:cursor-grabbing", dragId === c.id && "opacity-40")}
+                    className={cn("rounded-lg border bg-card p-3 shadow-xs", movable && "cursor-grab active:cursor-grabbing", dragId === c.id && "opacity-40")}
                   >
                     <div className="flex items-start gap-1">
                       <Link href={`/admin/partnerships/companies/${c.id}`} className="min-w-0 flex-1 text-sm font-medium leading-snug hover:text-primary hover:underline">{c.name}</Link>
-                      {canWrite && (
+                      {movable && (
                         <MoreMenu>
                           {STAGES.filter((x) => x !== s).map((x) => (
                             <DropdownMenuItem key={x} onSelect={() => void move(c.id, x)}><ArrowRightLeft /> Mover para {STAGE_LABEL[x]}</DropdownMenuItem>
@@ -102,7 +106,7 @@ export function PipelineBoard({ items }: { items: CompanyRow[] }) {
                       )}
                     </div>
                     <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="truncate">{c.ownerId ? userName(c.ownerId) : "Sem responsável"}</span>
+                      <span className="truncate">{c.ownerId ? userName(c.ownerId) : owners.join(", ") || "Sem responsável"}</span>
                       {c.valueCents != null && <span className="tabular-nums">{eur(c.valueCents)}</span>}
                     </div>
                     {c.nextStepAt && (
@@ -111,7 +115,8 @@ export function PipelineBoard({ items }: { items: CompanyRow[] }) {
                       </p>
                     )}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </section>
           );

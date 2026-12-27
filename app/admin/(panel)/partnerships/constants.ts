@@ -150,6 +150,8 @@ export type CompanyRow = {
   city: string | null;
   about: string | null;
   lastContactAt: string | null;
+  /** Apoios da empresa por projeto (a fase da empresa deriva deles). */
+  supports?: { project: string; phase: string; ownerName: string | null }[];
   lastCommAt?: string | null;
   openTasks?: number;
 };

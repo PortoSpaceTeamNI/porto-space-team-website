@@ -22,6 +22,10 @@ export async function getCompanies(opts: { archived?: boolean; withStats?: boole
     .where(opts.archived ? undefined : isNull(c.archivedAt))
     .orderBy(asc(c.name))
     .limit(2000);
+  const sp = schema.partnerSponsorship;
+  const supports = new Map<string, { project: string; phase: string; ownerName: string | null }[]>();
+  for (const { companyId, ...x } of await db.select({ companyId: sp.companyId, project: sp.project, phase: sp.phase, ownerName: sp.ownerName }).from(sp))
+    supports.set(companyId, [...(supports.get(companyId) ?? []), x]);
   let last = new Map<string, Date | null>();
   let open = new Map<string, number>();
   if (opts.withStats) {
@@ -29,6 +33,7 @@ export async function getCompanies(opts: { archived?: boolean; withStats?: boole
       db
         .select({ id: schema.partnerCommunication.companyId, at: max(schema.partnerCommunication.occurredAt) })
         .from(schema.partnerCommunication)
+        .where(eq(schema.partnerCommunication.kind, "comm"))
         .groupBy(schema.partnerCommunication.companyId),
       db
         .select({ id: schema.partnerTask.companyId, n: count() })
@@ -61,6 +66,7 @@ export async function getCompanies(opts: { archived?: boolean; withStats?: boole
     city: r.city,
     about: r.about,
     lastContactAt: iso(r.lastContactAt),
+    supports: supports.get(r.id) ?? [],
     lastCommAt: iso(last.get(r.id) ?? null),
     openTasks: open.get(r.id) ?? 0,
   }));
@@ -189,7 +195,10 @@ export async function getTemplates(): Promise<TemplateRow[]> {
 
 /** Projetos, departamentos, patamares e equipa da área de parcerias (guardados em site_setting). */
 export async function getPartnerConfig(): Promise<PartnerConfig> {
-  const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "partner_config")).limit(1);
+  const [[row], members] = await Promise.all([
+    db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "partner_config")).limit(1),
+    db.selectDistinct({ name: schema.teamMember.name }).from(schema.teamMember),
+  ]);
   const v = (row?.value ?? {}) as Partial<{ season: string; email: string; about: string; projects: { id: string; nome: string }[]; departments: string[]; tiers: { id: string; nome: string; beneficios?: string[] }[]; team: string[] }>;
   return {
     season: v.season ?? null,
@@ -198,6 +207,32 @@ export async function getPartnerConfig(): Promise<PartnerConfig> {
     projects: v.projects ?? [],
     departments: v.departments ?? [],
     tiers: (v.tiers ?? []).map((t) => ({ id: t.id, nome: t.nome, beneficios: t.beneficios ?? [] })),
-    team: v.team ?? [],
+    // responsáveis possíveis: membros da equipa (página Equipa) + nomes que já vinham da ferramenta de parcerias
+    team: Array.from(new Set([...members.map((m) => m.name.trim()), ...(v.team ?? [])].filter(Boolean))).sort((a, b) => a.localeCompare(b, "pt")),
   };
+}
+
+export type ProjectCard = { id: string; companyId: string; companyName: string; phase: string; tier: string | null; ownerName: string | null; nextStep: string | null; nextStepAt: string | null; guaranteedCents: number };
+
+/** Apoios de um projeto (para o pipeline por projeto), sem as empresas arquivadas. */
+export async function getProjectCards(project: string): Promise<ProjectCard[]> {
+  const t = schema.partnerSponsorship;
+  const c = schema.partnerCompany;
+  const rows = await db
+    .select({ s: t, name: c.name })
+    .from(t)
+    .innerJoin(c, eq(c.id, t.companyId))
+    .where(and(eq(t.project, project), isNull(c.archivedAt)))
+    .orderBy(asc(c.name));
+  return rows.map(({ s, name }) => ({
+    id: s.id,
+    companyId: s.companyId,
+    companyName: name,
+    phase: s.phase,
+    tier: s.tier,
+    ownerName: s.ownerName,
+    nextStep: s.nextStep,
+    nextStepAt: iso(s.nextStepAt),
+    guaranteedCents: (s.cashCents ?? 0) + (s.inKindCents ?? 0),
+  }));
 }

@@ -859,7 +859,12 @@ export const partnerSponsorship = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("partner_sponsorship_company_idx").on(t.companyId), index("partner_sponsorship_phase_idx").on(t.phase)],
+  (t) => [
+    index("partner_sponsorship_company_idx").on(t.companyId),
+    index("partner_sponsorship_phase_idx").on(t.phase),
+    // uma empresa tem no máximo um apoio por projeto
+    uniqueIndex("partner_sponsorship_company_project_idx").on(t.companyId, t.project),
+  ],
 );
 
 /** Contrapartidas prometidas a um parceiro (post, logótipo, relatório…). */

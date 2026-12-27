@@ -1,6 +1,6 @@
 # PST Website v2 — plano de reconstrução
 
-Branch: `rebuild/v2` (a `master` continua a ser produção, intocada).
+Branch: `rebuild/v2` (a `main`, antes `master`, continua a ser produção, intocada).
 O deploy de preview do Vercel é gerado automaticamente por cada push desta branch.
 
 ## Decisões de stack

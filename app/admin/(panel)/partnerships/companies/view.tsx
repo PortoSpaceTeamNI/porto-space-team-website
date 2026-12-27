@@ -22,14 +22,16 @@ import { CompanyImportDialog } from "./import-dialog";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-export function CompaniesView({ items, initialStage, initialOwner }: { items: CompanyRow[]; initialStage: string | null; initialOwner: string | null }) {
+export function CompaniesView({ items, projects, initialStage, initialOwner }: { items: CompanyRow[]; projects: { id: string; nome: string }[]; initialStage: string | null; initialOwner: string | null }) {
   const { canWrite, users, userName, openCompany } = usePartnerships();
   const { run } = useAction();
   const [q, setQ] = useState("");
   const dq = useDeferredValue(q);
   const [stage, setStage] = useState<string | null>(STAGES.includes(initialStage as never) ? initialStage : null);
   const [kind, setKind] = useState<string | null>(null);
-  const [owner, setOwner] = useState<string | null>(initialOwner);
+  const [owner, setOwner] = useState<string | null>(initialOwner ? `u:${initialOwner}` : null);
+  const [project, setProject] = useState<string | null>(null);
+  const names = useMemo(() => Array.from(new Set(items.flatMap((c) => (c.supports ?? []).map((x) => x.ownerName)).filter((n): n is string => !!n))).sort((a, b) => a.localeCompare(b, "pt")), [items]);
   const [season, setSeason] = useState<string | null>(null);
   const [archived, setArchived] = useState(false);
   const [del, setDel] = useState<{ id: string; name: string } | null>(null);
@@ -43,11 +45,12 @@ export function CompaniesView({ items, initialStage, initialOwner }: { items: Co
         (archived || !c.archivedAt) &&
         (!stage || c.stage === stage) &&
         (!kind || c.kind === kind) &&
-        (!owner || c.ownerId === owner) &&
+        (!owner || (owner.startsWith("u:") ? c.ownerId === owner.slice(2) : c.supports?.some((x) => x.ownerName === owner.slice(2)))) &&
+        (!project || c.supports?.some((x) => x.project === project)) &&
         (!season || c.season === season) &&
-        (!n || norm(`${c.name} ${c.sector ?? ""} ${c.contactName ?? ""} ${c.contactEmail ?? ""}`).includes(n)),
+        (!n || norm(`${c.name} ${c.sector ?? ""} ${c.contactName ?? ""} ${c.contactEmail ?? ""} ${c.city ?? ""} ${c.tags.join(" ")}`).includes(n)),
     );
-  }, [items, dq, stage, kind, owner, season, archived]);
+  }, [items, dq, stage, kind, owner, project, season, archived]);
 
   return (
     <div className="space-y-4">
@@ -58,7 +61,8 @@ export function CompaniesView({ items, initialStage, initialOwner }: { items: Co
         </div>
         <div className="w-40"><Pick value={stage} onChange={setStage} allowNone placeholder="Todos os estados" options={STAGES.map((v) => ({ value: v, label: STAGE_LABEL[v] }))} /></div>
         <div className="w-36"><Pick value={kind} onChange={setKind} allowNone placeholder="Todos os tipos" options={KINDS.map((v) => ({ value: v, label: KIND_LABEL[v] }))} /></div>
-        <div className="w-44"><Pick value={owner} onChange={setOwner} allowNone placeholder="Todos os responsáveis" options={users.map((u) => ({ value: u.id, label: u.name }))} /></div>
+        <div className="w-44"><Pick value={owner} onChange={setOwner} allowNone placeholder="Todos os responsáveis" options={[...users.map((u) => ({ value: `u:${u.id}`, label: u.name })), ...names.map((n) => ({ value: `n:${n}`, label: n }))]} /></div>
+        <div className="w-40"><Pick value={project} onChange={setProject} allowNone placeholder="Todos os projetos" options={projects.map((p) => ({ value: p.id, label: p.nome }))} /></div>
         {seasons.length > 0 && <div className="w-32"><Pick value={season} onChange={setSeason} allowNone placeholder="Épocas" options={seasons.map((s) => ({ value: s, label: s }))} /></div>}
         <Label className="flex items-center gap-2 text-sm font-normal"><Checkbox checked={archived} onCheckedChange={(v) => setArchived(v === true)} /> Arquivadas</Label>
         {canWrite && (
@@ -94,7 +98,7 @@ export function CompaniesView({ items, initialStage, initialOwner }: { items: Co
                     <p className="text-xs text-muted-foreground">{KIND_LABEL[c.kind as keyof typeof KIND_LABEL] ?? c.kind}{c.sector ? ` · ${c.sector}` : ""}{c.archivedAt ? " · arquivada" : ""}</p>
                   </TableCell>
                   <TableCell><StageBadge stage={c.stage} /></TableCell>
-                  <TableCell className="text-sm">{c.ownerId ? userName(c.ownerId) : <span className="text-muted-foreground">—</span>}</TableCell>
+                  <TableCell className="text-sm">{[c.ownerId ? userName(c.ownerId) : null, ...new Set((c.supports ?? []).map((x) => x.ownerName))].filter(Boolean).join(", ") || <span className="text-muted-foreground">—</span>}</TableCell>
                   <TableCell className="max-w-56 text-sm">
                     {c.nextStep || c.nextStepAt ? (
                       <span className={cn(isOverdue(c.nextStepAt, today) && "text-destructive")}>

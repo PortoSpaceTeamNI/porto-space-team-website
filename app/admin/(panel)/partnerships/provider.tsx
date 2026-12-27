@@ -6,12 +6,13 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { lisbonDayKey, lisbonTimeOfDay } from "@/lib/interviews/lisbon-time";
-import { saveCommunication, saveCompany, saveNeed, saveTask, type CommInput, type CompanyInput, type NeedInput } from "../../_actions/partnerships";
+import { saveCommunication, saveCompany, saveNeed, saveTask, type CommInput, type CompanyInput, type NeedInput, type TaskInput } from "../../_actions/partnerships";
 import { FormDialog } from "../../_components/form-dialog";
+import { SearchPick } from "./search-pick";
 import { useAction } from "../../_components/use-action";
 import {
   CHANNELS, CHANNEL_LABEL, DIRECTIONS, DIRECTION_LABEL, KINDS, KIND_LABEL, NEED_STATUSES, NEED_STATUS_LABEL,
-  PRIORITIES, PRIORITY_LABEL, STAGES, STAGE_LABEL, dayOf,
+  PRIORITIES, PRIORITY_LABEL, SUPPORT_LABEL, STAGES, STAGE_LABEL, dayOf,
   type CommRow, type CompanyOpt, type CompanyRow, type NeedRow, type TaskRow, type UserOpt,
 } from "./constants";
 
@@ -20,6 +21,9 @@ type Ctx = {
   meId: string;
   users: UserOpt[];
   companies: CompanyOpt[];
+  /** Nomes da equipa de operações (sem conta no site) que também podem ser responsáveis. */
+  team: string[];
+  projects: { id: string; nome: string }[];
   userName: (id: string | null | undefined) => string;
   companyName: (id: string | null | undefined) => string;
   openCompany: (c?: Partial<CompanyRow>) => void;
@@ -61,8 +65,8 @@ function F({ label, children, className }: { label: string; children: React.Reac
 }
 
 export function PartnershipsProvider({
-  canWrite, meId, users, companies, children,
-}: { canWrite: boolean; meId: string; users: UserOpt[]; companies: CompanyOpt[]; children: React.ReactNode }) {
+  canWrite, meId, users, companies, team = [], projects = [], children,
+}: { canWrite: boolean; meId: string; users: UserOpt[]; companies: CompanyOpt[]; team?: string[]; projects?: { id: string; nome: string }[]; children: React.ReactNode }) {
   const [company, setCompany] = useState<Partial<CompanyRow> | null>(null);
   const [task, setTask] = useState<Partial<TaskRow> | null>(null);
   const [comm, setComm] = useState<Partial<CommRow> | null>(null);
@@ -73,13 +77,13 @@ export function PartnershipsProvider({
 
   const value = useMemo<Ctx>(
     () => ({
-      canWrite, meId, users, companies, userName, companyName,
+      canWrite, meId, users, companies, team, projects, userName, companyName,
       openCompany: (c) => canWrite && setCompany(c ?? {}),
       openTask: (t) => canWrite && setTask(t ?? {}),
       openComm: (c) => canWrite && setComm(c ?? {}),
       openNeed: (n) => canWrite && setNeed(n ?? {}),
     }),
-    [canWrite, meId, users, companies, userName, companyName],
+    [canWrite, meId, users, companies, team, projects, userName, companyName],
   );
 
   return (
@@ -113,7 +117,13 @@ function CompanyDialog({ init, onClose }: { init: Partial<CompanyRow>; onClose: 
     value: init.valueCents != null ? String(init.valueCents / 100) : "",
     season: init.season ?? "2026/27",
     notes: init.notes ?? "",
+    city: init.city ?? "",
+    origin: init.origin ?? "",
+    about: init.about ?? "",
+    tags: (init.tags ?? []).join(", "),
   });
+  // com apoios, fase/valor/próximo passo gerem-se em cada apoio; os contactos têm lista própria na ficha
+  const derived = !!init.supports?.length;
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((s) => ({ ...s, [k]: v }));
   const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
   return (
@@ -125,7 +135,7 @@ function CompanyDialog({ init, onClose }: { init: Partial<CompanyRow>; onClose: 
       title={init.id ? "Editar empresa" : "Nova empresa"}
       onSubmit={() =>
         run(
-          () => saveCompany({ id: init.id, ...f, valueEuros: num(f.value) } as CompanyInput),
+          () => saveCompany({ id: init.id, ...f, tags: Array.from(new Set(f.tags.split(",").map((t) => t.trim()).filter(Boolean))), valueEuros: num(f.value) } as CompanyInput),
           init.id ? "Empresa atualizada" : "Empresa criada",
           onClose,
         )
@@ -134,19 +144,27 @@ function CompanyDialog({ init, onClose }: { init: Partial<CompanyRow>; onClose: 
       <div className="grid gap-4 sm:grid-cols-2">
         <F label="Nome" className="sm:col-span-2"><Input value={f.name} onChange={(e) => set("name", e.target.value)} autoFocus required maxLength={160} /></F>
         <F label="Tipo"><Pick value={f.kind} onChange={(v) => set("kind", v ?? "company")} options={opts(KINDS, KIND_LABEL)} /></F>
-        <F label="Estado"><Pick value={f.stage} onChange={(v) => set("stage", v ?? "prospect")} options={opts(STAGES, STAGE_LABEL)} /></F>
+        {!derived && <F label="Estado"><Pick value={f.stage} onChange={(v) => set("stage", v ?? "prospect")} options={opts(STAGES, STAGE_LABEL)} /></F>}
         <F label="Setor"><Input value={f.sector} onChange={(e) => set("sector", e.target.value)} /></F>
         <F label="Website"><Input value={f.website} onChange={(e) => set("website", e.target.value)} placeholder="empresa.pt" /></F>
+        <F label="Cidade / região"><Input value={f.city} onChange={(e) => set("city", e.target.value)} maxLength={120} /></F>
+        <F label="Etiquetas"><Input value={f.tags} onChange={(e) => set("tags", e.target.value)} placeholder="Renovar, Sem resposta" /></F>
+        <F label="Origem"><Input value={f.origin} onChange={(e) => set("origin", e.target.value)} maxLength={200} /></F>
+        {!init.id && <>
         <F label="Contacto (nome)"><Input value={f.contactName} onChange={(e) => set("contactName", e.target.value)} /></F>
         <F label="Email"><Input type="email" value={f.contactEmail} onChange={(e) => set("contactEmail", e.target.value)} /></F>
         <F label="Telefone"><Input value={f.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} /></F>
+        </>}
         <F label="Responsável">
           <Pick value={f.ownerId} onChange={(v) => set("ownerId", v)} allowNone placeholder="Sem responsável" options={users.map((u) => ({ value: u.id, label: u.name }))} />
         </F>
+        {!derived && <>
         <F label="Próximo passo"><Input value={f.nextStep} onChange={(e) => set("nextStep", e.target.value)} /></F>
         <F label="Data do próximo passo"><Input type="date" value={f.nextStepAt} onChange={(e) => set("nextStepAt", e.target.value)} /></F>
         <F label="Valor (€)"><Input inputMode="decimal" value={f.value} onChange={(e) => set("value", e.target.value)} placeholder="0" /></F>
+        </>}
         <F label="Época"><Input value={f.season} onChange={(e) => set("season", e.target.value)} placeholder="2026/27" /></F>
+        <F label="Sobre / porquê" className="sm:col-span-2"><Textarea rows={3} value={f.about} onChange={(e) => set("about", e.target.value)} maxLength={4000} /></F>
         <F label="Notas" className="sm:col-span-2"><Textarea rows={4} value={f.notes} onChange={(e) => set("notes", e.target.value)} /></F>
       </div>
     </FormDialog>
@@ -155,27 +173,58 @@ function CompanyDialog({ init, onClose }: { init: Partial<CompanyRow>; onClose: 
 
 function TaskDialog({ init, onClose }: { init: Partial<TaskRow>; onClose: () => void }) {
   const { run, pending } = useAction();
-  const { users, companies, meId } = usePartnerships();
+  const { users, companies, meId, team } = usePartnerships();
+  const initWho = init.id ? (init.assigneeId ? `u:${init.assigneeId}` : init.assigneeName ? `n:${init.assigneeName}` : null) : `u:${init.assigneeId ?? meId}`;
   const [f, setF] = useState({
     title: init.title ?? "",
     companyId: init.companyId ?? null,
-    assigneeId: (init.id ? init.assigneeId : (init.assigneeId ?? meId)) ?? null,
+    who: initWho as string | null,
+    priority: init.priority ?? "medium",
+    status: init.status === "doing" ? "doing" : "todo",
+    notes: init.notes ?? "",
     dueAt: dayOf(init.dueAt),
   });
+  // contas do site + nomes da equipa de operações (sem repetir quem já tem conta)
+  const accountNames = new Set(users.map((u) => u.name.trim().toLowerCase()));
+  const whoOptions = [
+    ...users.map((u) => ({ value: `u:${u.id}`, label: u.name, group: "Contas do site" })),
+    ...team.filter((n) => !accountNames.has(n.trim().toLowerCase())).map((n) => ({ value: `n:${n}`, label: n, group: "Membros da equipa" })),
+    ...(initWho?.startsWith("n:") && !team.includes(initWho.slice(2)) ? [{ value: initWho, label: initWho.slice(2), group: "Outros" }] : []),
+  ];
   return (
     <FormDialog
       open
       onClose={onClose}
       pending={pending}
       title={init.id ? "Editar tarefa" : "Nova tarefa"}
-      onSubmit={() => run(() => saveTask({ id: init.id, ...f }), init.id ? "Tarefa atualizada" : "Tarefa criada", onClose)}
+      onSubmit={() =>
+        run(
+          () =>
+            saveTask({
+              id: init.id,
+              title: f.title,
+              companyId: f.companyId,
+              assigneeId: f.who?.startsWith("u:") ? f.who.slice(2) : null,
+              assigneeName: f.who?.startsWith("n:") ? f.who.slice(2) : null,
+              priority: f.priority as TaskInput["priority"],
+              status: f.status as TaskInput["status"],
+              notes: f.notes,
+              dueAt: f.dueAt,
+            }),
+          init.id ? "Tarefa atualizada" : "Tarefa criada",
+          onClose,
+        )
+      }
     >
       <F label="Tarefa"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} autoFocus required maxLength={300} /></F>
       <div className="grid gap-4 sm:grid-cols-2">
         <F label="Empresa"><Pick value={f.companyId} onChange={(v) => setF({ ...f, companyId: v })} allowNone placeholder="Sem empresa" options={companies.map((c) => ({ value: c.id, label: c.name }))} /></F>
-        <F label="Responsável"><Pick value={f.assigneeId} onChange={(v) => setF({ ...f, assigneeId: v })} allowNone placeholder="Ninguém" options={users.map((u) => ({ value: u.id, label: u.name }))} /></F>
+        <F label="Responsável"><SearchPick value={f.who} onChange={(v) => setF({ ...f, who: v })} placeholder="Ninguém" options={whoOptions} searchPlaceholder="Pesquisar membro…" /></F>
         <F label="Data limite"><Input type="date" value={f.dueAt} onChange={(e) => setF({ ...f, dueAt: e.target.value })} /></F>
+        <F label="Prioridade"><Pick value={f.priority} onChange={(v) => setF({ ...f, priority: v ?? "medium" })} options={opts(PRIORITIES, PRIORITY_LABEL)} /></F>
+        <F label="Estado"><Pick value={f.status} onChange={(v) => setF({ ...f, status: v ?? "todo" })} options={[{ value: "todo", label: "Por fazer" }, { value: "doing", label: "Em curso" }]} /></F>
       </div>
+      <F label="Notas"><Textarea rows={3} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={4000} /></F>
     </FormDialog>
   );
 }
@@ -219,7 +268,7 @@ function CommDialog({ init, onClose }: { init: Partial<CommRow>; onClose: () => 
 
 function NeedDialog({ init, onClose }: { init: Partial<NeedRow>; onClose: () => void }) {
   const { run, pending } = useAction();
-  const { companies } = usePartnerships();
+  const { companies, projects } = usePartnerships();
   const [f, setF] = useState({
     title: init.title ?? "",
     description: init.description ?? "",
@@ -227,23 +276,38 @@ function NeedDialog({ init, onClose }: { init: Partial<NeedRow>; onClose: () => 
     priority: init.priority ?? "medium",
     status: init.status ?? "open",
     companyId: init.companyId ?? null,
+    project: init.project ?? null,
+    supportKind: init.supportKind ?? null,
+    quantity: init.quantity ?? "",
+    estimated: init.estimatedCents != null ? String(init.estimatedCents / 100) : "",
+    dueAt: dayOf(init.dueAt),
+    requestedBy: init.requestedBy ?? "",
+    notes: init.notes ?? "",
   });
   return (
     <FormDialog
       open
+      wide
       onClose={onClose}
       pending={pending}
       title={init.id ? "Editar necessidade" : "Nova necessidade"}
-      onSubmit={() => run(() => saveNeed({ id: init.id, ...f } as NeedInput), init.id ? "Necessidade atualizada" : "Necessidade criada", onClose)}
+      onSubmit={() => run(() => saveNeed({ id: init.id, ...f, estimatedEuros: f.estimated.trim() === "" ? null : Number(f.estimated.replace(",", ".")) } as NeedInput), init.id ? "Necessidade atualizada" : "Necessidade criada", onClose)}
     >
       <F label="Título"><Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} autoFocus required maxLength={200} /></F>
       <F label="Descrição"><Textarea rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></F>
       <div className="grid gap-4 sm:grid-cols-2">
-        <F label="Área / projeto"><Input value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} /></F>
+        <F label="Departamento"><Input value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} /></F>
         <F label="Empresa candidata"><Pick value={f.companyId} onChange={(v) => setF({ ...f, companyId: v })} allowNone placeholder="Nenhuma" options={companies.map((c) => ({ value: c.id, label: c.name }))} /></F>
         <F label="Prioridade"><Pick value={f.priority} onChange={(v) => setF({ ...f, priority: v ?? "medium" })} options={opts(PRIORITIES, PRIORITY_LABEL)} /></F>
         <F label="Estado"><Pick value={f.status} onChange={(v) => setF({ ...f, status: v ?? "open" })} options={opts(NEED_STATUSES, NEED_STATUS_LABEL)} /></F>
+        <F label="Projeto"><Pick value={f.project} onChange={(v) => setF({ ...f, project: v })} allowNone placeholder="Nenhum" options={projects.map((p) => ({ value: p.id, label: p.nome }))} /></F>
+        <F label="Tipo de apoio"><Pick value={f.supportKind} onChange={(v) => setF({ ...f, supportKind: v })} allowNone placeholder="Nenhum" options={Object.entries(SUPPORT_LABEL).map(([value, label]) => ({ value, label }))} /></F>
+        <F label="Quantidade"><Input value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} maxLength={80} /></F>
+        <F label="Valor estimado (€)"><Input inputMode="decimal" value={f.estimated} onChange={(e) => setF({ ...f, estimated: e.target.value })} /></F>
+        <F label="Prazo"><Input type="date" value={f.dueAt} onChange={(e) => setF({ ...f, dueAt: e.target.value })} /></F>
+        <F label="Pedido por"><Input value={f.requestedBy} onChange={(e) => setF({ ...f, requestedBy: e.target.value })} maxLength={120} /></F>
       </div>
+      <F label="Notas"><Textarea rows={3} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={4000} /></F>
     </FormDialog>
   );
 }
