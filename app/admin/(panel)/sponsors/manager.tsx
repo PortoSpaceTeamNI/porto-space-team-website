@@ -200,7 +200,8 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Ano letivo">
-        {years.map((y) => {
+        {/* do mais antigo para o mais recente, da esquerda para a direita */}
+        {[...years].reverse().map((y) => {
           const on = y === year;
           const shown = y === activeYear;
           return (
