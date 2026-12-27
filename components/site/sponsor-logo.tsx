@@ -20,7 +20,7 @@ export function SponsorLogo({
     <div
       className={cn(
         "flex h-full w-full items-center justify-center rounded-xl",
-        !dark && "dark:bg-white dark:p-3",
+        !dark && "dark:bg-white dark:px-3 dark:py-2",
         className,
       )}
     >

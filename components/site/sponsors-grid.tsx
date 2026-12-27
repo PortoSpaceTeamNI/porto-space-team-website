@@ -35,9 +35,9 @@ function metalClass(name: string) {
 
 const TIERS = {
   1: { item: "w-full @2xl:w-[calc((100%-1rem)/2)]", tile: "min-h-52 p-6 sm:p-8", logo: "h-24 @2xl:h-28" },
-  2: { item: "w-[calc((100%-1rem)/2)] @2xl:w-[calc((100%-2rem)/3)]", tile: "min-h-40 p-5", logo: "h-16 @2xl:h-20" },
-  3: { item: "w-[calc((100%-1rem)/2)] @lg:w-[calc((100%-2rem)/3)] @3xl:w-[calc((100%-3rem)/4)]", tile: "min-h-32 p-4", logo: "h-12 @2xl:h-14" },
-  4: { item: "w-[calc((100%-2rem)/3)] @lg:w-[calc((100%-3rem)/4)] @3xl:w-[calc((100%-5rem)/6)]", tile: "min-h-24 p-3", logo: "h-8 @2xl:h-10" },
+  2: { item: "w-[calc((100%-1rem)/2)] @2xl:w-[calc((100%-2rem)/3)]", tile: "min-h-40 p-5", logo: "h-20 @2xl:h-28" },
+  3: { item: "w-[calc((100%-1rem)/2)] @lg:w-[calc((100%-2rem)/3)] @3xl:w-[calc((100%-3rem)/4)]", tile: "min-h-32 p-4", logo: "h-16 @2xl:h-20" },
+  4: { item: "w-[calc((100%-1rem)/2)] @lg:w-[calc((100%-2rem)/3)] @3xl:w-[calc((100%-4rem)/5)]", tile: "min-h-24 p-4", logo: "h-14 @2xl:h-16" },
 } as const;
 
 export function tierOf(tier: number): 1 | 2 | 3 | 4 {
