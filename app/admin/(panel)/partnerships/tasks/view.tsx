@@ -10,12 +10,14 @@ import { TaskItem } from "../shared";
 
 export function TasksView({ items, meId }: { items: TaskRow[]; meId: string }) {
   const { users } = usePartnerships();
-  const [who, setWho] = useState<string | null>(meId);
+  const names = useMemo(() => Array.from(new Set(items.filter((t) => !t.assigneeId && t.assigneeName).map((t) => t.assigneeName as string))).sort((a, b) => a.localeCompare(b, "pt")), [items]);
+  // começa nas minhas tarefas, se as houver; senão mostra todas
+  const [who, setWho] = useState<string | null>(() => (items.some((t) => t.assigneeId === meId) ? `u:${meId}` : null));
   const [showDone, setShowDone] = useState(false);
   const today = lisbonToday();
 
   const groups = useMemo(() => {
-    const list = items.filter((t) => !who || t.assigneeId === who);
+    const list = items.filter((t) => !who || (who.startsWith("u:") ? t.assigneeId === who.slice(2) : t.assigneeName === who.slice(2)));
     const open = list.filter((t) => !t.doneAt);
     return [
       { key: "late", title: "Atrasadas", tone: "text-destructive", items: open.filter((t) => t.dueAt && dayOf(t.dueAt) < today) },
@@ -31,7 +33,7 @@ export function TasksView({ items, meId }: { items: TaskRow[]; meId: string }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="w-56">
-          <Pick value={who} onChange={setWho} allowNone placeholder="Todos os responsáveis" options={users.map((u) => ({ value: u.id, label: u.id === meId ? `${u.name} (eu)` : u.name }))} />
+          <Pick value={who} onChange={setWho} allowNone placeholder="Todos os responsáveis" options={[...users.map((u) => ({ value: `u:${u.id}`, label: u.id === meId ? `${u.name} (eu)` : u.name })), ...names.map((n) => ({ value: `n:${n}`, label: n }))]} />
         </div>
         <span className="text-xs text-muted-foreground">{total} em aberto</span>
       </div>

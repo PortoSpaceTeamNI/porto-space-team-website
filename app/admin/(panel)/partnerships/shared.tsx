@@ -12,7 +12,7 @@ import { deleteCommunication, deleteTask, setTaskDone } from "../../_actions/par
 import { ConfirmDialog } from "../../_components/confirm-dialog";
 import { useAction } from "../../_components/use-action";
 import { dateFmt, dateTimeFmt } from "../../_lib/labels";
-import { CHANNEL_LABEL, DIRECTION_LABEL, STAGE_STYLE, isOverdue, stageLabel, type CommRow, type Stage, type TaskRow } from "./constants";
+import { CHANNEL_LABEL, DIRECTION_LABEL, PRIORITY_LABEL, PRIORITY_STYLE, STAGE_STYLE, isOverdue, stageLabel, type CommRow, type Stage, type TaskRow } from "./constants";
 import { usePartnerships } from "./provider";
 
 export function StageBadge({ stage, className }: { stage: string; className?: string }) {
@@ -52,7 +52,7 @@ export function CommItem({ c, showCompany = true }: { c: CommRow; showCompany?: 
           {c.onBehalfOf && <Badge variant="secondary" className="font-normal">{c.onBehalfOf}</Badge>}
         </div>
         <p className="mt-1.5 whitespace-pre-wrap text-sm">{c.summary}</p>
-        <p className="mt-1.5 text-xs text-muted-foreground">{dateTimeFmt(c.occurredAt)} · {c.authorId ? userName(c.authorId) : "—"}</p>
+        <p className="mt-1.5 text-xs text-muted-foreground">{dateTimeFmt(c.occurredAt)} · {c.authorId ? userName(c.authorId) : (c.authorName ?? "—")}</p>
       </div>
       {canWrite && (
         <div className="flex shrink-0 items-start gap-0.5 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
@@ -92,8 +92,13 @@ export function TaskItem({ t, showCompany = true, compact }: { t: TaskRow; showC
             </span>
           )}
           {showCompany && t.companyId && <CompanyLink id={t.companyId} className="text-xs font-normal" />}
-          {!compact && t.assigneeId && <span>{userName(t.assigneeId)}</span>}
+          {!compact && (t.assigneeId || t.assigneeName) && <span>{t.assigneeId ? userName(t.assigneeId) : t.assigneeName}</span>}
+          {!done && (t.priority === "high" || t.priority === "critical") && (
+            <Badge className={cn("h-4 border-0 px-1.5 text-[10px] font-medium", PRIORITY_STYLE[t.priority as keyof typeof PRIORITY_STYLE])}>{PRIORITY_LABEL[t.priority as keyof typeof PRIORITY_LABEL]}</Badge>
+          )}
+          {!done && t.status === "doing" && <Badge variant="secondary" className="h-4 px-1.5 text-[10px] font-normal">Em curso</Badge>}
         </p>
+        {!compact && t.notes && <p className="mt-0.5 line-clamp-2 whitespace-pre-wrap text-xs text-muted-foreground">{t.notes}</p>}
       </div>
       {canWrite && (
         <div className="flex shrink-0 gap-0.5 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">

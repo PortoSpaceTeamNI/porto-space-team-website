@@ -41,12 +41,13 @@ export const CHANNEL_LABEL: Record<(typeof CHANNELS)[number], string> = {
 export const DIRECTIONS = ["out", "in"] as const;
 export const DIRECTION_LABEL: Record<(typeof DIRECTIONS)[number], string> = { out: "Nós → empresa", in: "Empresa → nós" };
 
-export const PRIORITIES = ["low", "medium", "high"] as const;
-export const PRIORITY_LABEL: Record<(typeof PRIORITIES)[number], string> = { low: "Baixa", medium: "Média", high: "Alta" };
+export const PRIORITIES = ["low", "medium", "high", "critical"] as const;
+export const PRIORITY_LABEL: Record<(typeof PRIORITIES)[number], string> = { low: "Baixa", medium: "Média", high: "Alta", critical: "Crítica" };
 export const PRIORITY_STYLE: Record<(typeof PRIORITIES)[number], string> = {
   low: "bg-muted text-muted-foreground",
   medium: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
   high: "bg-rose-500/12 text-rose-700 dark:text-rose-300",
+  critical: "bg-rose-600 text-white",
 };
 export const NEED_STATUSES = ["open", "in_progress", "covered"] as const;
 export const NEED_STATUS_LABEL: Record<(typeof NEED_STATUSES)[number], string> = { open: "Em aberto", in_progress: "Em curso", covered: "Coberta" };
@@ -55,6 +56,74 @@ export const NEED_STATUS_STYLE: Record<(typeof NEED_STATUSES)[number], string> =
   in_progress: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
   covered: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
 };
+
+/* Fases de cada patrocínio (por projeto). A fase da empresa no pipeline deriva da mais avançada. */
+export const PHASES = ["prospeccao", "contactado", "conversa", "proposta", "negociacao", "parceiro", "pausa", "perdido"] as const;
+export const PHASE_LABEL: Record<(typeof PHASES)[number], string> = {
+  prospeccao: "Prospeção",
+  contactado: "Contactado",
+  conversa: "Em conversa",
+  proposta: "Proposta",
+  negociacao: "Negociação",
+  parceiro: "Parceiro",
+  pausa: "Em pausa",
+  perdido: "Perdido",
+};
+export const PHASE_STYLE: Record<(typeof PHASES)[number], string> = {
+  prospeccao: "bg-muted text-muted-foreground",
+  contactado: "bg-sky-500/12 text-sky-700 dark:text-sky-300",
+  conversa: "bg-indigo-500/12 text-indigo-700 dark:text-indigo-300",
+  proposta: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  negociacao: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
+  parceiro: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+  pausa: "bg-zinc-500/15 text-zinc-600 dark:text-zinc-400",
+  perdido: "bg-rose-500/12 text-rose-700 dark:text-rose-300",
+};
+export const SUPPORT_LABEL: Record<string, string> = {
+  material: "Material",
+  servico: "Serviço",
+  financeiro: "Financeiro",
+  mentoria: "Mentoria",
+  software: "Software",
+  logistica: "Logística",
+  institucional: "Institucional",
+  produto: "Produto",
+};
+export const TASK_STATUS_LABEL: Record<string, string> = { todo: "Por fazer", doing: "Em curso", done: "Concluída" };
+export const TIER_LABEL: Record<string, string> = { diamante: "Diamante", ouro: "Ouro", prata: "Prata", bronze: "Bronze", white: "White", software: "Software", institucional: "Institucional" };
+
+export type PartnerConfig = {
+  season: string | null;
+  email: string | null;
+  about: string | null;
+  projects: { id: string; nome: string }[];
+  departments: string[];
+  tiers: { id: string; nome: string; beneficios: string[] }[];
+  team: string[];
+};
+
+export type ContactRow = { id: string; companyId: string; name: string; role: string | null; email: string | null; phone: string | null; linkedin: string | null; notes: string | null };
+export type SponsorshipRow = {
+  id: string;
+  companyId: string;
+  project: string;
+  phase: string;
+  tier: string | null;
+  departments: string[];
+  supportKinds: string[];
+  offering: string | null;
+  askedCents: number | null;
+  cashCents: number | null;
+  inKindCents: number | null;
+  ownerName: string | null;
+  nextStep: string | null;
+  nextStepAt: string | null;
+  notes: string | null;
+  declinedReason: string | null;
+  toConfirm: boolean;
+};
+export type CounterpartRow = { id: string; companyId: string; description: string; category: string | null; project: string | null; dueAt: string | null; ownerName: string | null; note: string | null; deliveryNote: string | null; doneAt: string | null };
+export type TemplateRow = { id: string; name: string; locale: string; category: string | null; subject: string; body: string };
 
 export type UserOpt = { id: string; name: string; email: string };
 export type CompanyOpt = { id: string; name: string };
@@ -76,6 +145,11 @@ export type CompanyRow = {
   season: string | null;
   notes: string | null;
   archivedAt: string | null;
+  tags: string[];
+  origin: string | null;
+  city: string | null;
+  about: string | null;
+  lastContactAt: string | null;
   lastCommAt?: string | null;
   openTasks?: number;
 };
@@ -88,8 +162,21 @@ export type CommRow = {
   onBehalfOf: string | null;
   occurredAt: string;
   authorId: string | null;
+  authorName: string | null;
+  kind: string;
 };
-export type TaskRow = { id: string; companyId: string | null; title: string; dueAt: string | null; assigneeId: string | null; doneAt: string | null };
+export type TaskRow = {
+  id: string;
+  companyId: string | null;
+  title: string;
+  dueAt: string | null;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  status: string;
+  priority: string;
+  notes: string | null;
+  doneAt: string | null;
+};
 export type NeedRow = {
   id: string;
   title: string;
@@ -98,6 +185,13 @@ export type NeedRow = {
   priority: string;
   status: string;
   companyId: string | null;
+  project: string | null;
+  supportKind: string | null;
+  quantity: string | null;
+  estimatedCents: number | null;
+  dueAt: string | null;
+  requestedBy: string | null;
+  notes: string | null;
 };
 
 export const stageLabel = (s: string) => STAGE_LABEL[s as Stage] ?? s;

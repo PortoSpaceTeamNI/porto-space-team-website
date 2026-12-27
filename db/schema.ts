@@ -712,11 +712,22 @@ export const partnerCompany = pgTable(
     valueCents: integer("value_cents"),
     season: text("season"), // ex.: "2026/27"
     notes: text("notes"),
+    /** Etiquetas livres (ex.: Renovar, Sem resposta). */
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+    /** De onde veio a entidade (lista, importação, contacto direto…). */
+    origin: text("origin"),
+    /** Cidade / região. */
+    city: text("city"),
+    /** Sobre a entidade / porquê procurá-la. */
+    about: text("about"),
+    lastContactAt: timestamp("last_contact_at", { withTimezone: true }),
+    /** Identificador da ferramenta de operações anterior (para importar sem duplicar). */
+    legacyId: text("legacy_id"),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("partner_company_stage_idx").on(t.stage)],
+  (t) => [index("partner_company_stage_idx").on(t.stage), uniqueIndex("partner_company_legacy_idx").on(t.legacyId)],
 );
 
 export const partnerCommunication = pgTable(
@@ -733,6 +744,11 @@ export const partnerCommunication = pgTable(
     onBehalfOf: text("on_behalf_of"),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
     authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
+    /** Nome de quem registou, quando não é uma conta deste site (histórico importado). */
+    authorName: text("author_name"),
+    /** comm = comunicação com a empresa; phase = mudança de fase no pipeline. */
+    kind: text("kind").notNull().default("comm"),
+    legacyId: text("legacy_id"),
     createdAt: createdAt(),
   },
   (t) => [index("partner_comm_company_idx").on(t.companyId), index("partner_comm_when_idx").on(t.occurredAt)],
@@ -746,6 +762,15 @@ export const partnerTask = pgTable(
     title: text("title").notNull(),
     dueAt: timestamp("due_at", { withTimezone: true }),
     assigneeId: text("assignee_id").references(() => user.id, { onDelete: "set null" }),
+    /** Responsável quando não tem conta neste site. */
+    assigneeName: text("assignee_name"),
+    /** todo | doing | done */
+    status: text("status").notNull().default("todo"),
+    /** low | medium | high | critical */
+    priority: text("priority").notNull().default("medium"),
+    notes: text("notes"),
+    createdByName: text("created_by_name"),
+    legacyId: text("legacy_id"),
     doneAt: timestamp("done_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
@@ -765,6 +790,105 @@ export const partnerNeed = pgTable("partner_need", {
   status: text("status").notNull().default("open"),
   /** Parceiro que poderá cobrir. */
   companyId: uuid("company_id").references(() => partnerCompany.id, { onDelete: "set null" }),
+  /** Projeto (invictus3, icarus2…). */
+  project: text("project"),
+  /** material | servico | software | financeiro | … */
+  supportKind: text("support_kind"),
+  quantity: text("quantity"),
+  estimatedCents: integer("estimated_cents"),
+  dueAt: timestamp("due_at", { withTimezone: true }),
+  requestedBy: text("requested_by"),
+  notes: text("notes"),
+  position: integer("position").notNull().default(0),
+  legacyId: text("legacy_id"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Pessoas de contacto de uma entidade (uma entidade pode ter várias). */
+export const partnerContact = pgTable(
+  "partner_contact",
+  {
+    id: id(),
+    companyId: uuid("company_id").notNull().references(() => partnerCompany.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    role: text("role"),
+    email: text("email"),
+    phone: text("phone"),
+    linkedin: text("linkedin"),
+    notes: text("notes"),
+    position: integer("position").notNull().default(0),
+    legacyId: text("legacy_id"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("partner_contact_company_idx").on(t.companyId)],
+);
+
+/** Um patrocínio/apoio de uma entidade a um projeto: fase, patamar, o que dão, valores, próximo passo. */
+export const partnerSponsorship = pgTable(
+  "partner_sponsorship",
+  {
+    id: id(),
+    companyId: uuid("company_id").notNull().references(() => partnerCompany.id, { onDelete: "cascade" }),
+    /** invictus2 | invictus3 | icarus1 | icarus2 | sala | geral (ver configuração) */
+    project: text("project").notNull().default("geral"),
+    /** prospeccao | contactado | conversa | proposta | negociacao | parceiro | pausa | perdido */
+    phase: text("phase").notNull().default("prospeccao"),
+    /** Patamar (diamante, ouro, prata, bronze, white, software, institucional…). */
+    tier: text("tier"),
+    departments: text("departments").array().notNull().default(sql`'{}'::text[]`),
+    /** material | servico | financeiro | mentoria | software | logistica | institucional */
+    supportKinds: text("support_kinds").array().notNull().default(sql`'{}'::text[]`),
+    offering: text("offering"),
+    askedCents: integer("asked_cents"),
+    cashCents: integer("cash_cents"),
+    inKindCents: integer("in_kind_cents"),
+    ownerName: text("owner_name"),
+    nextStep: text("next_step"),
+    nextStepAt: timestamp("next_step_at", { withTimezone: true }),
+    notes: text("notes"),
+    declinedReason: text("declined_reason"),
+    /** Dado ainda por confirmar com a entidade. */
+    toConfirm: boolean("to_confirm").notNull().default(false),
+    legacyId: text("legacy_id"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("partner_sponsorship_company_idx").on(t.companyId), index("partner_sponsorship_phase_idx").on(t.phase)],
+);
+
+/** Contrapartidas prometidas a um parceiro (post, logótipo, relatório…). */
+export const partnerCounterpart = pgTable(
+  "partner_counterpart",
+  {
+    id: id(),
+    companyId: uuid("company_id").notNull().references(() => partnerCompany.id, { onDelete: "cascade" }),
+    description: text("description").notNull(),
+    category: text("category"),
+    project: text("project"),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    ownerName: text("owner_name"),
+    deliveryNote: text("delivery_note"),
+    note: text("note"),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    legacyId: text("legacy_id"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("partner_counterpart_company_idx").on(t.companyId)],
+);
+
+/** Modelos de email para contactar entidades (com {empresa}, {contacto}, {projeto}…). */
+export const partnerEmailTemplate = pgTable("partner_email_template", {
+  id: id(),
+  name: text("name").notNull(),
+  locale: text("locale").notNull().default("pt"),
+  category: text("category"),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  position: integer("position").notNull().default(0),
+  legacyId: text("legacy_id"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

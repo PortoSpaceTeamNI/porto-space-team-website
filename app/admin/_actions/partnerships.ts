@@ -232,8 +232,10 @@ export type TaskInput = z.input<typeof taskInput>;
 export async function saveTask(data: TaskInput) {
   return guarded(W, async () => {
     const { id, ...v } = taskInput.parse(data);
-    if (id) await db.update(schema.partnerTask).set(v).where(eq(schema.partnerTask.id, id));
-    else await db.insert(schema.partnerTask).values(v);
+    // ao escolher uma conta, o nome livre (importado) deixa de ser necessário
+    const row = v.assigneeId ? { ...v, assigneeName: null } : v;
+    if (id) await db.update(schema.partnerTask).set(row).where(eq(schema.partnerTask.id, id));
+    else await db.insert(schema.partnerTask).values(row);
   });
 }
 
@@ -241,7 +243,7 @@ export async function setTaskDone(id: string, done: boolean) {
   return guarded(W, async () => {
     await db
       .update(schema.partnerTask)
-      .set({ doneAt: done ? new Date() : null })
+      .set({ doneAt: done ? new Date() : null, status: done ? "done" : "todo" })
       .where(eq(schema.partnerTask.id, idSchema.parse(id)));
   });
 }
@@ -259,7 +261,7 @@ const needInput = z.object({
   title: z.string().trim().min(1, "Indica o título").max(200),
   description: text(2000),
   area: text(120),
-  priority: z.enum(["low", "medium", "high"]),
+  priority: z.enum(["low", "medium", "high", "critical"]),
   status: z.enum(["open", "in_progress", "covered"]),
   companyId: idSchema.nullish().transform((v) => v ?? null),
 });
@@ -276,5 +278,31 @@ export async function saveNeed(data: NeedInput) {
 export async function deleteNeed(id: string) {
   return guarded(W, async () => {
     await db.delete(schema.partnerNeed).where(eq(schema.partnerNeed.id, idSchema.parse(id)));
+  });
+}
+
+/* ------------------------- Modelos de email ------------------------- */
+
+const templateInput = z.object({
+  id: idSchema.optional(),
+  name: z.string().trim().min(1, "Indica o nome").max(160),
+  locale: z.enum(["pt", "en"]),
+  category: text(80),
+  subject: z.string().trim().min(1, "Indica o assunto").max(300),
+  body: z.string().trim().min(1, "Escreve o corpo do email").max(10000),
+});
+export type TemplateInput = z.input<typeof templateInput>;
+
+export async function saveTemplate(data: TemplateInput) {
+  return guarded(W, async () => {
+    const { id, ...v } = templateInput.parse(data);
+    if (id) await db.update(schema.partnerEmailTemplate).set({ ...v, updatedAt: new Date() }).where(eq(schema.partnerEmailTemplate.id, id));
+    else await db.insert(schema.partnerEmailTemplate).values({ ...v, position: 999 });
+  });
+}
+
+export async function deleteTemplate(id: string) {
+  return guarded(W, async () => {
+    await db.delete(schema.partnerEmailTemplate).where(eq(schema.partnerEmailTemplate.id, idSchema.parse(id)));
   });
 }

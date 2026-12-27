@@ -11,6 +11,7 @@ const TABS = [
   { href: "/admin/partnerships/pipeline", label: "Pipeline", count: null },
   { href: "/admin/partnerships/tasks", label: "Tarefas", count: "tasks" },
   { href: "/admin/partnerships/needs", label: "Necessidades", count: "needs" },
+  { href: "/admin/partnerships/templates", label: "Modelos de email", count: null },
   { href: "/admin/partnerships/marketing", label: "Marketing", count: null },
 ] as const;
 

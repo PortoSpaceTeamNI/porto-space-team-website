@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, isNull, max, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import type { CommRow, CompanyRow, NeedRow, TaskRow, UserOpt } from "./constants";
+import type { CommRow, CompanyRow, ContactRow, CounterpartRow, NeedRow, PartnerConfig, SponsorshipRow, TaskRow, TemplateRow, UserOpt } from "./constants";
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
@@ -56,17 +56,23 @@ export async function getCompanies(opts: { archived?: boolean; withStats?: boole
     season: r.season,
     notes: r.notes,
     archivedAt: iso(r.archivedAt),
+    tags: r.tags,
+    origin: r.origin,
+    city: r.city,
+    about: r.about,
+    lastContactAt: iso(r.lastContactAt),
     lastCommAt: iso(last.get(r.id) ?? null),
     openTasks: open.get(r.id) ?? 0,
   }));
 }
 
-export async function getCommunications(opts: { companyId?: string; limit?: number } = {}): Promise<CommRow[]> {
+/** kind: "comm" (omissão) = só comunicações; "phase" = só mudanças de fase; "all" = tudo. */
+export async function getCommunications(opts: { companyId?: string; limit?: number; kind?: "comm" | "phase" | "all" } = {}): Promise<CommRow[]> {
   const t = schema.partnerCommunication;
   const rows = await db
     .select()
     .from(t)
-    .where(opts.companyId ? eq(t.companyId, opts.companyId) : undefined)
+    .where(and(opts.companyId ? eq(t.companyId, opts.companyId) : undefined, (opts.kind ?? "comm") === "all" ? undefined : eq(t.kind, opts.kind ?? "comm")))
     .orderBy(desc(t.occurredAt))
     .limit(opts.limit ?? 1000);
   return rows.map((r) => ({
@@ -78,6 +84,8 @@ export async function getCommunications(opts: { companyId?: string; limit?: numb
     onBehalfOf: r.onBehalfOf,
     occurredAt: r.occurredAt.toISOString(),
     authorId: r.authorId,
+    authorName: r.authorName,
+    kind: r.kind,
   }));
 }
 
@@ -95,7 +103,18 @@ export async function getTasks(opts: { companyId?: string; assigneeId?: string; 
     )
     .orderBy(sql`${t.dueAt} asc nulls last`, desc(t.createdAt))
     .limit(opts.limit ?? 1000);
-  return rows.map((r) => ({ id: r.id, companyId: r.companyId, title: r.title, dueAt: iso(r.dueAt), assigneeId: r.assigneeId, doneAt: iso(r.doneAt) }));
+  return rows.map((r) => ({
+    id: r.id,
+    companyId: r.companyId,
+    title: r.title,
+    dueAt: iso(r.dueAt),
+    assigneeId: r.assigneeId,
+    assigneeName: r.assigneeName,
+    status: r.status,
+    priority: r.priority,
+    notes: r.notes,
+    doneAt: iso(r.doneAt),
+  }));
 }
 
 export async function getNeeds(opts: { companyId?: string } = {}): Promise<NeedRow[]> {
@@ -114,5 +133,69 @@ export async function getNeeds(opts: { companyId?: string } = {}): Promise<NeedR
     priority: r.priority,
     status: r.status,
     companyId: r.companyId,
+    project: r.project,
+    supportKind: r.supportKind,
+    quantity: r.quantity,
+    estimatedCents: r.estimatedCents,
+    dueAt: iso(r.dueAt),
+    requestedBy: r.requestedBy,
+    notes: r.notes,
   }));
+}
+
+export async function getContacts(companyId: string): Promise<ContactRow[]> {
+  const t = schema.partnerContact;
+  const rows = await db.select().from(t).where(eq(t.companyId, companyId)).orderBy(asc(t.position));
+  return rows.map((r) => ({ id: r.id, companyId: r.companyId, name: r.name, role: r.role, email: r.email, phone: r.phone, linkedin: r.linkedin, notes: r.notes }));
+}
+
+export async function getSponsorships(companyId: string): Promise<SponsorshipRow[]> {
+  const t = schema.partnerSponsorship;
+  const rows = await db.select().from(t).where(eq(t.companyId, companyId)).orderBy(asc(t.project), asc(t.createdAt));
+  return rows.map((r) => ({
+    id: r.id,
+    companyId: r.companyId,
+    project: r.project,
+    phase: r.phase,
+    tier: r.tier,
+    departments: r.departments,
+    supportKinds: r.supportKinds,
+    offering: r.offering,
+    askedCents: r.askedCents,
+    cashCents: r.cashCents,
+    inKindCents: r.inKindCents,
+    ownerName: r.ownerName,
+    nextStep: r.nextStep,
+    nextStepAt: iso(r.nextStepAt),
+    notes: r.notes,
+    declinedReason: r.declinedReason,
+    toConfirm: r.toConfirm,
+  }));
+}
+
+export async function getCounterparts(companyId: string): Promise<CounterpartRow[]> {
+  const t = schema.partnerCounterpart;
+  const rows = await db.select().from(t).where(eq(t.companyId, companyId)).orderBy(asc(t.createdAt));
+  return rows.map((r) => ({ id: r.id, companyId: r.companyId, description: r.description, category: r.category, project: r.project, dueAt: iso(r.dueAt), ownerName: r.ownerName, note: r.note, deliveryNote: r.deliveryNote, doneAt: iso(r.doneAt) }));
+}
+
+export async function getTemplates(): Promise<TemplateRow[]> {
+  const t = schema.partnerEmailTemplate;
+  const rows = await db.select().from(t).orderBy(asc(t.position), asc(t.name));
+  return rows.map((r) => ({ id: r.id, name: r.name, locale: r.locale, category: r.category, subject: r.subject, body: r.body }));
+}
+
+/** Projetos, departamentos, patamares e equipa da área de parcerias (guardados em site_setting). */
+export async function getPartnerConfig(): Promise<PartnerConfig> {
+  const [row] = await db.select().from(schema.siteSetting).where(eq(schema.siteSetting.key, "partner_config")).limit(1);
+  const v = (row?.value ?? {}) as Partial<{ season: string; email: string; about: string; projects: { id: string; nome: string }[]; departments: string[]; tiers: { id: string; nome: string; beneficios?: string[] }[]; team: string[] }>;
+  return {
+    season: v.season ?? null,
+    email: v.email ?? null,
+    about: v.about ?? null,
+    projects: v.projects ?? [],
+    departments: v.departments ?? [],
+    tiers: (v.tiers ?? []).map((t) => ({ id: t.id, nome: t.nome, beneficios: t.beneficios ?? [] })),
+    team: v.team ?? [],
+  };
 }
