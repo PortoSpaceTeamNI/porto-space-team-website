@@ -35,7 +35,7 @@ function metalClass(name: string) {
 
 const TIERS = {
   1: { item: "w-full @2xl:w-[calc((100%-1rem)/2)]", tile: "min-h-52 p-6 sm:p-8", logo: "h-24 @2xl:h-28" },
-  2: { item: "w-full @md:w-[calc((100%-1rem)/2)] @2xl:w-[calc((100%-2rem)/3)]", tile: "min-h-40 px-5 py-4 @2xl:px-8", logo: "h-24 @2xl:h-32" },
+  2: { item: "w-full @md:w-[calc((100%-1rem)/2)] @2xl:w-[calc((100%-2rem)/3)]", tile: "min-h-36 px-16 py-5 @2xl:min-h-40 @2xl:px-18", logo: "h-20 @2xl:h-24" },
   3: { item: "w-[calc((100%-1rem)/2)] @lg:w-[calc((100%-2rem)/3)] @3xl:w-[calc((100%-3rem)/4)]", tile: "min-h-32 px-4 py-4 @2xl:px-6 @2xl:py-5", logo: "h-18 @2xl:h-22" },
   4: { item: "w-[calc((100%-1rem)/2)] @lg:w-[calc((100%-2rem)/3)] @3xl:w-[calc((100%-4rem)/5)]", tile: "min-h-24 px-4 py-3 @2xl:px-5 @2xl:py-4", logo: "h-14 @2xl:h-18" },
 } as const;
