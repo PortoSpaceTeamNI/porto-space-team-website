@@ -197,6 +197,24 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
 
   const draftCategory = cats.find((c) => c.id === sp?.categoryId);
 
+  /** Confirmação para escolher o ano que o site mostra (estrela do separador e botão "Mostrar no site"). */
+  const showYear = (y: string, trigger: React.ReactNode) => {
+    const visible = all.filter((s) => s.year === y && s.visible && !allCats.find((c) => c.id === s.categoryId)?.hiddenYears.includes(y)).length;
+    return (
+      <ConfirmDialog
+        title={`Mostrar os patrocinadores de ${y} no site?`}
+        description={
+          visible === 0
+            ? `Atenção: ${y} não tem nenhum patrocinador visível, por isso o site fica sem patrocinadores. Os de ${activeYear} continuam guardados.`
+            : `O site passa a mostrar os ${visible} patrocinadores visíveis de ${y}. Os de ${activeYear} deixam de aparecer, mas continuam guardados.`
+        }
+        confirmLabel="Mostrar no site"
+        onConfirm={() => run(() => setActiveSponsorYear(y), `O site mostra agora ${y}`, () => setPicked(y))}
+        trigger={trigger}
+      />
+    );
+  };
+
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Ano letivo">
@@ -205,18 +223,25 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
           const on = y === year;
           const shown = y === activeYear;
           return (
-            <button
-              key={y}
-              type="button"
-              aria-pressed={on}
-              title={shown ? `${y}: é o ano à mostra no site` : `Ver os patrocinadores de ${y}`}
-              onClick={() => setPicked(y)}
-              className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors", on ? "border-primary bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted")}
-            >
-              {shown && <Star className="size-3.5 fill-amber-400 text-amber-500" aria-label="À mostra no site" />}
-              {y}
-              <span className="text-xs tabular-nums opacity-70">{all.filter((s) => s.year === y).length}</span>
-            </button>
+            <div key={y} className={cn("inline-flex items-center rounded-full border text-sm transition-colors", on ? "border-primary bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted")}>
+              {shown ? (
+                <span className="py-1.5 pl-3" title={`${y} está à mostra no site`}>
+                  <Star className="size-4 fill-amber-400 text-amber-500" aria-label="À mostra no site" />
+                </span>
+              ) : (
+                canEdit &&
+                showYear(
+                  y,
+                  <button type="button" disabled={pending} aria-label={`Mostrar ${y} no site`} title={`Clica na estrela para mostrar ${y} no site`} className="rounded-full py-1.5 pl-3 text-muted-foreground transition-colors hover:text-amber-500">
+                    <Star className="size-4" />
+                  </button>,
+                )
+              )}
+              <button type="button" aria-pressed={on} title={`Ver os patrocinadores de ${y}`} onClick={() => setPicked(y)} className={cn("inline-flex items-center gap-1.5 rounded-full py-1.5 pr-3", shown || canEdit ? "pl-2" : "pl-3")}>
+                {y}
+                <span className="text-xs tabular-nums opacity-70">{all.filter((s) => s.year === y).length}</span>
+              </button>
+            </div>
           );
         })}
         {canEdit && (
@@ -243,17 +268,7 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
                 trigger={<Button variant="ghost" size="sm" disabled={pending}><Trash2 /> Remover ano</Button>}
               />
             )}
-            <ConfirmDialog
-              title={`Mostrar os patrocinadores de ${year} no site?`}
-              description={
-                groups.length === 0
-                  ? `Atenção: ${year} não tem nenhum patrocinador visível, por isso o site fica sem patrocinadores. Os de ${activeYear} continuam guardados.`
-                  : `Os de ${activeYear} deixam de aparecer no site, mas continuam guardados.`
-              }
-              confirmLabel="Mostrar no site"
-              onConfirm={() => run(() => setActiveSponsorYear(year), `O site mostra agora ${year}`)}
-              trigger={<Button size="sm" disabled={pending}><Star /> Mostrar no site</Button>}
-            />
+            {showYear(year, <Button size="sm" disabled={pending}><Star /> Mostrar no site</Button>)}
           </div>
         )}
       </div>
