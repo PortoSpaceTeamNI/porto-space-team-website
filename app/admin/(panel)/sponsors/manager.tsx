@@ -344,14 +344,15 @@ export function SponsorsManager({ categories, sponsors, years, activeYear, canEd
                   <section data-tier-id={c.id} className={cn("rounded-xl border bg-card transition-shadow", dropOn === c.id && "border-primary ring-2 ring-primary/50")} aria-label={`Tipo ${c.name.pt}`}>
                     <header className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-2 py-2 sm:px-3">
                       {ctx.handle}
-                      <div className="min-w-0 flex-1">
-                        <h2 className="truncate font-semibold leading-tight">{c.name.pt}</h2>
+                      {/* o nome nunca encolhe: com pouco espaço são as etiquetas que passam para a linha de baixo */}
+                      <div className="min-w-fit flex-1">
+                        <h2 className={cn("font-semibold leading-tight", !c.visible && "text-muted-foreground")}>{c.name.pt}</h2>
                         <p className="truncate text-xs text-muted-foreground">{c.name.en}</p>
                       </div>
                       {dropOn === c.id && <Badge>Larga para mover para {c.name.pt}</Badge>}
                       <TierHint tier={c.tier} label className="hidden sm:inline-flex" />
                       <Badge variant="outline">Tamanho {c.tier}</Badge>
-                      {!c.visible && <Badge variant="secondary"><EyeOff /> Não se usa em {year}</Badge>}
+                      {!c.visible && <Badge variant="secondary"><EyeOff /> {c.name.pt} oculto em {year}</Badge>}
                       <div className="flex items-center">
                         {ctx.buttons}
                         <ConfirmDialog
