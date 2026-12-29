@@ -152,7 +152,7 @@ Cada pessoa só vê as secções a que tem [acesso](#8-contas-funções-e-permis
 | **Ficheiros** | biblioteca de ficheiros do site |
 | **Emails** | tudo o que foi enviado, falhou ou está agendado; reenviar |
 | **Notificações** | que caixas recebem cada aviso interno |
-| **Utilizadores** | convites, funções, remoção |
+| **Utilizadores** | quem tem conta e com que função; convites, funções e remoção |
 | **Definições** | textos do site, marca e contactos, números e fotos da página inicial, acesso dos membros, acesso ao inventário, impressora de etiquetas, MCP |
 
 ### Textos do site
@@ -254,7 +254,7 @@ Os detalhes técnicos estão no topo de [`lib/inventory/index.ts`](lib/inventory
 | Função | No código | O que pode |
 |---|---|---|
 | Superadmin | `owner` | tudo; é o único que convida pessoas para o painel, muda funções e apaga candidaturas |
-| Admin | `admin` | gere todo o conteúdo, convida contas "Só inventário" e remove contas de Membro |
+| Admin | `admin` | gere todo o conteúdo, vê todos os utilizadores e a função de cada um, convida contas "Só inventário" e remove contas de Membro |
 | Membro | `member` | o que o Superadmin definir em **Definições → Acesso dos membros** (esconder, ver ou editar cada secção) |
 | Só inventário | `inventory` | só `/inventory`, sem acesso ao painel |
 | Google | `google` | só `/inventory`, adiciona e edita mas não remove; ganha-se ao entrar com o Google, não se convida nem se atribui |

@@ -97,9 +97,11 @@ function UserCard({ u, meId, full }: { u: UserRow; meId: string; full: boolean }
           {!full ? (
             <>
               <Badge variant="secondary">{ROLE_LABELS[u.role].label}</Badge>
-              <Button variant="ghost" size="icon-sm" onClick={() => setConfirmRemove(true)} aria-label="Remover utilizador" disabled={pending}>
-                <Trash2 className="text-destructive" />
-              </Button>
+              {u.role === "member" && !self && (
+                <Button variant="ghost" size="icon-sm" onClick={() => setConfirmRemove(true)} aria-label="Remover utilizador" disabled={pending}>
+                  <Trash2 className="text-destructive" />
+                </Button>
+              )}
             </>
           ) : u.approvalStatus === "APPROVED" ? (
             <>

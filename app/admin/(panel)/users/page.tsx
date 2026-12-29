@@ -12,7 +12,7 @@ export const metadata = { title: "Utilizadores" };
 export default async function UsersPage() {
   const session = await getSession();
   if (!session || !can(session.role, "users:remove_members")) notFound();
-  const full = can(session.role, "users:manage"); // Admin: só vê e remove contas de Membro
+  const full = can(session.role, "users:manage"); // Admin: vê toda a gente, mas só remove contas de Membro
 
   const rows = await db
     .select({
@@ -29,7 +29,7 @@ export default async function UsersPage() {
     .leftJoin(schema.department, eq(schema.department.id, schema.user.departmentId))
     .orderBy(asc(schema.user.createdAt));
 
-  const users: UserRow[] = rows.filter((r) => !r.email.endsWith("@convidado.invalid") && r.role !== "google" && (full || r.role === "member")).map((r) => ({
+  const users: UserRow[] = rows.filter((r) => !r.email.endsWith("@convidado.invalid") && r.role !== "google").map((r) => ({
     id: r.id,
     name: r.name,
     email: r.email,
@@ -49,7 +49,7 @@ export default async function UsersPage() {
 
   return (
     <>
-      <PageHeader title="Utilizadores" description={full ? "Aprova pedidos de acesso e define o que cada pessoa pode fazer no painel." : "Remove contas de Membro que já não pertencem à equipa."} />
+      <PageHeader title="Utilizadores" description={full ? "Aprova pedidos de acesso e define o que cada pessoa pode fazer no painel." : "Quem tem conta no site e com que função. Podes remover contas de Membro; o resto é com o Superadmin."} />
       <div className="space-y-10">
         {full && <Invites invites={invites} />}
         <UsersList users={users} meId={session.user.id} full={full} />
