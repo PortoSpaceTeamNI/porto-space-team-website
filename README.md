@@ -427,10 +427,9 @@ Os valores estão na Vercel (Settings → Environment Variables). O modelo está
 
 **Antes de publicar pela primeira vez:**
 
-- [ ] Pôr em **Production** as variáveis que lá faltam: `PST_DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, `BLOB_PRIVATE_READ_WRITE_TOKEN`, `OWNER_EMAIL`, `EMAIL_NOTIFY_TO` e `CRON_SECRET`. Sem a primeira, o site novo tenta usar a `DATABASE_URL` do site antigo (Mongo) e não arranca.
+- [x] Variáveis em **Production** (29/12/2026): `PST_DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, `BLOB_PRIVATE_READ_WRITE_TOKEN`, `OWNER_EMAIL`, `EMAIL_NOTIFY_TO`, `CRON_SECRET` e as duas do Google. Sem a primeira, o site novo tentaria usar a `DATABASE_URL` do site antigo (Mongo) e não arrancava.
 - [ ] Confirmar as que já lá estão, vindas do site antigo: `BETTER_AUTH_URL` (tem de ser o endereço final), `BETTER_AUTH_SECRET`, `RESEND_API_KEY` e `EMAIL_FROM`.
-- [ ] Decidir se a produção usa a mesma base de dados do preview.
-- [ ] Aplicar as migrações na base de dados de produção.
+- [x] A produção usa a mesma base de dados e os mesmos ficheiros do preview, por isso as migrações já estão aplicadas. Depois de publicar, o que se mudar no preview muda também no site.
 - [ ] Confirmar o limite diário real do Resend.
 
 Depois, abrir um Pull Request para `main` e fazer o merge. A seguir, confirmar que o cron aparece em Settings → Cron Jobs e testar entrada no painel, candidatura, contacto e recuperação de palavra-passe. No PC da sala, trocar o `PST_URL` do programa de etiquetas para o endereço de produção.
