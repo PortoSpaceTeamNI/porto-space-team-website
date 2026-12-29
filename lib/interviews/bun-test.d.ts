@@ -3,7 +3,7 @@ declare module "bun:test" {
   type Fn = () => void | Promise<void>;
   type Describe = ((name: string, fn: () => void) => void) & { skip: (name: string, fn: () => void) => void };
   export const describe: Describe;
-  export const test: (name: string, fn: Fn) => void;
+  export const test: (name: string, fn: Fn, timeoutMs?: number) => void;
   export const it: typeof test;
   export function beforeAll(fn: Fn): void;
   export function afterAll(fn: Fn): void;
