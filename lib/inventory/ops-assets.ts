@@ -5,8 +5,8 @@ import type { InvAsset, InvAssetStatus } from "@/db/schema";
 import { loadRefs } from "./context";
 import { ChangedError, InventoryError } from "./errors";
 import { validateOwner, purposeLabel, resolvePurpose, type Actor, type Owner } from "./ownership";
-import { activeReservationOfAsset, getAssetRow, getItemRow, getLocationRow } from "./repo";
-import { planBorrow } from "./rules";
+import { getAssetRow, getItemRow, getLocationRow, liveReservationsOfAsset } from "./repo";
+import { overlaps, periodText, planBorrow, todayLisbon } from "./rules";
 import { p, rows } from "./sql";
 import { assertCanEdit } from "./ops-stock";
 
@@ -133,14 +133,21 @@ export async function borrowAsset(actor: Actor, input: BorrowInput): Promise<{ l
     }
     throw new InventoryError(`Está "${a.status}", não disponível.`);
   }
-  const reservation = await activeReservationOfAsset(a.id);
-  const extra = planBorrow({
-    reservation,
-    userId: actor.userId,
-    purpose: why,
-    override: !!input.overrideReserved,
-    label: reservation ? purposeLabel(reservation, refs.projects, refs.departments) : "",
-  });
+  // reservas a decorrer, e as que começam antes de ela voltar (sem data de devolução, todas)
+  const loan = { startsOn: todayLisbon(), until: input.dueAt ? todayLisbon(input.dueAt) : null };
+  const extra = (await liveReservationsOfAsset(a.id))
+    .filter((r) => overlaps(r, loan))
+    .map((r) =>
+      planBorrow({
+        reservation: r,
+        userId: actor.userId,
+        purpose: why,
+        override: !!input.overrideReserved,
+        label: [purposeLabel(r, refs.projects, refs.departments), periodText(r)].filter(Boolean).join(" "),
+      }),
+    )
+    .filter(Boolean)
+    .join("; ");
   const note = why.note ? (extra ? `${why.note} (${extra})` : why.note) : extra;
   const out = await rows<{ id: number }>(sql`
     WITH a AS (

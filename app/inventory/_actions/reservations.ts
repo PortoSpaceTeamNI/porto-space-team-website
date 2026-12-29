@@ -13,13 +13,14 @@ export async function reserve(input: {
   projectId?: number | null;
   departmentId?: string | null;
   note: string;
+  startsOn?: string | null;
   until?: string | null;
 }) {
   return inventoryAction("inventory:write", async ({ actor }) => {
     const v = z
       .object({
         stockId: id.nullable().optional(), assetId: id.nullable().optional(), quantity: qty.optional(), projectId: id.nullable().optional(),
-        departmentId: uuid.nullable().optional(), note: text, until: day.nullable().optional(),
+        departmentId: uuid.nullable().optional(), note: text, startsOn: day.nullable().optional(), until: day.nullable().optional(),
       })
       .parse(input);
     return reserveOp(actor, v);

@@ -1083,7 +1083,7 @@ export const invLoan = pgTable(
   ],
 );
 
-/** "Isto já está destinado a algo": parte de um lote ou uma unidade inteira. Ativa até libertada/gasta/expirada. */
+/** "Isto já está destinado a algo": parte de um lote ou uma unidade inteira. Ativa de `starts_on` (vazio = desde já) até libertada/gasta/expirada. */
 export const invReservation = pgTable(
   "inv_reservation",
   {
@@ -1096,6 +1096,7 @@ export const invReservation = pgTable(
     projectId: integer("project_id").references(() => invProject.id),
     departmentId: uuid("department_id").references(() => department.id),
     note: text("note").notNull(),
+    startsOn: date("starts_on", { mode: "string" }),
     until: date("until", { mode: "string" }),
     createdAt: createdAt(),
     releasedAt: timestamp("released_at", { withTimezone: true }),
@@ -1104,6 +1105,7 @@ export const invReservation = pgTable(
     index("inv_reservation_stock_idx").on(t.stockId).where(sql`${t.releasedAt} IS NULL`),
     index("inv_reservation_asset_idx").on(t.assetId).where(sql`${t.releasedAt} IS NULL`),
     index("inv_reservation_item_idx").on(t.itemId).where(sql`${t.releasedAt} IS NULL`),
+    check("inv_reservation_dates", sql`${t.startsOn} <= ${t.until}`),
     check("inv_reservation_qty_nonneg", sql`${t.quantity} >= 0`),
     check("inv_reservation_stock_xor_asset", sql`(${t.stockId} IS NULL) <> (${t.assetId} IS NULL)`),
   ],

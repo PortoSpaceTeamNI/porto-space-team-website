@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { ConflictError } from "./errors";
-import { isActive, planAdjust, planBorrow, planMove, planTake, todayLisbon } from "./rules";
+import { checkPeriod, isActive, isLive, overlaps, peakReserved, periodText, planAdjust, planBorrow, planMove, planTake, planUpcoming, todayLisbon } from "./rules";
 
 describe("reservas ativas", () => {
-  const base = { quantity: 1, until: null, releasedAt: null };
+  const base = { quantity: 1, startsOn: null, until: null, releasedAt: null };
   test("sem fim e não libertada = ativa", () => expect(isActive(base, "2026-10-01")).toBe(true));
   test("libertada = inativa", () => expect(isActive({ ...base, releasedAt: new Date() }, "2026-10-01")).toBe(false));
   test("a data de fim é inclusiva", () => {
@@ -13,6 +13,51 @@ describe("reservas ativas", () => {
   test("hoje em Lisboa tem o formato certo", () => {
     expect(todayLisbon(new Date("2026-07-01T23:30:00Z"))).toBe("2026-07-02"); // já é dia 2 em Lisboa (UTC+1)
     expect(todayLisbon(new Date("2026-01-01T23:30:00Z"))).toBe("2026-01-01");
+  });
+});
+
+describe("reservas com datas", () => {
+  const r = (startsOn: string | null, until: string | null, quantity = 1) => ({ startsOn, until, quantity, releasedAt: null });
+  test("marcada para mais tarde: está por cumprir mas ainda não conta", () => {
+    const x = r("2027-01-10", "2027-01-15");
+    expect([isLive(x, "2027-01-09"), isActive(x, "2027-01-09")]).toEqual([true, false]);
+    expect([isLive(x, "2027-01-10"), isActive(x, "2027-01-10")]).toEqual([true, true]);
+    expect([isLive(x, "2027-01-16"), isActive(x, "2027-01-16")]).toEqual([false, false]);
+  });
+  test("cruzamento de datas (dias inclusivos)", () => {
+    const a = r("2027-01-10", "2027-01-15");
+    expect(overlaps(a, r("2027-01-15", "2027-01-20"))).toBe(true);
+    expect(overlaps(a, r("2027-01-16", null))).toBe(false);
+    expect(overlaps(a, r(null, "2027-01-09"))).toBe(false);
+    expect(overlaps(a, r(null, null))).toBe(true);
+  });
+  test("o pico não soma reservas em datas diferentes", () => {
+    const rs = [r(null, "2027-01-05", 4), r("2027-01-10", "2027-01-15", 6), r("2027-01-14", null, 5)];
+    expect(peakReserved(rs, { startsOn: "2027-01-01", until: null })).toBe(11);
+    expect(peakReserved(rs, { startsOn: "2027-01-01", until: "2027-01-12" })).toBe(6);
+    expect(peakReserved(rs, { startsOn: "2027-01-06", until: "2027-01-09" })).toBe(0);
+    expect(peakReserved(rs, { startsOn: "2027-01-16", until: "2027-01-20" })).toBe(5);
+    expect(peakReserved([], { startsOn: "2027-01-01", until: null })).toBe(0);
+  });
+  test("datas inválidas", () => {
+    expect(() => checkPeriod(r("2027-01-01", null), "2027-01-02")).toThrow("início já passou");
+    expect(() => checkPeriod(r(null, "2027-01-01"), "2027-01-02")).toThrow("fim já passou");
+    expect(() => checkPeriod(r("2027-01-10", "2027-01-09"), "2027-01-02")).toThrow("antes");
+    expect(() => checkPeriod(r("2027-01-02", "2027-01-02"), "2027-01-02")).not.toThrow();
+  });
+  test("texto", () => {
+    expect(periodText(r("2027-01-10", "2027-01-15"))).toBe("de 10/01/2027 a 15/01/2027");
+    expect(periodText(r("2027-01-10", "2027-01-10"))).toBe("a 10/01/2027");
+    expect(periodText(r("2027-01-10", null))).toBe("a partir de 10/01/2027");
+    expect(periodText(r(null, "2027-01-15"))).toBe("até 15/01/2027");
+    expect(periodText(r(null, null))).toBe("");
+  });
+  test("tirar o que está reservado para mais tarde pede confirmação", () => {
+    const p = { state: "exact" as const, left: 5, needed: 6, override: false, summary: () => "6 para INVICTUS" };
+    expect(() => planUpcoming(p)).toThrow(ConflictError);
+    expect(planUpcoming({ ...p, left: 6 })).toBe("");
+    expect(planUpcoming({ ...p, override: true })).toContain("mais tarde");
+    expect(planUpcoming({ ...p, state: "uncounted" })).toBe("");
   });
 });
 

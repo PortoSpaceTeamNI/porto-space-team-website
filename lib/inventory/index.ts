@@ -42,6 +42,11 @@
  * Limitação conhecida: duas reservas simultâneas do último stock podem ambas passar
  * (a soma reservada fica > quantidade; o "livre" nunca é negativo).
  *
+ * ── Reservas com datas ──────────────────────────────────────────────────────
+ * `starts_on` vazio = desde já. "Por cumprir" (isLive) inclui as futuras; "a decorrer"
+ * (isActive) só as de hoje, e são essas que contam para o "livre". Ao tirar e ao
+ * emprestar, as futuras também pedem confirmação (planUpcoming, planBorrow).
+ *
  * ── Como acrescentar uma operação ───────────────────────────────────────────
  * 1. Regra pura (decisão, mensagens) em rules.ts + teste em rules.test.ts.
  * 2. Escrita atómica em ops-*.ts: ler estado → decidir com a regra → UMA instrução

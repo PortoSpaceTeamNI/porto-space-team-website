@@ -132,7 +132,7 @@ export default async function ItemPage({ params }: { params: Promise<{ id: strin
           </Section>
         )}
         {reservations.length > 0 && (
-          <Section title={`Reservas ativas (${reservations.length})`}>
+          <Section title={`Reservas (${reservations.length})`}>
             <ReservationsList reservations={reservations} />
           </Section>
         )}

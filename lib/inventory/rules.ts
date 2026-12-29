@@ -13,15 +13,48 @@ export function todayLisbon(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Lisbon" }).format(now);
 }
 
-export type ReservationLike = {
+/** Dias inclusivos (YYYY-MM-DD). Sem início = desde já; sem fim = até ser libertada. */
+export type Period = { startsOn: string | null; until: string | null };
+export type ReservationLike = Period & {
   quantity: number;
-  until: string | null;
   releasedAt: Date | null;
 };
 
-/** Ativa = não libertada e não passada da data `until` (inclusive). */
-export function isActive(r: ReservationLike, today: string = todayLisbon()): boolean {
+/** Por cumprir: a decorrer ou marcada para mais tarde (não libertada nem passada da data de fim). */
+export function isLive(r: ReservationLike, today: string = todayLisbon()): boolean {
   return r.releasedAt == null && (r.until == null || r.until >= today);
+}
+/** A decorrer hoje. */
+export function isActive(r: ReservationLike, today: string = todayLisbon()): boolean {
+  return isLive(r, today) && (r.startsOn == null || r.startsOn <= today);
+}
+
+export function overlaps(a: Period, b: Period): boolean {
+  return (a.startsOn ?? "") <= (b.until ?? "9999") && (b.startsOn ?? "") <= (a.until ?? "9999");
+}
+
+/** O máximo reservado ao mesmo tempo dentro do período. Reservas em datas diferentes não se somam. */
+export function peakReserved(rs: (Period & { quantity: number })[], period: Period): number {
+  const inside = rs.filter((r) => overlaps(r, period));
+  const start = period.startsOn ?? "";
+  // o total só sobe no dia em que alguma começa: basta ver esses dias
+  const days = [start, ...inside.map((r) => r.startsOn ?? "").filter((d) => d > start)];
+  return Math.max(0, ...days.map((d) => round(inside.filter((r) => overlaps(r, { startsOn: d, until: d || start })).reduce((n, r) => n + r.quantity, 0))));
+}
+
+/** Datas dentro do pedido: início e fim por ordem, e nada no passado. */
+export function checkPeriod(p: Period, today: string = todayLisbon()): void {
+  if (p.startsOn && p.startsOn < today) throw new InventoryError("A data de início já passou.");
+  if (p.until && p.until < today) throw new InventoryError("A data de fim já passou.");
+  if (p.startsOn && p.until && p.until < p.startsOn) throw new InventoryError("A data de fim é antes da de início.");
+}
+
+const dmy = (d: string) => d.split("-").reverse().join("/");
+/** "de 10/01/2027 a 15/01/2027", "a partir de…", "até…", ou "" sem datas. */
+export function periodText(p: Period): string {
+  if (p.startsOn && p.until) return p.startsOn === p.until ? `a ${dmy(p.startsOn)}` : `de ${dmy(p.startsOn)} a ${dmy(p.until)}`;
+  if (p.startsOn) return `a partir de ${dmy(p.startsOn)}`;
+  return p.until ? `até ${dmy(p.until)}` : "";
 }
 
 export type TakePlan = {
@@ -60,6 +93,16 @@ export function planTake(p: {
     );
   }
   return { fromReservation: use, fromFree, note: "usou stock reservado" };
+}
+
+/**
+ * Tirar hoje pode deixar em falta o que está reservado para mais tarde: pede
+ * confirmação. Devolve a nota do movimento ("" se está tudo bem).
+ */
+export function planUpcoming(p: { state: InvCountState; left: number; needed: number; override: boolean; summary: () => string }): string {
+  if (p.state === "uncounted" || p.left >= p.needed) return "";
+  if (p.override) return "usou stock reservado para mais tarde";
+  throw new ConflictError(`Ficam só ${fmtQty(Math.max(p.left, 0))} e há ${fmtQty(p.needed)} reservados para mais tarde: ${p.summary()}.`);
 }
 
 export type AssetReservationLike = {

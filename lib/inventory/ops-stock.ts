@@ -6,8 +6,8 @@ import { loadRefs } from "./context";
 import { ChangedError, ForbiddenOwnerError, InventoryError } from "./errors";
 import { canEdit, purposeLabel, resolvePurpose, validateOwner, type Actor, type Owner } from "./ownership";
 import { applyDelta, fmtQty, joinNotes, positive, round, validCountState } from "./quantity";
-import { activeReservationsOfStock, getItemRow, getLocationRow, getReservationRow, getStockRow } from "./repo";
-import { isActive, planAdjust, planMove, planTake, todayLisbon } from "./rules";
+import { getItemRow, getLocationRow, getReservationRow, getStockRow, liveReservationsOfStock } from "./repo";
+import { isActive, isLive, peakReserved, periodText, planAdjust, planMove, planTake, planUpcoming, todayLisbon } from "./rules";
 import { combinedState, p, reservedOnStock, rows } from "./sql";
 
 /**
@@ -97,12 +97,18 @@ async function change(actor: Actor, stockId: number, rawQty: number, kind: Chang
   let reservationId: number | null = null;
   let guardReserved = false;
   if (kind !== "return") {
-    const active = await activeReservationsOfStock(st.id);
+    const live = await liveReservationsOfStock(st.id);
+    const active = live.filter((x) => isActive(x.r, today));
+    const upcoming = live.filter((x) => !isActive(x.r, today));
+    const describe = (list: typeof live) =>
+      list
+        .map((x) => `${[fmtQty(x.r.quantity), "para", purposeLabel(x.r, refs.projects, refs.departments), periodText(x.r)].filter(Boolean).join(" ")} ("${x.r.note}", ${x.userName ?? "?"})`)
+        .join("; ");
     const reserved = round(active.reduce((a, x) => a + x.r.quantity, 0));
     let reservation: { id: number; quantity: number; projectId: number | null; departmentId: string | null } | null = null;
     if (why.reservationId != null) {
       const r = await getReservationRow(why.reservationId);
-      if (r.stockId !== st.id || !isActive(r, today)) throw new InventoryError("Essa reserva não está ativa para este lote.");
+      if (r.stockId !== st.id || !isLive(r, today)) throw new InventoryError("Essa reserva não está ativa para este lote.");
       reservation = r;
     }
     const plan = planTake({
@@ -112,13 +118,21 @@ async function change(actor: Actor, stockId: number, rawQty: number, kind: Chang
       qty,
       reservation,
       override: !!why.overrideReserved,
-      summary: () =>
-        active
-          .map((x) => `${fmtQty(x.r.quantity)} para ${purposeLabel(x.r, refs.projects, refs.departments)} ("${x.r.note}", ${x.userName ?? "?"})`)
-          .join("; "),
+      summary: () => describe(active),
     });
     use = plan.fromReservation;
     extra = plan.note;
+    if (upcoming.length > 0) {
+      const after = live.map((x) => ({ ...x.r, quantity: x.r.id === reservation?.id ? round(x.r.quantity - use) : x.r.quantity }));
+      const later = planUpcoming({
+        state: st.countState,
+        left: round(st.quantity - qty),
+        needed: peakReserved(after, { startsOn: today, until: null }),
+        override: !!why.overrideReserved,
+        summary: () => describe(upcoming),
+      });
+      extra = extra || later;
+    }
     guardReserved = !why.overrideReserved;
     if (reservation) {
       reservationId = reservation.id;

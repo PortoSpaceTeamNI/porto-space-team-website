@@ -131,6 +131,36 @@ d("INVENTARIUS na base de dados (concorrência e regras atómicas)", () => {
     await assets.borrowAsset(actor, { assetId: a.id });
   });
 
+  test("reservas com datas: não se cruzam na mesma unidade, contam para o stock e avisam ao emprestar", async () => {
+    const { listReservations, getStockDetail } = await import("./queries");
+    const { todayLisbon } = await import("./rules");
+    const day = (n: number) => todayLisbon(new Date(Date.now() + n * 86_400_000));
+    const [a] = await assets.createAssets(actor, { itemId: toolId, locationId: locA });
+    const r1 = await resv.reserve(actor, { assetId: a.id, note: "ensaio", projectId: 1, startsOn: day(10), until: day(15) });
+    await expect(resv.reserve(actor, { assetId: a.id, note: "x", startsOn: day(15), until: day(20) })).rejects.toThrow("Já está reservada");
+    await expect(resv.reserve(actor, { assetId: a.id, note: "x" })).rejects.toThrow("Já está reservada");
+    await resv.reserve(actor, { assetId: a.id, note: "antes", until: day(9) });
+    const mine = (await listReservations(actor)).filter((r) => r.assetId === a.id);
+    expect(mine.map((r) => [r.note, r.upcoming, r.item?.code])).toEqual([["antes", false, `A${a.id}`], ["ensaio", true, `A${a.id}`]]);
+    // outra pessoa: devolver antes da reserva de projeto passa por cima só da primeira
+    const stranger = { ...other, userId: "ninguem" };
+    await expect(assets.borrowAsset(stranger, { assetId: a.id })).rejects.toThrow("reservado");
+    await resv.releaseReservation(actor, mine[0].id);
+    await expect(assets.borrowAsset(stranger, { assetId: a.id })).rejects.toThrow("de ");
+    await assets.borrowAsset({ ...other }, { assetId: a.id, dueAt: new Date(Date.now() + 3 * 86_400_000) });
+    await resv.releaseReservation(actor, r1.id);
+
+    const st = await ops.receiveStock(actor, { itemId, locationId: locA, quantity: 10, lot: "DATAS" });
+    const f = await resv.reserve(actor, { stockId: st.id, quantity: 8, note: "voo", startsOn: day(5), until: day(6) });
+    expect((await getStockDetail(actor, st.id))?.stock).toMatchObject({ reserved: 0, free: 10 });
+    await expect(resv.reserve(actor, { stockId: st.id, quantity: 3, note: "x" })).rejects.toThrow("Só há 2 livre");
+    await resv.reserve(actor, { stockId: st.id, quantity: 10, note: "depois", startsOn: day(7), until: day(8) });
+    await expect(ops.takeStock(actor, st.id, 3)).rejects.toThrow("mais tarde");
+    expect((await ops.takeStock(actor, st.id, 3, { overrideReserved: true })).quantity).toBe(7);
+    expect((await moves(st.id)).find((m) => m.kind === "take")?.note).toContain("mais tarde");
+    expect((await ops.takeStock(actor, st.id, 7, { reservationId: f.id, overrideReserved: true })).quantity).toBe(0);
+  }, 30_000);
+
   test("concorrência otimista: editar a partir de uma versão antiga falha", async () => {
     const it = await cat.createItem(actor, { name: `${tag} versão`, kind: "consumable" });
     const ok = await cat.updateItem(actor, it.id, { name: `${tag} versão 2`, kind: "consumable", version: it.version });

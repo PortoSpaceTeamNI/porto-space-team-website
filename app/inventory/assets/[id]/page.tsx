@@ -71,7 +71,7 @@ export default async function AssetPage({ params }: { params: Promise<{ id: stri
           </div>
         </Section>
         {reservations.length > 0 && (
-          <Section title="Reservas ativas">
+          <Section title="Reservas">
             <ReservationsList reservations={reservations} showQty={false} />
           </Section>
         )}

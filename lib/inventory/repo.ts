@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte, isNull, or, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { NotFoundError } from "./errors";
 import { todayLisbon } from "./rules";
@@ -24,35 +24,25 @@ export const getCategoryRow = (id: number) =>
 export const getReservationRow = (id: number) =>
   one(db.select().from(schema.invReservation).where(eq(schema.invReservation.id, id)).limit(1), "Reserva");
 
-/** Reservas ativas (não libertadas, não expiradas). */
-export const activeReservation = () => {
+/** Reservas por cumprir: a decorrer ou marcadas para mais tarde (não libertadas, não expiradas). */
+export const liveReservation = () => {
   const today = todayLisbon();
   return and(isNull(schema.invReservation.releasedAt), or(isNull(schema.invReservation.until), gte(schema.invReservation.until, today)));
 };
+/** Só as que estão a decorrer hoje. */
+export const activeReservation = () => and(liveReservation(), or(isNull(schema.invReservation.startsOn), lte(schema.invReservation.startsOn, todayLisbon())));
+/** As que já começaram primeiro, depois por data de início. */
+export const byStart = sql`${schema.invReservation.startsOn} ASC NULLS FIRST, ${schema.invReservation.id}`;
 
-export async function reservedOn(stockId: number): Promise<number> {
-  const [r] = await db
-    .select({ n: sql<number>`COALESCE(sum(${schema.invReservation.quantity}), 0)::float8` })
-    .from(schema.invReservation)
-    .where(and(eq(schema.invReservation.stockId, stockId), activeReservation()));
-  return Number(r?.n ?? 0);
+export async function liveReservationsOfAsset(assetId: number) {
+  return db.select().from(schema.invReservation).where(and(eq(schema.invReservation.assetId, assetId), liveReservation())).orderBy(byStart);
 }
 
-export async function activeReservationOfAsset(assetId: number) {
-  const [r] = await db
-    .select()
-    .from(schema.invReservation)
-    .where(and(eq(schema.invReservation.assetId, assetId), activeReservation()))
-    .orderBy(schema.invReservation.id)
-    .limit(1);
-  return r ?? null;
-}
-
-export async function activeReservationsOfStock(stockId: number) {
+export async function liveReservationsOfStock(stockId: number) {
   return db
     .select({ r: schema.invReservation, userName: schema.user.name })
     .from(schema.invReservation)
     .leftJoin(schema.user, eq(schema.user.id, schema.invReservation.userId))
-    .where(and(eq(schema.invReservation.stockId, stockId), activeReservation()))
-    .orderBy(schema.invReservation.id);
+    .where(and(eq(schema.invReservation.stockId, stockId), liveReservation()))
+    .orderBy(byStart);
 }

@@ -62,6 +62,7 @@ Confirma no `.env.local` se tens tudo o que está em [Variáveis de ambiente](#1
 | `bunx tsc --noEmit` | verificar tipos |
 | `bunx eslint app lib` | lint |
 | `bun test` | testes (interviews e inventory; os de integração com a BD são ignorados por omissão) |
+| `INV_DB_TESTS=1 bun --env-file=.env.local test --preload ./db/bun-server-only.ts lib/inventory/db.integration` | testes do inventário na base de dados; criam artigos «TESTE» e apagam-nos |
 | `bun run db:generate` | criar uma migração a partir de `db/schema.ts` |
 | `bun run db:migrate` | aplicar migrações |
 | `bun run db:studio` | ver a base de dados |
@@ -151,7 +152,7 @@ Cada pessoa só vê as secções a que tem [acesso](#8-contas-funções-e-permis
 | **Emails** | tudo o que foi enviado, falhou ou está agendado; reenviar |
 | **Notificações** | que caixas recebem cada aviso interno |
 | **Utilizadores** | convites, funções, remoção |
-| **Definições** | textos do site, marca e contactos, números e fotos da página inicial, acesso dos membros, acesso ao inventário, MCP |
+| **Definições** | textos do site, marca e contactos, números e fotos da página inicial, acesso dos membros, acesso ao inventário, impressora de etiquetas, MCP |
 
 ### Textos do site
 
@@ -206,10 +207,19 @@ Um departamento tem dois textos: o **curto**, que aparece no site, e o **de cand
 - **Movimentos:** receber, tirar, devolver, mover, contar, abater e emprestar. Cada um regista quem o fez.
 - **Códigos e QR:** etiquetas imprimíveis e leitura pela câmara. O prefixo diz o tipo: `L` local, `I` artigo, `S` stock, `A` unidade.
 - **Impressão de etiquetas:** na máquina da sala (Brother PT-E550W), a partir de qualquer telemóvel, ou pelo navegador. Ver abaixo.
-- **Reservas, plantas da sala, importação e exportação CSV.**
+- **Reservas** de parte de um lote ou de uma unidade, com datas de início e fim opcionais. Ver abaixo.
+- **Plantas da sala, importação e exportação CSV.**
 - **Pesquisa** em português e inglês, com sinónimos.
 
 **Quem entra:** contas do site com acesso ao inventário, contas "Só inventário" e **convidados**. Um convidado abre um link ou QR secreto e escolhe o seu nome na lista da Equipa. O link gere-se em Definições → Acesso ao inventário; gerar um novo anula o anterior e fecha as sessões abertas.
+
+**Reservas.** Fazem-se no lote ou na unidade; `/inventory/reservations` mostra todas, as que estão a decorrer e as próximas.
+
+- Sem data de início, começam já. Sem data de fim, duram até alguém as libertar. Os dias são inclusivos.
+- Uma unidade pode ter várias, desde que as datas não se cruzem. Num lote, o que conta é o máximo reservado ao mesmo tempo.
+- **Avisam, mas não bloqueiam:** tirar ou emprestar o que está reservado, agora ou para mais tarde, pede confirmação e fica no histórico.
+- Liberta quem a fez, o departamento ou projeto a que se destina, ou um admin.
+- O CSV exportado não leva datas: só inclui as reservas que estão a decorrer.
 
 **Imprimir na máquina da sala.** O site corre na Vercel e não chega à máquina por USB. Por isso, o PC da sala corre um programa pequeno, [`tools/print-agent`](tools/print-agent/README.md), que pergunta ao site de 10 em 10 segundos se há etiquetas na fila (`inv_print_job`), imprime-as e diz como correu. A chave dele cria-se em Definições → Impressora de etiquetas. Sem chave, a página Etiquetas só mostra a impressão pelo navegador. O QR das etiquetas aponta sempre para `portospaceteam.pt`, mesmo no preview.
 
@@ -279,7 +289,7 @@ app/
   admin/_actions/      server actions do painel, um ficheiro por assunto
   admin/_components/   peças comuns do painel (diálogos, listas ordenáveis…)
   inventory/           aplicação do inventário, com _actions e _components próprios
-  api/                 auth, cron, MCP, uploads, cancelar newsletter
+  api/                 auth, cron, MCP, uploads, cancelar newsletter, impressão de etiquetas
 components/            ui (shadcn), site, shared, form-fields
 db/                    schema.ts, migrations/, seeds
 i18n/                  configuração das línguas
@@ -293,6 +303,7 @@ lib/                   regras e acesso a dados
   inventory/           domínio do inventário
   mcp/                 ligação a assistentes
 messages/{pt,en}/      textos do site, um ficheiro por área
+tools/print-agent/     programa (Go) do PC da sala que imprime etiquetas; não corre na Vercel
 proxy.ts               encaminhamento das línguas
 ```
 
@@ -394,13 +405,15 @@ Os valores estão na Vercel (Settings → Environment Variables). O modelo está
 
 **Antes de publicar pela primeira vez:**
 
-- [ ] Pôr em **Production** todas as variáveis da tabela acima, incluindo `CRON_SECRET`. As que lá estão são do site antigo.
-- [ ] Confirmar que `BETTER_AUTH_URL` é o endereço final.
+- [ ] Pôr em **Production** as variáveis que lá faltam: `PST_DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, `BLOB_PRIVATE_READ_WRITE_TOKEN`, `OWNER_EMAIL`, `EMAIL_NOTIFY_TO` e `CRON_SECRET`. Sem a primeira, o site novo tenta usar a `DATABASE_URL` do site antigo (Mongo) e não arranca.
+- [ ] Confirmar as que já lá estão, vindas do site antigo: `BETTER_AUTH_URL` (tem de ser o endereço final), `BETTER_AUTH_SECRET`, `RESEND_API_KEY` e `EMAIL_FROM`.
 - [ ] Decidir se a produção usa a mesma base de dados do preview.
 - [ ] Aplicar as migrações na base de dados de produção.
 - [ ] Confirmar o limite diário real do Resend.
 
-Depois, abrir um Pull Request para `main` e fazer o merge. A seguir, confirmar que o cron aparece em Settings → Cron Jobs e testar entrada no painel, candidatura, contacto e recuperação de palavra-passe.
+Depois, abrir um Pull Request para `main` e fazer o merge. A seguir, confirmar que o cron aparece em Settings → Cron Jobs e testar entrada no painel, candidatura, contacto e recuperação de palavra-passe. No PC da sala, trocar o `PST_URL` do programa de etiquetas para o endereço de produção.
+
+Depois de estar tudo bem, apagar as variáveis do site antigo: `DATABASE_URL`, `DB_NAME`, `PINATA_*`, `NEXT_PUBLIC_PINATA_GATEWAY_URL` e `NEXT_PUBLIC_APP_URL`.
 
 **Se correr mal:** Vercel → Deployments → *Instant Rollback* repõe a versão anterior em segundos. Não desfaz alterações à base de dados.
 

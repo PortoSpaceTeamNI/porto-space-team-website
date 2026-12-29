@@ -4,22 +4,22 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowDownToLine, ArrowRightLeft, ArrowUpFromLine, ClipboardCheck, Lock, Trash2, Bookmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { adjust, giveBack, move, take, writeOff } from "../../_actions/stock";
 import { reserve } from "../../_actions/reservations";
 import { canEdit, type Owner } from "@/lib/inventory/ownership";
 import { fmtQty } from "@/lib/inventory/quantity";
+import { periodText } from "@/lib/inventory/rules";
 import type { ReservationRow, StockRow } from "@/lib/inventory/queries";
 import type { InvCountState } from "@/db/schema";
 import { ActionSheet, FormRow } from "../action-sheet";
 import { qtyText } from "../badges";
-import { dayInLisbon } from "../format";
 import { useInventory } from "../inventory-context";
 import { COUNT_STATE_LABELS } from "../labels";
 import { NativeSelect } from "../native-select";
 import { LocationSelect, PurposeSelect, decodePurpose } from "../purpose-select";
 import { parseQtyText, QuantityInput } from "../quantity-input";
+import { NO_DATES, ReserveDates } from "../reserve-dates";
 import { useRun } from "../use-run";
 
 type Mode = "take" | "return" | "move" | "adjust" | "writeoff" | "reserve";
@@ -73,7 +73,7 @@ function StockSheet({ mode, stock, reservations, uncounted, onClose }: { mode: M
   const [reservationId, setReservationId] = useState("");
   const [toLocation, setToLocation] = useState("");
   const [state, setState] = useState<InvCountState>(stock.countState === "uncounted" ? "exact" : stock.countState);
-  const [until, setUntil] = useState("");
+  const [dates, setDates] = useState(NO_DATES);
   const n = parseQtyText(qty);
   const close = () => onClose();
   const { projectId, departmentId } = decodePurpose(purpose);
@@ -110,7 +110,7 @@ function StockSheet({ mode, stock, reservations, uncounted, onClose }: { mode: M
       case "writeoff":
         return run((o) => writeOff({ stockId: stock.id, quantity, note: note.trim(), overrideReserved: o }), { success: "Abatido.", onOk: close });
       case "reserve":
-        return run(() => reserve({ stockId: stock.id, quantity, projectId, departmentId, note: note.trim(), until: until || null }), { success: "Reservado.", onOk: close });
+        return run(() => reserve({ stockId: stock.id, quantity, projectId, departmentId, note: note.trim(), startsOn: dates.startsOn || null, until: dates.until || null }), { success: "Reservado.", onOk: close });
     }
   }
 
@@ -150,14 +150,10 @@ function StockSheet({ mode, stock, reservations, uncounted, onClose }: { mode: M
         )}
         {mode === "take" && reservations.length > 0 && (
           <FormRow label="Usar uma reserva" htmlFor="res" hint="Tirar de uma reserva gasta-a.">
-            <NativeSelect id="res" value={reservationId} onChange={(e) => setReservationId(e.target.value)} placeholder="Não usar reserva" options={reservations.map((r) => ({ value: r.id, label: `${r.label}: ${fmtQty(r.quantity)} — ${r.note}` }))} />
+            <NativeSelect id="res" value={reservationId} onChange={(e) => setReservationId(e.target.value)} placeholder="Não usar reserva" options={reservations.map((r) => ({ value: r.id, label: `${r.label}: ${fmtQty(r.quantity)} — ${r.note}${r.upcoming ? ` (${periodText(r)})` : ""}` }))} />
           </FormRow>
         )}
-        {mode === "reserve" && (
-          <FormRow label="Reservado até (opcional)" htmlFor="until">
-            <Input id="until" type="date" min={dayInLisbon()} value={until} onChange={(e) => setUntil(e.target.value)} className="h-11" />
-          </FormRow>
-        )}
+        {mode === "reserve" && <ReserveDates value={dates} onChange={setDates} />}
         <FormRow label={mode === "reserve" ? "Para quê? (obrigatório)" : mode === "writeoff" ? "Motivo (obrigatório)" : "Nota (opcional)"} htmlFor="note">
           <Textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500} />
         </FormRow>

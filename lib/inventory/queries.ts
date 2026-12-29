@@ -2,14 +2,14 @@ import "server-only";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { InvAsset, InvCategory, InvItem, InvLocation, InvMovement, InvReservation, InvRoomMap, InvStock } from "@/db/schema";
-import { codePath, parseCode, type CodeKind } from "./codes";
+import { codePath, formatCode, parseCode, type CodeKind } from "./codes";
 import { loadRefs, type Refs } from "./context";
 import { exportCsv, type ExportRow } from "./export";
 import { canEdit, canRelease, type Actor } from "./ownership";
-import { activeReservation } from "./repo";
+import { activeReservation, byStart, liveReservation } from "./repo";
 import { makeDoc, parseQuery, queryIsEmpty, rank, searchItems, type SearchableItem } from "./search";
 import { ancestors, pathLabel, subtreeIds, type TreeNode } from "./tree";
-import { todayLisbon } from "./rules";
+import { isActive, todayLisbon } from "./rules";
 
 /**
  * Leituras para a UI (fase 2). Todas devolvem objetos simples e serializáveis
@@ -133,21 +133,55 @@ async function assetRows(where: ReturnType<typeof eq> | ReturnType<typeof inArra
   });
 }
 
-export type ReservationRow = InvReservation & { userName: string | null; label: string; canRelease: boolean };
+export type ReservationRow = InvReservation & {
+  userName: string | null;
+  label: string;
+  canRelease: boolean;
+  /** Ainda não começou. */
+  upcoming: boolean;
+  /** Só na página com todas as reservas. */
+  item?: { name: string; code: string; href: string; where: string | null };
+};
 
-async function activeReservationRows(where: ReturnType<typeof eq>, actor: Actor | null, refs: Refs): Promise<ReservationRow[]> {
+const reservationRow = (r: InvReservation, userName: string | null, actor: Actor | null, refs: Refs): ReservationRow => ({
+  ...r,
+  userName,
+  label: r.departmentId ? (refs.departments.find((d) => d.id === r.departmentId)?.name ?? "?") : r.projectId ? (refs.projects.find((p) => p.id === r.projectId)?.code ?? "?") : "a equipa",
+  canRelease: !!actor && canRelease(actor, r),
+  upcoming: !isActive(r),
+});
+
+/** Reservas por cumprir (a decorrer e marcadas para mais tarde). */
+async function liveReservationRows(where: ReturnType<typeof eq>, actor: Actor | null, refs: Refs): Promise<ReservationRow[]> {
   const r = await db
     .select({ r: schema.invReservation, userName: schema.user.name })
     .from(schema.invReservation)
     .leftJoin(schema.user, eq(schema.user.id, schema.invReservation.userId))
-    .where(and(where, activeReservation()))
-    .orderBy(asc(schema.invReservation.id));
-  return r.map((x) => ({
-    ...x.r,
-    userName: x.userName,
-    label: x.r.departmentId ? (refs.departments.find((d) => d.id === x.r.departmentId)?.name ?? "?") : x.r.projectId ? (refs.projects.find((p) => p.id === x.r.projectId)?.code ?? "?") : "a equipa",
-    canRelease: !!actor && canRelease(actor, x.r),
-  }));
+    .where(and(where, liveReservation()))
+    .orderBy(byStart);
+  return r.map((x) => reservationRow(x.r, x.userName, actor, refs));
+}
+
+/** Todas as reservas por cumprir, com o artigo e o sítio. */
+export async function listReservations(actor: Actor): Promise<ReservationRow[]> {
+  const [refs, locs, r] = await Promise.all([
+    loadRefs(),
+    listLocations(),
+    db
+      .select({ r: schema.invReservation, userName: schema.user.name, itemName: schema.invItem.name, stockLoc: schema.invStock.locationId, assetLoc: schema.invAsset.locationId })
+      .from(schema.invReservation)
+      .innerJoin(schema.invItem, eq(schema.invItem.id, schema.invReservation.itemId))
+      .leftJoin(schema.invStock, eq(schema.invStock.id, schema.invReservation.stockId))
+      .leftJoin(schema.invAsset, eq(schema.invAsset.id, schema.invReservation.assetId))
+      .leftJoin(schema.user, eq(schema.user.id, schema.invReservation.userId))
+      .where(liveReservation())
+      .orderBy(byStart),
+  ]);
+  return r.map((x) => {
+    const loc = x.stockLoc ?? x.assetLoc;
+    const [kind, id] = x.r.assetId != null ? (["A", x.r.assetId] as const) : (["S", x.r.stockId!] as const);
+    return { ...reservationRow(x.r, x.userName, actor, refs), item: { name: x.itemName, code: formatCode(kind, id), href: codePath(kind, id), where: loc != null ? pathLabel(locs, loc) : null } };
+  });
 }
 
 export type MovementRow = InvMovement & { userName: string | null; itemName: string };
@@ -177,7 +211,7 @@ export async function getStockDetail(actor: Actor | null, id: number) {
   const [item] = await db.select().from(schema.invItem).where(eq(schema.invItem.id, stock.itemId));
   const [movements, reservations] = await Promise.all([
     listMovements({ stockId: id, limit: 30 }),
-    activeReservationRows(eq(schema.invReservation.stockId, id), actor, refs),
+    liveReservationRows(eq(schema.invReservation.stockId, id), actor, refs),
   ]);
   return { stock, item, location: locs.find((l) => l.id === stock.locationId) ?? null, movements, reservations, canEdit: !!actor && canEdit(actor, { projectId: stock.ownerProjectId, departmentId: stock.ownerDepartmentId }) };
 }
@@ -189,7 +223,7 @@ export async function getAssetDetail(actor: Actor | null, id: number) {
   const [item] = await db.select().from(schema.invItem).where(eq(schema.invItem.id, asset.itemId));
   const [movements, reservations, loans] = await Promise.all([
     listMovements({ assetId: id, limit: 30 }),
-    activeReservationRows(eq(schema.invReservation.assetId, id), actor, refs),
+    liveReservationRows(eq(schema.invReservation.assetId, id), actor, refs),
     db
       .select({ l: schema.invLoan, userName: schema.user.name })
       .from(schema.invLoan)
@@ -313,7 +347,7 @@ export async function getItemDetail(actor: Actor | null, id: number) {
     stockRows(eq(schema.invStock.itemId, id), locs),
     assetRows(eq(schema.invAsset.itemId, id), locs),
     listMovements({ itemId: id, limit: 30 }),
-    activeReservationRows(eq(schema.invReservation.itemId, id), actor, refs),
+    liveReservationRows(eq(schema.invReservation.itemId, id), actor, refs),
   ]);
   return { item: summary, stock, assets, movements, reservations, canEdit: !!actor && canEdit(actor, { projectId: item.ownerProjectId, departmentId: item.ownerDepartmentId }) };
 }
@@ -368,7 +402,8 @@ export async function exportInventoryCsv(): Promise<string> {
   ]);
   const today = todayLisbon();
   const res = await db.select().from(schema.invReservation).where(and(isNull(schema.invReservation.releasedAt)));
-  const live = res.filter((r) => r.until == null || r.until >= today);
+  // o CSV não leva datas: só saem as que estão a decorrer
+  const live = res.filter((r) => isActive(r, today));
   const byItem = new Map(items.map((i) => [i.id, i]));
   const ownerStr = (o: { ownerProjectId: number | null; ownerDepartmentId: string | null }) => {
     if (o.ownerDepartmentId) {

@@ -34,9 +34,10 @@ export function combinedState(a: SQL, b: SQL): SQL {
                    ELSE 'exact' END)::inv_count_state`;
 }
 
-/** Soma das reservas ativas de um lote (expressão SQL correlacionada). */
+/** Soma das reservas a decorrer hoje num lote (expressão SQL correlacionada). */
 export function reservedOnStock(stockIdCol: SQL, today: string): SQL {
   return sql`COALESCE((SELECT sum(r.quantity) FROM inv_reservation r
       WHERE r.stock_id = ${stockIdCol} AND r.released_at IS NULL
+        AND (r.starts_on IS NULL OR r.starts_on <= ${today}::date)
         AND (r.until IS NULL OR r.until >= ${today}::date)), 0)`;
 }

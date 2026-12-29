@@ -1,0 +1,2 @@
+ALTER TABLE "inv_reservation" ADD COLUMN "starts_on" date;--> statement-breakpoint
+ALTER TABLE "inv_reservation" ADD CONSTRAINT "inv_reservation_dates" CHECK ("inv_reservation"."starts_on" <= "inv_reservation"."until");

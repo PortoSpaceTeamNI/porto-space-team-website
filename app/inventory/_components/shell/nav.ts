@@ -1,4 +1,4 @@
-import { Boxes, Home, MapPin, Map as MapIcon, HandHelping, ScanLine, Tags, Upload, type LucideIcon } from "lucide-react";
+import { Bookmark, Boxes, Home, MapPin, Map as MapIcon, HandHelping, ScanLine, Tags, Upload, type LucideIcon } from "lucide-react";
 import type { Permission } from "@/lib/authz";
 
 /**
@@ -23,6 +23,7 @@ export const INVENTORY_NAV: InventoryNavItem[] = [
   { href: "/inventory/locations", label: "Localizações", icon: MapPin, permission: "inventory:read" },
   { href: "/inventory/map", label: "Mapa", icon: MapIcon, permission: "inventory:read" },
   { href: "/inventory/loans", label: "Empréstimos", icon: HandHelping, permission: "inventory:read" },
+  { href: "/inventory/reservations", label: "Reservas", icon: Bookmark, permission: "inventory:read" },
   { href: "/inventory/scan", label: "Ler código", icon: ScanLine, permission: "inventory:read", tab: 2 },
   { href: "/inventory/print", label: "Etiquetas", icon: Tags, permission: "inventory:write" },
   { href: "/inventory/import", label: "Importar", icon: Upload, permission: "inventory:admin" },

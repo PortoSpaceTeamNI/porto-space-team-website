@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createAssets } from "../../_actions/assets";
 import type { AssetRow, ReservationRow } from "@/lib/inventory/queries";
+import { periodText } from "@/lib/inventory/rules";
 import type { InvAssetStatus } from "@/db/schema";
 import { ActionSheet, FormRow } from "../action-sheet";
 import { AssetStatusBadge } from "../badges";
@@ -54,7 +55,7 @@ export function AssetsList({ itemId, assets, reservations }: { itemId: number; a
                     </p>
                   )}
                   {a.condition && <p className="text-xs text-muted-foreground">Condição: {a.condition}</p>}
-                  {res.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-400">Reservada: {res.map((r) => r.label).join(", ")}</p>}
+                  {res.length > 0 && <p className="text-xs text-amber-700 dark:text-amber-400">Reservada: {res.map((r) => [r.label, periodText(r)].filter(Boolean).join(" ")).join("; ")}</p>}
                 </div>
                 <AssetStatusBadge status={a.status} />
               </div>

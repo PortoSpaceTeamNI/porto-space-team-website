@@ -16,6 +16,7 @@ import { useInventory } from "../inventory-context";
 import { ASSET_STATUS_LABELS, EDITABLE_ASSET_STATUSES } from "../labels";
 import { NativeSelect } from "../native-select";
 import { LocationSelect, PurposeSelect, decodePurpose, encodePurpose } from "../purpose-select";
+import { NO_DATES, ReserveDates } from "../reserve-dates";
 import { useRun } from "../use-run";
 
 type Mode = "borrow" | "return" | "edit" | "reserve";
@@ -62,7 +63,7 @@ function AssetSheet({ mode, asset, onClose }: { mode: Mode; asset: AssetRow; onC
   const [condition, setCondition] = useState(asset.condition);
   const [serial, setSerial] = useState(asset.serial);
   const [notes, setNotes] = useState(asset.notes);
-  const [until, setUntil] = useState("");
+  const [dates, setDates] = useState(NO_DATES);
   const { projectId, departmentId } = decodePurpose(purpose);
 
   const title = { borrow: "Emprestar", return: "Devolver unidade", edit: "Editar unidade", reserve: "Reservar unidade" }[mode];
@@ -86,7 +87,7 @@ function AssetSheet({ mode, asset, onClose }: { mode: Mode; asset: AssetRow; onC
           { success: "Unidade guardada.", onOk: onClose },
         );
       case "reserve":
-        return run(() => reserve({ assetId: asset.id, projectId, departmentId, note: note.trim(), until: until || null }), { success: "Reservada.", onOk: onClose });
+        return run(() => reserve({ assetId: asset.id, projectId, departmentId, note: note.trim(), startsOn: dates.startsOn || null, until: dates.until || null }), { success: "Reservada.", onOk: onClose });
     }
   }
 
@@ -122,9 +123,7 @@ function AssetSheet({ mode, asset, onClose }: { mode: Mode; asset: AssetRow; onC
             <FormRow label="Para quem (projeto / departamento)" htmlFor="purpose">
               <PurposeSelect id="purpose" value={purpose} onChange={setPurpose} />
             </FormRow>
-            <FormRow label="Reservada até (opcional)" htmlFor="until">
-              <Input id="until" type="date" min={dayInLisbon()} value={until} onChange={(e) => setUntil(e.target.value)} className="h-11" />
-            </FormRow>
+            <ReserveDates value={dates} onChange={setDates} />
           </>
         )}
         {mode === "edit" && (
