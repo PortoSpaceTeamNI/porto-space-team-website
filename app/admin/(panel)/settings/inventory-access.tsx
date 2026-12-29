@@ -121,7 +121,7 @@ export function InventoryAccess({ users, invites, guest, google }: { users: InvA
         <div className="space-y-2">
           <h3 className="text-sm font-medium text-muted-foreground">Convidados (convite pendente) · {invites.length}</h3>
           {invites.map((i) => (
-            <Card key={i.id} className="flex flex-wrap items-center gap-3 p-3">
+            <Card key={i.id} className="flex flex-row flex-wrap items-center gap-3 p-3">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 truncate text-sm font-medium">{i.email} <Badge variant="secondary">Convidado</Badge></div>
                 <div className="text-xs text-muted-foreground">Expira a {new Date(i.expiresAt).toLocaleDateString("pt-PT", { timeZone: "Europe/Lisbon" })}</div>
@@ -143,7 +143,7 @@ export function InventoryAccess({ users, invites, guest, google }: { users: InvA
         </h3>
         {users.length === 0 && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Ainda ninguém tem acesso.</p>}
         {[...users].sort((x, y) => Number(y.siteUser) - Number(x.siteUser) || x.name.localeCompare(y.name)).map((u) => (
-          <Card key={u.id} className="flex flex-wrap items-center gap-3 p-3">
+          <Card key={u.id} className="flex flex-row flex-wrap items-center gap-3 p-3">
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">{u.name}</div>
               <div className="truncate text-xs text-muted-foreground">{u.email}</div>

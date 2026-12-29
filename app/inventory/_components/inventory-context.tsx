@@ -76,7 +76,7 @@ export function useInventory() {
       const why = inventoryDenied(who, p);
       if (!why) return fn();
       if (who === "viewer") return ask();
-      toast.error(why, who === "google" ? { duration: 8000, action: { label: "Entrar com conta do site", onClick: () => router.push(signInHref("&switch=1")) } } : undefined);
+      toast.error(why, who === "google" ? { duration: 8000, action: { label: "Mudar de conta", onClick: () => router.push(signInHref("&switch=1")) } } : undefined);
     },
   };
 }

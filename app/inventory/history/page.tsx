@@ -33,8 +33,8 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
       <PageHead eyebrow="Inventário" title="Histórico" description="Tudo o que se fez no inventário e quem o fez. Só Admin e Superadmin veem esta página." />
       <form action="/inventory/history" className="mb-4 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]" key={JSON.stringify(query)}>
         <Input name="q" defaultValue={sp.q ?? ""} placeholder="Nome, email ou artigo…" aria-label="Pesquisar no histórico" className="h-11 text-base md:text-sm" />
-        <NativeSelect name="tipo" aria-label="Tipo de ação" defaultValue={group ?? ""} placeholder="Todas as ações" options={HISTORY_GROUPS.map((g) => ({ value: g.key, label: g.label }))} />
-        <NativeSelect name="conta" aria-label="Tipo de conta" defaultValue={account ?? ""} placeholder="Todas as contas" options={(Object.keys(ACCOUNT_LABELS) as HistoryAccount[]).map((k) => ({ value: k, label: ACCOUNT_LABELS[k] }))} />
+        <NativeSelect className="md:h-11" name="tipo" aria-label="Tipo de ação" defaultValue={group ?? ""} placeholder="Todas as ações" options={HISTORY_GROUPS.map((g) => ({ value: g.key, label: g.label }))} />
+        <NativeSelect className="md:h-11" name="conta" aria-label="Tipo de conta" defaultValue={account ?? ""} placeholder="Todas as contas" options={(Object.keys(ACCOUNT_LABELS) as HistoryAccount[]).map((k) => ({ value: k, label: ACCOUNT_LABELS[k] }))} />
         <Button type="submit" variant="outline" className="h-11">
           <Search /> Filtrar
         </Button>

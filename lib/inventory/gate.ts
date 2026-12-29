@@ -19,7 +19,7 @@ export function inventoryOffers(who: InventoryWho, p: Permission): boolean {
 
 export const LOGIN_NEEDED = "Para fazer isto tens de entrar: com a conta do site ou com o Google.";
 export const SITE_ACCOUNT_NEEDED =
-  "Para editar o inventário tens de entrar com uma conta do site. Com o Google podes tirar, devolver, mover, pedir emprestado e reservar.";
+  "Para editar tens de entrar com uma conta do site. Com o Google só podes tirar, devolver, mover, pedir emprestado e reservar.";
 
 /** Porque é que não pode (null = pode). */
 export function inventoryDenied(who: InventoryWho, p: Permission): string | null {
