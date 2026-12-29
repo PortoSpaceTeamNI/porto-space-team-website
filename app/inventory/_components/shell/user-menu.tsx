@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { LayoutDashboard, LogOut, Moon, Sun, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -22,7 +21,6 @@ import { useInventory, useSignInHref } from "../inventory-context";
 export function UserMenu() {
   const { user, who } = useInventory();
   const signInHref = useSignInHref();
-  const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const initials = user.name
     .split(" ")
@@ -34,7 +32,7 @@ export function UserMenu() {
   if (who === "viewer")
     return (
       <Button asChild size="sm" className="h-10 rounded-full px-4">
-        <Link href={signInHref()}>Entrar</Link>
+        <a href={signInHref()}>Entrar</a>
       </Button>
     );
 
@@ -79,8 +77,7 @@ export function UserMenu() {
           className="min-h-11"
           onClick={async () => {
             await authClient.signOut();
-            router.push("/inventory/sign-in");
-            router.refresh();
+            window.location.assign("/inventory/sign-in");
           }}
         >
           <LogOut /> Terminar sessão

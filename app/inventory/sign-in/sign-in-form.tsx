@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,6 @@ import { ResendVerificationButton } from "../../admin/(auth)/_components/resend-
 type ErrorKind = "invalid" | "unverified" | "unapproved" | "other";
 
 export function SignInForm({ next }: { next: string }) {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -44,8 +42,8 @@ export function SignInForm({ next }: { next: string }) {
       setLoading(false);
       return;
     }
-    router.push(next);
-    router.refresh();
+    // carregamento completo: a moldura do inventário tem de saber quem entrou
+    window.location.assign(next);
   }
 
   return (

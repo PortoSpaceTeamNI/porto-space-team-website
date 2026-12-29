@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,7 +26,10 @@ export type InventoryContextValue = {
 type Ask = () => void;
 const Ctx = createContext<(InventoryContextValue & { ask: Ask }) | null>(null);
 
-/** Página de entrada que volta a onde a pessoa estava. */
+/**
+ * Página de entrada que volta a onde a pessoa estava. Abrir sempre com carregamento completo (<a> ou
+ * `window.location`, nunca <Link>): a moldura de /inventory é a mesma e ficaria por trás, com o pop-up aberto.
+ */
 export function useSignInHref() {
   const pathname = usePathname();
   const q = useSearchParams().toString();
@@ -49,7 +52,7 @@ export function InventoryProvider({ value, children }: { value: InventoryContext
           </DialogHeader>
           <DialogFooter>
             <Button asChild className="h-11">
-              <Link href={signInHref()}>Entrar</Link>
+              <a href={signInHref()} onClick={() => setAsking(false)}>Entrar</a>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -62,7 +65,6 @@ export function InventoryProvider({ value, children }: { value: InventoryContext
 export function useInventory() {
   const v = useContext(Ctx);
   if (!v) throw new Error("useInventory fora de <InventoryProvider>");
-  const router = useRouter();
   const signInHref = useSignInHref();
   const { who, ask } = v;
   return {
@@ -76,7 +78,7 @@ export function useInventory() {
       const why = inventoryDenied(who, p);
       if (!why) return fn();
       if (who === "viewer") return ask();
-      toast.error(why, who === "google" ? { duration: 8000, action: { label: "Mudar de conta", onClick: () => router.push(signInHref("&switch=1")) } } : undefined);
+      toast.error(why, who === "google" ? { duration: 8000, action: { label: "Mudar de conta", onClick: () => window.location.assign(signInHref("&switch=1")) } } : undefined);
     },
   };
 }
