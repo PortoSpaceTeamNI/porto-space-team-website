@@ -1,0 +1,18 @@
+# Programa de impressão de etiquetas para o PC da sala (Ubuntu). Ver README.md.
+#   cp .env.example .env   # e preencher
+#   docker compose up -d --build
+services:
+  print-agent:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PRINTER_DEVICE: ${PRINTER_DEVICE:-/dev/usb/lp0}
+    # A máquina tem de estar ligada por USB quando isto arranca.
+    devices:
+      - ${PRINTER_DEVICE:-/dev/usb/lp0}:${PRINTER_DEVICE:-/dev/usb/lp0}
+    # O dispositivo pertence ao grupo "lp" (gid 7 no Ubuntu).
+    group_add:
+      - "7"
+    logging:
+      options: { max-size: "5m", max-file: "2" }

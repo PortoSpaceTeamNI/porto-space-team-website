@@ -1,0 +1,22 @@
+name: print-agent
+on:
+  push:
+    paths: ["tools/print-agent/**", ".github/workflows/print-agent.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/print-agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tools/print-agent/go.mod
+          cache-dependency-path: tools/print-agent/go.sum
+      - run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: docker build -t print-agent .
