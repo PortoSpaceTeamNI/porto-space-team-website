@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { giveBackAsset } from "../../_actions/assets";
+import { useInventory } from "../inventory-context";
 import { fmtDay } from "../part-b/format";
 import { locationOptions } from "../part-b/location-options";
 import { Picker } from "../part-b/picker";
@@ -26,6 +27,7 @@ export function LoansBoard({ loans, me, canWrite, locations }: { loans: LoanRow[
   const [where, setWhere] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const { pending, run } = useRun();
+  const { gate } = useInventory();
 
   const groups = useMemo(() => {
     const shown = loans.filter((l) => !mine || l.userId === me);
@@ -55,8 +57,12 @@ export function LoansBoard({ loans, me, canWrite, locations }: { loans: LoanRow[
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Switch id="mine" checked={mine} onCheckedChange={setMine} />
-          <Label htmlFor="mine" className="min-h-11 items-center">Só os meus</Label>
+          {me && (
+            <>
+              <Switch id="mine" checked={mine} onCheckedChange={setMine} />
+              <Label htmlFor="mine" className="min-h-11 items-center">Só os meus</Label>
+            </>
+          )}
           {overdue > 0 && (
             <Badge variant="destructive">
               <AlertTriangle /> {overdue} em atraso
@@ -84,7 +90,7 @@ export function LoansBoard({ loans, me, canWrite, locations }: { loans: LoanRow[
         groups.map((g) => (
           <section key={g.key} className="surface overflow-hidden" aria-label={`Empréstimos de ${g.name}`}>
             <h2 className="flex items-center gap-2 border-b bg-muted/40 px-4 py-2.5 text-sm font-semibold">
-              <User className="size-4 text-primary" /> {g.name} {g.key === me && <Badge variant="secondary">tu</Badge>}
+              <User className="size-4 text-primary" /> {g.name} {me !== "" && g.key === me && <Badge variant="secondary">tu</Badge>}
               <span className="ml-auto text-xs font-normal text-muted-foreground">{g.rows.length}</span>
             </h2>
             <ul className="divide-y">
@@ -105,7 +111,7 @@ export function LoansBoard({ loans, me, canWrite, locations }: { loans: LoanRow[
                   </Link>
                   {l.overdue && <AlertTriangle className="size-4 shrink-0 text-destructive" aria-label="Em atraso" />}
                   {canWrite && (
-                    <Button type="button" variant="outline" className="h-11" onClick={() => setReturning(l)}>
+                    <Button type="button" variant="outline" className="h-11" onClick={() => gate("inventory:write", () => setReturning(l))}>
                       <Undo2 /> Devolver
                     </Button>
                   )}

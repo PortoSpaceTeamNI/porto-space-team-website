@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { InvAsset, InvCategory, InvItem, InvLocation, InvMovement, InvReservation, InvRoomMap, InvStock } from "@/db/schema";
 import { codePath, formatCode, parseCode, type CodeKind } from "./codes";
+import { peopleMask } from "./access";
 import { loadRefs, type Refs } from "./context";
 import { exportCsv, type ExportRow } from "./export";
 import { canEdit, canRelease, type Actor } from "./ownership";
@@ -121,7 +122,8 @@ async function assetRows(where: ReturnType<typeof eq> | ReturnType<typeof inArra
         .leftJoin(schema.user, eq(schema.user.id, schema.invLoan.userId))
         .where(and(inArray(schema.invLoan.assetId, r.map((x) => x.a.id)), isNull(schema.invLoan.returnedAt)))
     : [];
-  const loans = new Map(open.map((l) => [l.assetId, l]));
+  const mask = await peopleMask();
+  const loans = new Map(open.map((l) => [l.assetId, mask(l)]));
   return r.map((x) => {
     const l = loans.get(x.a.id);
     return {
@@ -143,9 +145,9 @@ export type ReservationRow = InvReservation & {
   item?: { name: string; code: string; href: string; where: string | null };
 };
 
-const reservationRow = (r: InvReservation, userName: string | null, actor: Actor | null, refs: Refs): ReservationRow => ({
-  ...r,
-  userName,
+type Mask = Awaited<ReturnType<typeof peopleMask>>;
+const reservationRow = (r: InvReservation, userName: string | null, actor: Actor | null, refs: Refs, mask: Mask): ReservationRow => ({
+  ...mask({ ...r, userName }),
   label: r.departmentId ? (refs.departments.find((d) => d.id === r.departmentId)?.name ?? "?") : r.projectId ? (refs.projects.find((p) => p.id === r.projectId)?.code ?? "?") : "a equipa",
   canRelease: !!actor && canRelease(actor, r),
   upcoming: !isActive(r),
@@ -159,12 +161,14 @@ async function liveReservationRows(where: ReturnType<typeof eq>, actor: Actor | 
     .leftJoin(schema.user, eq(schema.user.id, schema.invReservation.userId))
     .where(and(where, liveReservation()))
     .orderBy(byStart);
-  return r.map((x) => reservationRow(x.r, x.userName, actor, refs));
+  const mask = await peopleMask();
+  return r.map((x) => reservationRow(x.r, x.userName, actor, refs, mask));
 }
 
 /** Todas as reservas por cumprir, com o artigo e o sítio. */
 export async function listReservations(actor: Actor): Promise<ReservationRow[]> {
-  const [refs, locs, r] = await Promise.all([
+  const [mask, refs, locs, r] = await Promise.all([
+    peopleMask(),
     loadRefs(),
     listLocations(),
     db
@@ -180,7 +184,7 @@ export async function listReservations(actor: Actor): Promise<ReservationRow[]> 
   return r.map((x) => {
     const loc = x.stockLoc ?? x.assetLoc;
     const [kind, id] = x.r.assetId != null ? (["A", x.r.assetId] as const) : (["S", x.r.stockId!] as const);
-    return { ...reservationRow(x.r, x.userName, actor, refs), item: { name: x.itemName, code: formatCode(kind, id), href: codePath(kind, id), where: loc != null ? pathLabel(locs, loc) : null } };
+    return { ...reservationRow(x.r, x.userName, actor, refs, mask), item: { name: x.itemName, code: formatCode(kind, id), href: codePath(kind, id), where: loc != null ? pathLabel(locs, loc) : null } };
   });
 }
 
@@ -201,7 +205,8 @@ export async function listMovements(f: { itemId?: number; assetId?: number; stoc
     .where(conds.length ? and(...conds) : undefined)
     .orderBy(desc(schema.invMovement.at), desc(schema.invMovement.id))
     .limit(Math.min(f.limit ?? 100, 1000));
-  return r.map((x) => ({ ...x.m, userName: x.userName, itemName: x.itemName }));
+  const mask = await peopleMask();
+  return r.map((x) => ({ ...mask({ ...x.m, userName: x.userName }), itemName: x.itemName }));
 }
 
 export async function getStockDetail(actor: Actor | null, id: number) {
@@ -221,7 +226,8 @@ export async function getAssetDetail(actor: Actor | null, id: number) {
   const [asset] = await assetRows(eq(schema.invAsset.id, id), locs);
   if (!asset) return null;
   const [item] = await db.select().from(schema.invItem).where(eq(schema.invItem.id, asset.itemId));
-  const [movements, reservations, loans] = await Promise.all([
+  const [mask, movements, reservations, loans] = await Promise.all([
+    peopleMask(),
     listMovements({ assetId: id, limit: 30 }),
     liveReservationRows(eq(schema.invReservation.assetId, id), actor, refs),
     db
@@ -232,7 +238,7 @@ export async function getAssetDetail(actor: Actor | null, id: number) {
       .orderBy(desc(schema.invLoan.takenAt))
       .limit(30),
   ]);
-  return { asset, item, movements, reservations, loans: loans.map((x) => ({ ...x.l, userName: x.userName })), canEdit: !!actor && canEdit(actor, { projectId: asset.ownerProjectId, departmentId: asset.ownerDepartmentId }) };
+  return { asset, item, movements, reservations, loans: loans.map((x) => mask({ ...x.l, userName: x.userName })), canEdit: !!actor && canEdit(actor, { projectId: asset.ownerProjectId, departmentId: asset.ownerDepartmentId }) };
 }
 
 /** Empréstimos abertos ("quem tem o quê"). */
@@ -246,7 +252,8 @@ export async function listOpenLoans(opts: { userId?: string } = {}) {
     .leftJoin(schema.user, eq(schema.user.id, schema.invLoan.userId))
     .where(and(isNull(schema.invLoan.returnedAt), opts.userId ? eq(schema.invLoan.userId, opts.userId) : undefined))
     .orderBy(asc(schema.invLoan.takenAt));
-  return r.map((x) => ({ ...x.l, userName: x.userName, itemName: x.itemName, itemId: x.itemId, overdue: !!x.l.dueAt && x.l.dueAt < now }));
+  const mask = await peopleMask();
+  return r.map((x) => ({ ...mask({ ...x.l, userName: x.userName }), itemName: x.itemName, itemId: x.itemId, overdue: !!x.l.dueAt && x.l.dueAt < now }));
 }
 
 /* ------------------------------- artigos ------------------------------- */

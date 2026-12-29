@@ -1,4 +1,5 @@
 import "server-only";
+import { peopleMask } from "./access";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { InvPrintJob } from "@/db/schema";
@@ -54,7 +55,8 @@ export async function recentPrintJobs(limit = 12): Promise<PrintJobRow[]> {
     // primeiro o que ainda está por sair, depois o mais recente
     .orderBy(sql`(${j.status} IN ('queued', 'printing')) DESC`, desc(j.id))
     .limit(limit);
-  return r.map((x) => ({ ...x.j, userName: x.userName }));
+  const mask = await peopleMask();
+  return r.map((x) => mask({ ...x.j, userName: x.userName }));
 }
 
 export type AgentJob = AgentLabel & { id: number };

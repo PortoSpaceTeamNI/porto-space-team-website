@@ -3,8 +3,9 @@ import { headers } from "next/headers";
 import { loadMemberAccess } from "@/lib/member-access";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { can } from "@/lib/authz";
 import type { Role } from "@/db/schema";
+import { getInventoryAccess } from "@/lib/inventory/access";
+import { inventoryCan, type InventoryWho } from "@/lib/inventory/gate";
 import { loadActor, loadRefs } from "@/lib/inventory/context";
 import { listCategories, listLocations } from "@/lib/inventory/queries";
 import { pathLabel } from "@/lib/inventory/tree";
@@ -29,7 +30,8 @@ export const viewport: Viewport = {
 };
 
 /**
- * Área autónoma /inventory (independente do painel /admin). Sem sessão → /inventory/sign-in;
+ * Área autónoma /inventory (independente do painel /admin). Sem sessão → /inventory/sign-in, a não ser
+ * que tenha entrado pelo QR da sala (só para ver);
  * a página de entrada passa sem moldura. O caminho pedido vem do header `x-pathname` (proxy.ts).
  */
 export default async function InventoryLayout({ children }: { children: React.ReactNode }) {
@@ -38,21 +40,22 @@ export default async function InventoryLayout({ children }: { children: React.Re
   if (PUBLIC_PATHS.some((x) => path === x || path.startsWith(`${x}?`)) || path.startsWith("/inventory/g/")) return children;
 
   const session = await auth.api.getSession({ headers: h });
-  if (!session) redirect(`/inventory/sign-in?next=${encodeURIComponent(path)}`);
-  if (session.user.approvalStatus !== "APPROVED") redirect("/admin/pending");
+  if (!session && (await getInventoryAccess())?.kind !== "viewer") redirect(`/inventory/sign-in?next=${encodeURIComponent(path)}`);
+  if (session && session.user.approvalStatus !== "APPROVED") redirect("/admin/pending");
   await loadMemberAccess();
-  const role = session.user.role as Role;
-  if (!can(role, "inventory:read")) redirect("/admin");
+  const who: InventoryWho = session ? (session.user.role as Role) : "viewer";
+  if (!inventoryCan(who, "inventory:read")) redirect("/admin");
 
   const refs = await loadRefs();
-  const [actor, locs, cats] = await Promise.all([loadActor(session.user.id, can(role, "inventory:admin"), refs), listLocations(), listCategories()]);
+  const [actor, locs, cats] = await Promise.all([session ? loadActor(session.user.id, inventoryCan(who, "inventory:admin"), refs) : { userId: "", isAdmin: false, departmentIds: [], projectIds: [] }, listLocations(), listCategories()]);
   const opt = (n: { id: number; parentId: number | null; name: string }[]) =>
     n.map((x) => ({ id: x.id, parentId: x.parentId, name: x.name, path: pathLabel(n, x.id) })).sort((a, b) => a.path.localeCompare(b.path, "pt"));
 
   return (
     <InventoryProvider
       value={{
-        user: { id: session.user.id, name: session.user.name, email: session.user.email, role },
+        user: { id: session?.user.id ?? "", name: session?.user.name ?? "", email: session?.user.email ?? "" },
+        who,
         actor,
         projects: refs.projects,
         departments: refs.departments,

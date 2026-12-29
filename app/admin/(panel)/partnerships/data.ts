@@ -1,6 +1,7 @@
 import "server-only";
-import { and, asc, count, desc, eq, isNull, max, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, max, notInArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { INVENTORY_ONLY_ROLES } from "@/lib/authz";
 import { orderPeople } from "./people";
 import type { CommRow, CompanyRow, ContactRow, CounterpartRow, NeedRow, PartnerConfig, SponsorshipRow, TaskRow, TemplateRow, UserOpt } from "./constants";
 
@@ -11,7 +12,7 @@ export async function getUsers(): Promise<UserOpt[]> {
     .select({ id: schema.user.id, name: schema.user.name, email: schema.user.email })
     .from(schema.user)
     // contas só-inventário (e convidados) não entram no Dashboard, não podem ser responsáveis
-    .where(and(eq(schema.user.approvalStatus, "APPROVED"), ne(schema.user.role, "inventory")))
+    .where(and(eq(schema.user.approvalStatus, "APPROVED"), notInArray(schema.user.role, INVENTORY_ONLY_ROLES)))
     .orderBy(asc(schema.user.name))
     .limit(500);
 }

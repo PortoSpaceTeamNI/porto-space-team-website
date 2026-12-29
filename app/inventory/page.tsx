@@ -3,8 +3,6 @@ import { AlertTriangle, Boxes, HandHelping, History, MapPin, PackageCheck, ScanL
 import { Button } from "@/components/ui/button";
 import { listLowStock, listMovements, listOpenLoans } from "@/lib/inventory/queries";
 import { fmtQty } from "@/lib/inventory/quantity";
-import { can } from "@/lib/authz";
-import { getSession } from "@/lib/session";
 import { requireInventory } from "./_lib/guard";
 import { getDashboardCounts } from "./_lib/dashboard";
 import { fmtDate } from "./_components/format";
@@ -31,19 +29,18 @@ function Count({ label, value, href, icon: Icon }: { label: string; value: numbe
 }
 
 export default async function InventoryHome() {
-  const { userId, name } = await requireInventory("inventory:read");
-  const session = await getSession();
+  const { who, userId, name } = await requireInventory("inventory:read");
+  const viewer = who === "viewer";
   const [counts, low, loans, movements] = await Promise.all([
     getDashboardCounts(),
     listLowStock(),
-    listOpenLoans({ userId }),
+    viewer ? [] : listOpenLoans({ userId }),
     listMovements({ limit: 8 }),
   ]);
-  const writable = !!session && can(session.role, "inventory:write");
 
   return (
     <>
-      <PageHeader eyebrow="INVENTARIUS" title={`Olá, ${name.split(" ")[0]}`} description="O que queres fazer?" />
+      <PageHeader eyebrow="INVENTARIUS" title={viewer ? "Inventário" : `Olá, ${name.split(" ")[0]}`} description={viewer ? "Estás só a ver. Para tirar, pedir emprestado ou reservar, entra com a tua conta." : "O que queres fazer?"} />
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <OpenSearchButton variant="default" label="Pesquisar" className="h-14 gap-2 text-base" />
@@ -52,7 +49,7 @@ export default async function InventoryHome() {
             <ScanLine /> Ler código
           </Link>
         </Button>
-        {writable && <ReceiveButton variant="outline" label="Receber stock" goToItem />}
+        <ReceiveButton variant="outline" label="Receber stock" goToItem />
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -63,7 +60,7 @@ export default async function InventoryHome() {
       </div>
 
       <div className="mt-5 space-y-5">
-        <Section
+        {!viewer && <Section
           title={
             <span className="flex items-center gap-2">
               <HandHelping className="size-4 text-primary" aria-hidden /> Tenho comigo ({loans.length})
@@ -87,7 +84,7 @@ export default async function InventoryHome() {
               ))}
             </ul>
           )}
-        </Section>
+        </Section>}
 
         <Section
           title={

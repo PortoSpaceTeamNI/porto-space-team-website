@@ -157,11 +157,11 @@ function ItemPicker({ picked, onPick }: { picked: Pick | null; onPick: (p: Pick 
 /** Botão que abre a folha de receber (para o início e a página do artigo). */
 export function ReceiveButton({ item, label = "Receber stock", variant = "default", goToItem }: { item?: Pick; label?: string; variant?: "default" | "outline"; goToItem?: boolean }) {
   const [open, setOpen] = useState(false);
-  const { can } = useInventory();
-  if (!can("inventory:write")) return null;
+  const { offers, gate } = useInventory();
+  if (!offers("inventory:edit")) return null;
   return (
     <>
-      <Button type="button" variant={variant} className="h-11 gap-2" onClick={() => setOpen(true)}>
+      <Button type="button" variant={variant} className="h-11 gap-2" onClick={() => gate("inventory:edit", () => setOpen(true))}>
         <PackagePlus /> {label}
       </Button>
       {open && <ReceiveSheet item={item} open={open} onOpenChange={setOpen} goToItem={goToItem} />}

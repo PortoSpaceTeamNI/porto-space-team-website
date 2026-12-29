@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { InvAsset, InvAssetStatus } from "@/db/schema";
+import { peopleMask } from "./access";
 import { loadRefs } from "./context";
 import { ChangedError, InventoryError } from "./errors";
 import { validateOwner, purposeLabel, resolvePurpose, type Actor, type Owner } from "./ownership";
@@ -124,12 +125,12 @@ export async function borrowAsset(actor: Actor, input: BorrowInput): Promise<{ l
   if (a.status !== "available") {
     if (a.status === "on_loan") {
       const [l] = await db
-        .select({ name: schema.user.name })
+        .select({ userId: schema.invLoan.userId, name: schema.user.name })
         .from(schema.invLoan)
         .leftJoin(schema.user, eq(schema.user.id, schema.invLoan.userId))
         .where(and(eq(schema.invLoan.assetId, a.id), sql`${schema.invLoan.returnedAt} IS NULL`))
         .limit(1);
-      if (l?.name) throw new InventoryError(`${l.name} já a tem.`);
+      if (l?.name) throw new InventoryError(`${(await peopleMask())({ userId: l.userId, userName: l.name }).userName} já a tem.`);
     }
     throw new InventoryError(`Está "${a.status}", não disponível.`);
   }

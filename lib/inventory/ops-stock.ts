@@ -1,4 +1,5 @@
 import "server-only";
+import { peopleMask } from "./access";
 import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { InvCountState, InvStock } from "@/db/schema";
@@ -98,11 +99,12 @@ async function change(actor: Actor, stockId: number, rawQty: number, kind: Chang
   let guardReserved = false;
   if (kind !== "return") {
     const live = await liveReservationsOfStock(st.id);
+    const mask = await peopleMask();
     const active = live.filter((x) => isActive(x.r, today));
     const upcoming = live.filter((x) => !isActive(x.r, today));
     const describe = (list: typeof live) =>
       list
-        .map((x) => `${[fmtQty(x.r.quantity), "para", purposeLabel(x.r, refs.projects, refs.departments), periodText(x.r)].filter(Boolean).join(" ")} ("${x.r.note}", ${x.userName ?? "?"})`)
+        .map((x) => `${[fmtQty(x.r.quantity), "para", purposeLabel(x.r, refs.projects, refs.departments), periodText(x.r)].filter(Boolean).join(" ")} ("${x.r.note}", ${mask({ userId: x.r.userId, userName: x.userName }).userName ?? "?"})`)
         .join("; ");
     const reserved = round(active.reduce((a, x) => a + x.r.quantity, 0));
     let reservation: { id: number; quantity: number; projectId: number | null; departmentId: string | null } | null = null;

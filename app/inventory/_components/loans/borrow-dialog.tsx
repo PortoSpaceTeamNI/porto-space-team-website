@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useInventory } from "../inventory-context";
 import { ASSET_STATUS_LABEL } from "../part-b/format";
 import { ItemSearch } from "../part-b/item-search";
 import { useRun } from "../part-b/use-run";
@@ -22,6 +23,7 @@ export function BorrowDialog() {
   const [due, setDue] = useState("");
   const [loading, setLoading] = useState(false);
   const { pending, run } = useRun();
+  const { gate } = useInventory();
 
   async function pickItem(it: { id: number; name: string }) {
     setItem(it);
@@ -51,7 +53,7 @@ export function BorrowDialog() {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(o) => (o ? gate("inventory:write", () => setOpen(true)) : setOpen(false))}>
       <DialogTrigger asChild>
         <Button className="h-11">
           <HandHelping /> Levar uma unidade

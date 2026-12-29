@@ -72,12 +72,12 @@ export function AssetsList({ itemId, assets, reservations }: { itemId: number; a
 }
 
 export function AddAssetsButton({ itemId }: { itemId: number }) {
-  const { can } = useInventory();
+  const { offers, gate } = useInventory();
   const [open, setOpen] = useState(false);
-  if (!can("inventory:write")) return null;
+  if (!offers("inventory:edit")) return null;
   return (
     <>
-      <Button type="button" variant="outline" className="h-11 gap-2" onClick={() => setOpen(true)}>
+      <Button type="button" variant="outline" className="h-11 gap-2" onClick={() => gate("inventory:edit", () => setOpen(true))}>
         <Plus /> Adicionar unidades
       </Button>
       {open && <AddAssetsSheet itemId={itemId} onClose={() => setOpen(false)} />}

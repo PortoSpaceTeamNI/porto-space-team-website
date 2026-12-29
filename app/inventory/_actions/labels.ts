@@ -52,12 +52,14 @@ const queueSchema = z.object({
 /** Manda etiquetas para a máquina da sala (ver lib/inventory/print-agent.ts). */
 export async function printInRoom(input: z.input<typeof queueSchema>) {
   return inventoryAction(
-    "inventory:write",
-    async ({ actor }) => {
+    "inventory:edit",
+    async ({ actor, log }) => {
       const v = queueSchema.parse(input);
       if (!(await getPrintKeyInfo())) throw new InventoryError("A máquina da sala ainda não está ligada ao site.");
       const count = await queuePrintJobs(actor, v.labels);
       bustPrintGate();
+      const names = v.labels.map((l) => ("code" in l ? l.code.toUpperCase() : l.title));
+      log({ action: "label.print", label: `${count} ${count === 1 ? "etiqueta" : "etiquetas"}`, details: names.join(", ") });
       return { count };
     },
     { mutates: false },
@@ -65,15 +67,24 @@ export async function printInRoom(input: z.input<typeof queueSchema>) {
 }
 
 export async function cancelLabel(input: { id: number }) {
-  return inventoryAction("inventory:write", async () => cancelPrintJob(z.object({ id }).parse(input).id), { mutates: false });
+  return inventoryAction(
+    "inventory:edit",
+    async ({ log }) => {
+      const { id: jobId } = z.object({ id }).parse(input);
+      await cancelPrintJob(jobId);
+      log({ action: "label.cancel", label: `Pedido n.º ${jobId}` });
+    },
+    { mutates: false },
+  );
 }
 
 export async function retryLabels(input: { ids: number[] }) {
   return inventoryAction(
-    "inventory:write",
-    async () => {
+    "inventory:edit",
+    async ({ log }) => {
       const count = await retryPrintJobs(z.object({ ids: z.array(id).min(1).max(200) }).parse(input).ids);
       bustPrintGate();
+      log({ action: "label.retry", label: `${count} ${count === 1 ? "etiqueta" : "etiquetas"}` });
       return { count };
     },
     { mutates: false },

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "@/db";
+import { INVENTORY_ONLY_ROLES } from "@/lib/authz";
 import { requirePermission } from "@/lib/session";
 import { sendEmail } from "@/lib/email/send";
 import { inventoryInviteEmail } from "@/lib/email/messages";
@@ -15,6 +16,7 @@ import { fail, run, type ActionResult } from "../_lib/result";
  * sem acesso ao painel. Gerido por Superadmin e Admin (permissão `inventory:access`).
  */
 
+const GOOGLE_EXISTS = "Esta pessoa já entrou no inventário com o Google. Remove essa conta em Definições → Acesso ao inventário e convida de novo.";
 const INVITE_TTL_MS = 7 * 24 * 3600 * 1000;
 const path = "/admin/settings";
 
@@ -27,8 +29,8 @@ export async function inviteInventoryUser(input: { email: string }): Promise<Act
   return run(async () => {
     const session = await requirePermission("inventory:access");
     const { email } = z.object({ email: z.string().trim().toLowerCase().email("Email inválido") }).parse(input);
-    const [existing] = await db.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.email, email)).limit(1);
-    if (existing) fail("Já existe uma conta com este email. Se for da equipa, já pode entrar em /inventory.");
+    const [existing] = await db.select({ role: schema.user.role }).from(schema.user).where(eq(schema.user.email, email)).limit(1);
+    if (existing) fail(existing.role === "google" ? GOOGLE_EXISTS : "Já existe uma conta com este email. Se for da equipa, já pode entrar em /inventory.");
     await db.delete(schema.adminInvite).where(and(eq(schema.adminInvite.email, email), isNull(schema.adminInvite.acceptedAt)));
     await db.insert(schema.adminInvite).values({
       email,
@@ -71,13 +73,13 @@ export async function revokeInventoryInvite(input: { id: string }): Promise<Acti
   });
 }
 
-/** Remove uma conta só-inventário (nunca contas com outros roles). */
+/** Remove uma conta só-inventário ou Google (nunca contas do painel). O histórico mantém o nome e o email. */
 export async function removeInventoryUser(input: { userId: string }): Promise<ActionResult> {
   return run(async () => {
     await requirePermission("inventory:access");
     const { userId } = z.object({ userId: z.string().min(1) }).parse(input);
     const [u] = await db.select({ role: schema.user.role }).from(schema.user).where(eq(schema.user.id, userId)).limit(1);
-    if (!u || u.role !== "inventory") fail("Só é possível remover contas «Só inventário» aqui.");
+    if (!u || !INVENTORY_ONLY_ROLES.includes(u.role)) fail("Só é possível remover aqui contas «Só inventário» ou Google.");
     await db.delete(schema.session).where(eq(schema.session.userId, userId));
     await db.delete(schema.user).where(eq(schema.user.id, userId));
     revalidatePath(path);

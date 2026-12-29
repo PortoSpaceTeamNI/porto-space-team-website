@@ -20,11 +20,14 @@
  *   tree.ts          árvores de sítios/categorias (caminho, ciclos, subárvore)
  *   maps.ts          validação de plantas; sala-pst-map.ts = planta inicial
  *   labels.ts        etiquetas em SVG (QR) — impressão = navegador
+ *   gate.ts          o que cada um pode, e a mensagem quando não pode (QR, Google) · history-labels.ts textos do histórico
  *   errors.ts        InventoryError / ConflictError / ChangedError …
  * SERVIDOR (`server-only`, falam com a BD):
  *   sql.ts           helpers de SQL atómico e guardado (ver nota abaixo)
  *   context.ts       loadRefs (projetos/departamentos), loadActor
  *   repo.ts          leituras por id
+ *   access.ts        quem está a ver (conta ou QR da sala) e esconder nomes · guest.ts  chave do QR
+ *   history.ts       histórico com nome, email e tipo de conta (inv_log)
  *   ops-stock.ts     receber, tirar, devolver, mover, contar, abater, editar
  *   ops-assets.ts    criar, editar, emprestar, devolver unidades
  *   ops-reservations.ts  reservar, libertar
@@ -53,11 +56,12 @@
  *    SQL (CTE) com guarda e INSERT em inv_movement (novo `kind`? acrescenta-o a
  *    `invMovementKindEnum` em db/schema.ts e gera a migração).
  * 3. Server action em app/inventory/_actions/<assunto>.ts:
- *    `inventoryAction("inventory:write" | "inventory:admin", async ({ actor }) => …)`
- *    com validação zod. Leitura nova → queries.ts.
+ *    `inventoryAction("inventory:write" | "inventory:edit" | "inventory:admin", async ({ actor, log }) => …)`
+ *    com validação zod, e `log({ action, … })` para o histórico (ação nova → history-labels.ts). Leitura nova → queries.ts.
  *
  * ── Permissões (lib/authz.ts) ───────────────────────────────────────────────
- * inventory:read / inventory:write — o role «inventory» só tem estas (e nada do /admin);
+ * inventory:read / inventory:write (movimentos) / inventory:edit — o role «inventory» só tem estas (e nada do /admin);
+ * o role «google» não tem inventory:edit; inventory:history é só owner/admin; quem lê o QR só tem inventory:read;
  * inventory:admin (owner/admin) — editar/contar/abater tudo, sítios, categorias, plantas, importar.
  * Tirar, devolver, mover e emprestar: qualquer pessoa com write (o registo diz quem).
  */

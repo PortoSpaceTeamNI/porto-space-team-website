@@ -29,7 +29,7 @@ export default async function UsersPage() {
     .leftJoin(schema.department, eq(schema.department.id, schema.user.departmentId))
     .orderBy(asc(schema.user.createdAt));
 
-  const users: UserRow[] = rows.filter((r) => !r.email.endsWith("@convidado.invalid") && (full || r.role === "member")).map((r) => ({
+  const users: UserRow[] = rows.filter((r) => !r.email.endsWith("@convidado.invalid") && r.role !== "google" && (full || r.role === "member")).map((r) => ({
     id: r.id,
     name: r.name,
     email: r.email,

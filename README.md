@@ -4,7 +4,7 @@ Site oficial da [Porto Space Team](https://portospaceteam.pt), a equipa de estud
 
 Este documento explica **o que o site faz e como funciona por dentro**. Serve para quem pega no projeto pela primeira vez e para dar de contexto a um LLM (Claude, ChatGPT, Copilot…): basta colar este ficheiro.
 
-> **O repositório é público.** Nunca escrevas aqui, no código ou nos commits: palavras-passe, tokens, links de convidado do inventário, ou dados pessoais de candidatos, membros e contactos de empresas.
+> **O repositório é público.** Nunca escrevas aqui, no código ou nos commits: palavras-passe, tokens, o link do QR do inventário, ou dados pessoais de candidatos, membros e contactos de empresas.
 
 ## Índice
 
@@ -37,7 +37,7 @@ Este documento explica **o que o site faz e como funciona por dentro**. Serve pa
 |---|---|---|---|
 | **Site público** | `/pt`, `/en` | visitantes, candidatos, patrocinadores | PT e EN |
 | **Painel** | `/admin` | equipa, com conta | só PT |
-| **Inventário** | `/inventory` | equipa, com conta ou link de convidado | só PT |
+| **Inventário** | `/inventory` | equipa, com conta; qualquer pessoa com Google; QR da sala só para ver | só PT |
 
 Quase todo o conteúdo do site público edita-se no painel, **sem mexer em código e sem novo deploy**. Os dados estão em Postgres (Neon), os ficheiros no Vercel Blob e os emails saem pelo Resend. O alojamento é na Vercel.
 
@@ -63,6 +63,7 @@ Confirma no `.env.local` se tens tudo o que está em [Variáveis de ambiente](#1
 | `bunx eslint app lib` | lint |
 | `bun test` | testes (interviews e inventory; os de integração com a BD são ignorados por omissão) |
 | `INV_DB_TESTS=1 bun --env-file=.env.local test --preload ./db/bun-server-only.ts lib/inventory/db.integration` | testes do inventário na base de dados; criam artigos «TESTE» e apagam-nos |
+| o mesmo, com `lib/inventory/access.integration` ou `lib/google-sign-in` | acessos e histórico; entrada com o Google (fingido). Corre cada ficheiro à parte |
 | `bun run db:generate` | criar uma migração a partir de `db/schema.ts` |
 | `bun run db:migrate` | aplicar migrações |
 | `bun run db:studio` | ver a base de dados |
@@ -211,7 +212,26 @@ Um departamento tem dois textos: o **curto**, que aparece no site, e o **de cand
 - **Plantas da sala, importação e exportação CSV.**
 - **Pesquisa** em português e inglês, com sinónimos.
 
-**Quem entra:** contas do site com acesso ao inventário, contas "Só inventário" e **convidados**. Um convidado abre um link ou QR secreto e escolhe o seu nome na lista da Equipa. O link gere-se em Definições → Acesso ao inventário; gerar um novo anula o anterior e fecha as sessões abertas.
+**Quem entra e o que pode:**
+
+| Como entra | Ver | Tirar, devolver, mover, emprestar, reservar | Criar, editar, contar, abater, apagar | Histórico |
+|---|---|---|---|---|
+| QR da sala, sem conta | sim, sem nomes de pessoas | pede para entrar | pede para entrar | não |
+| Google, qualquer conta | sim, sem nomes de outras pessoas | sim | não: explica que precisa de uma conta do site | não |
+| Conta "Só inventário", Membro | sim | sim | sim, no que é da equipa ou do seu departamento | não |
+| Admin, Superadmin | sim | sim | sim | sim |
+
+- **QR da sala:** está em Definições → Acesso ao inventário, para descarregar e afixar. O link guarda a chave num cookie, sem criar sessão, e a chave confirma-se em cada pedido: gerar um novo ou desligar corta logo o acesso. O QR do preview abre o preview; o que se afixa descarrega-se no site final.
+- **Google:** o botão só aparece com `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. Cria uma conta com a função `google`, que nunca entra no painel. Um email que já tem conta no site, ou um convite por aceitar, não entra pelo Google: usa a palavra-passe. As regras estão em [`lib/auth.ts`](lib/auth.ts).
+- **Histórico:** `/inventory/history`, só para Admin e Superadmin. Guarda cada ação com nome, email e tipo de conta (site, só inventário ou Google), e mantém-se mesmo que o artigo ou a conta sejam apagados (tabela `inv_log`). O que é anterior a 29/12/2026 foi recuperado dos movimentos, por isso não inclui edições nem artigos apagados.
+
+**Criar as credenciais do Google** (uma vez, com uma conta da equipa), em [console.cloud.google.com](https://console.cloud.google.com):
+
+1. Criar um projeto e, em *Google Auth Platform*, preencher o nome da aplicação e o email de contacto. Público: **External**. Depois, **Publish app**, senão só entram os utilizadores de teste. Não é preciso pedir mais permissões (*scopes*) do que as que já vêm.
+2. *Clients* → *Create client* → **Web application**, com estes *Authorized redirect URIs*:
+   - `https://portospaceteam.pt/api/auth/callback/google`
+   - `https://porto-space-team-2026-git-rebuild-v2-porto-space-team.vercel.app/api/auth/callback/google` (preview)
+3. Pôr o *Client ID* e o *Client secret* na Vercel, em `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, e fazer um novo deploy.
 
 **Reservas.** Fazem-se no lote ou na unidade; `/inventory/reservations` mostra todas, as que estão a decorrer e as próximas.
 
@@ -237,6 +257,7 @@ Os detalhes técnicos estão no topo de [`lib/inventory/index.ts`](lib/inventory
 | Admin | `admin` | gere todo o conteúdo, convida contas "Só inventário" e remove contas de Membro |
 | Membro | `member` | o que o Superadmin definir em **Definições → Acesso dos membros** (esconder, ver ou editar cada secção) |
 | Só inventário | `inventory` | só `/inventory`, sem acesso ao painel |
+| Google | `google` | só `/inventory` e sem editar; ganha-se ao entrar com o Google, não se convida nem se atribui |
 
 As funções `recruiter`, `editor` e `viewer` são antigas: funcionam, mas já não se atribuem.
 
@@ -390,6 +411,7 @@ Os valores estão na Vercel (Settings → Environment Variables). O modelo está
 | `BLOB_READ_WRITE_TOKEN` | sim | ficheiros públicos |
 | `BLOB_PRIVATE_READ_WRITE_TOKEN` | recomendada | ficheiros privados |
 | `CRON_SECRET` | em produção | sem ela, o cron dos emails recusa correr |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | não | botão «Entrar com o Google» no inventário (secção 7) |
 | `OWNER_EMAIL` | na primeira vez | quem fica Superadmin |
 | `EMAIL_REPLY_TO`, `EMAIL_NOTIFY_TO` | não | respostas e avisos internos |
 | `ALLOWED_EMAIL_DOMAINS` | não | domínios aceites no registo |

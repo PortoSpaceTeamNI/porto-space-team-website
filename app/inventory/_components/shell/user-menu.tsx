@@ -16,10 +16,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { authClient } from "@/lib/auth-client";
 import { canUseAdminPanel, ROLE_LABELS } from "@/lib/authz";
-import { useInventory } from "../inventory-context";
+import { Button } from "@/components/ui/button";
+import { useInventory, useSignInHref } from "../inventory-context";
 
 export function UserMenu() {
-  const { user } = useInventory();
+  const { user, who } = useInventory();
+  const signInHref = useSignInHref();
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const initials = user.name
@@ -28,6 +30,13 @@ export function UserMenu() {
     .slice(0, 2)
     .join("")
     .toUpperCase();
+
+  if (who === "viewer")
+    return (
+      <Button asChild size="sm" className="h-10 rounded-full px-4">
+        <Link href={signInHref()}>Entrar</Link>
+      </Button>
+    );
 
   return (
     <DropdownMenu>
@@ -43,7 +52,7 @@ export function UserMenu() {
           <span className="truncate text-sm font-medium">{user.name}</span>
           <span className="truncate text-xs text-muted-foreground">{user.email}</span>
           <Badge variant="secondary" className="mt-1">
-            {ROLE_LABELS[user.role].label}
+            {ROLE_LABELS[who].label}
           </Badge>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -52,7 +61,7 @@ export function UserMenu() {
             <UserRound /> O meu perfil
           </Link>
         </DropdownMenuItem>
-        {canUseAdminPanel(user.role) && (
+        {canUseAdminPanel(who) && (
           <DropdownMenuItem asChild className="min-h-11">
             <Link href="/admin">
               <LayoutDashboard /> Voltar ao painel

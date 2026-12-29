@@ -31,16 +31,17 @@ export const stockOwner = (s: Pick<StockRow, "ownerProjectId" | "ownerDepartment
  * Contar e abater só para quem pode editar o lote (dono/admin): o servidor também o impõe.
  */
 export function StockActions({ stock, reservations, size = "sm" }: { stock: StockRow; reservations: ReservationRow[]; size?: "sm" | "default" }) {
-  const { actor, can } = useInventory();
+  const { actor, can, offers, gate } = useInventory();
   const [mode, setMode] = useState<Mode | null>(null);
-  const writable = can("inventory:write");
-  const mayEdit = canEdit(actor, stockOwner(stock));
+  const writable = offers("inventory:write");
+  // quem ainda não pode editar nada (QR, Google) toca e fica a saber porquê
+  const mayEdit = offers("inventory:edit") && (!can("inventory:edit") || canEdit(actor, stockOwner(stock)));
   const uncounted = stock.countState === "uncounted";
   const h = size === "sm" ? "h-10" : "h-11";
 
   const btn = (m: Mode, label: string, icon: React.ReactNode, allowed: boolean, why: string) =>
     allowed ? (
-      <Button key={m} type="button" variant="outline" size="sm" className={`${h} gap-1.5`} onClick={() => setMode(m)}>
+      <Button key={m} type="button" variant="outline" size="sm" className={`${h} gap-1.5`} onClick={() => gate(m === "adjust" || m === "writeoff" ? "inventory:edit" : "inventory:write", () => setMode(m))}>
         {icon} {label}
       </Button>
     ) : (
@@ -56,8 +57,8 @@ export function StockActions({ stock, reservations, size = "sm" }: { stock: Stoc
         {btn("return", "Devolver", <ArrowDownToLine />, writable, "Sem permissão para alterar o inventário.")}
         {btn("move", "Mover", <ArrowRightLeft />, writable, "Sem permissão para alterar o inventário.")}
         {btn("reserve", "Reservar", <Bookmark />, writable, "Sem permissão para alterar o inventário.")}
-        {btn("adjust", "Contar", <ClipboardCheck />, writable && mayEdit, "Só o dono (projeto/departamento) ou um admin pode acertar a contagem.")}
-        {btn("writeoff", "Abater", <Trash2 />, writable && mayEdit, "Só o dono (projeto/departamento) ou um admin pode abater.")}
+        {btn("adjust", "Contar", <ClipboardCheck />, mayEdit, "Só o dono (projeto/departamento) ou um admin pode acertar a contagem.")}
+        {btn("writeoff", "Abater", <Trash2 />, mayEdit, "Só o dono (projeto/departamento) ou um admin pode abater.")}
       </div>
       {mode && <StockSheet key={mode} mode={mode} stock={stock} reservations={reservations} uncounted={uncounted} onClose={() => setMode(null)} />}
     </>

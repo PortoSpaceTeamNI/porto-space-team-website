@@ -1,10 +1,10 @@
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { can } from "@/lib/authz";
+import { can, INVENTORY_ONLY_ROLES } from "@/lib/authz";
 import { requirePage } from "../../_lib/guard";
 import { PageHeader } from "../../_components/page-header";
 import QRCode from "qrcode";
-import { count, like } from "drizzle-orm";
+import { googleEnabled } from "@/lib/auth";
 import { GUEST_DOMAIN, getGuestAccess } from "@/lib/inventory/guest";
 import { InventoryAccess } from "./inventory-access";
 import { LabelPrinter } from "./label-printer";
@@ -57,11 +57,11 @@ export default async function SettingsPage() {
       ? {
           enabled: guestCfg.enabled,
           url: guestUrl,
-          qr: guestCfg.enabled ? await QRCode.toDataURL(guestUrl, { margin: 1, width: 420, errorCorrectionLevel: "M" }) : "",
-          people: (await db.select({ n: count() }).from(schema.user).where(like(schema.user.email, `%@${GUEST_DOMAIN}`)))[0].n,
+          qr: guestCfg.enabled ? await QRCode.toDataURL(guestUrl, { margin: 1, width: 1024, errorCorrectionLevel: "M" }) : "",
+          preview: process.env.VERCEL_ENV === "preview",
         }
       : canInv
-        ? { enabled: false, url: "", qr: "", people: 0 }
+        ? { enabled: false, url: "", qr: "", preview: false }
         : null;
   const [printKey, printer] = canInv ? await Promise.all([getPrintKeyInfo(), getPrinterState()]) : [null, null];
   return (
@@ -81,8 +81,9 @@ export default async function SettingsPage() {
         <InventoryAccess
           users={invUsers
             .filter((u) => !u.email.endsWith(`@${GUEST_DOMAIN}`))
-            .filter((u) => (u.role === "inventory" || can(u.role, "inventory:read")) && (u.role === "inventory" || u.approval === "APPROVED"))
-            .map((u) => ({ id: u.id, name: u.name, email: u.email, verified: !!u.verified, role: u.role, siteUser: u.role !== "inventory" }))}
+            .filter((u) => INVENTORY_ONLY_ROLES.includes(u.role) || (can(u.role, "inventory:read") && u.approval === "APPROVED"))
+            .map((u) => ({ id: u.id, name: u.name, email: u.email, verified: !!u.verified, role: u.role, siteUser: !INVENTORY_ONLY_ROLES.includes(u.role) }))}
+          google={googleEnabled()}
           invites={invInvites.map((i) => ({ id: i.id, email: i.email, expiresAt: i.expiresAt.toISOString() }))}
           guest={guest}
         />

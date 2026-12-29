@@ -11,6 +11,9 @@ import { passwordResetEmail, verificationEmail } from "@/lib/email/messages";
 
 export const COOKIE_PREFIX = "pst";
 
+/** O botão «Entrar com o Google» só existe com as duas variáveis (ver README, Inventário). */
+export const googleEnabled = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
 /** Convite ativo (não aceite, não expirado) para este email, se existir. */
 async function activeInvite(email: string) {
   const [inv] = await db
@@ -87,8 +90,15 @@ export const auth = betterAuth({
             .set({ acceptedAt: new Date() })
             .where(and(eq(schema.adminInvite.email, u.email.toLowerCase()), isNull(schema.adminInvite.acceptedAt)));
         },
-        before: async (u) => {
+        before: async (u, ctx) => {
           const owner = env().OWNER_EMAIL?.toLowerCase();
+          // Só o registo com palavra-passe dá as funções do site. Tudo o resto é o botão do Google em /inventory,
+          // aberto a qualquer conta: nunca recebe a função de um convite nem a de Superadmin.
+          if (ctx?.path !== "/sign-up/email") {
+            if (u.email.toLowerCase() === owner || (await activeInvite(u.email))) throw new APIError("FORBIDDEN", { message: "use_password" });
+            if (!u.emailVerified) throw new APIError("FORBIDDEN", { message: "email_not_verified" });
+            return { data: { ...u, name: u.name || u.email.split("@")[0], role: "google", approvalStatus: "APPROVED", approvedAt: new Date() } };
+          }
           if (owner && u.email.toLowerCase() === owner) {
             return {
               data: { ...u, role: "owner", approvalStatus: "APPROVED", approvedAt: new Date() },
@@ -110,7 +120,22 @@ export const auth = betterAuth({
         },
       },
     },
+    account: {
+      create: {
+        // do Google só interessa saber quem é: os tokens de acesso não se guardam
+        before: async (a) => ({ data: a.providerId === "google" ? { ...a, accessToken: null, refreshToken: null, idToken: null } : a }),
+      },
+    },
   },
+  socialProviders: googleEnabled()
+    ? { google: { clientId: process.env.GOOGLE_CLIENT_ID!, clientSecret: process.env.GOOGLE_CLIENT_SECRET!, prompt: "select_account" } }
+    : {},
+  account: {
+    updateAccountOnSignIn: false,
+    // um email que já tem conta no site entra com a palavra-passe, para o Google nunca abrir uma conta com mais acesso
+    accountLinking: { enabled: false },
+  },
+  onAPIError: { errorURL: `${siteUrl()}/inventory/sign-in` },
   user: {
     additionalFields: {
       role: { type: "string", input: false, required: false, defaultValue: "member" },

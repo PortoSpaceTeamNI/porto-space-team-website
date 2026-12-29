@@ -12,7 +12,7 @@ const MAX_PHOTO = 4 * 1024 * 1024;
  */
 export async function uploadItemPhoto(formData: FormData) {
   return inventoryAction(
-    "inventory:write",
+    "inventory:edit",
     async () => {
       const file = formData.get("file");
       if (!(file instanceof File) || file.size === 0) throw new InventoryError("Ficheiro inválido.");

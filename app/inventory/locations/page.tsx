@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Sítios · Inventário" };
 
 export default async function LocationsPage() {
-  const { canWrite } = await pageGuard("inventory:read");
+  const { offersEdit } = await pageGuard("inventory:read");
   const [locations, counts] = await Promise.all([listLocations(), listLocationCounts()]);
   return (
     <>
@@ -15,7 +15,7 @@ export default async function LocationsPage() {
       <TreeBrowser
         locations={locations.map((l) => ({ id: l.id, parentId: l.parentId, name: l.name, description: l.description }))}
         counts={Object.fromEntries(counts.map((c) => [c.locationId, { stockLots: c.stockLots, assets: c.assets }]))}
-        canCreate={canWrite}
+        canCreate={offersEdit}
       />
     </>
   );

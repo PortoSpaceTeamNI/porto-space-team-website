@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { parseQuantity } from "@/lib/inventory/quantity";
 import type { ItemSummary } from "@/lib/inventory/queries";
+import { useInventory } from "../inventory-context";
 import { isUnitKind, KIND_LABEL } from "../part-b/format";
 import { ItemSearch } from "../part-b/item-search";
 import { useRun } from "../part-b/use-run";
@@ -37,6 +38,7 @@ export function AddStockDialog({ locationId, locationLabel, children }: { locati
   const [expires, setExpires] = useState("");
   const [note, setNote] = useState("");
   const { pending, run } = useRun();
+  const { gate } = useInventory();
 
   function reset() {
     setChosen(null);
@@ -84,7 +86,7 @@ export function AddStockDialog({ locationId, locationLabel, children }: { locati
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
+    <Dialog open={open} onOpenChange={(o) => { if (o) return gate("inventory:edit", () => setOpen(true)); setOpen(false); reset(); }}>
       <DialogTrigger asChild>
         {children ?? (
           <Button className="h-11">

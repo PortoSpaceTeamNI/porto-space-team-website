@@ -1,7 +1,8 @@
+import { redirect } from "next/navigation";
 import { ROLE_LABELS } from "@/lib/authz";
 import { projectCodeOfSlug } from "@/lib/inventory/ownership";
 import { getMeta, getMyDepartmentIds } from "@/lib/inventory/queries";
-import { getSession } from "@/lib/session";
+import { inventoryCan } from "@/lib/inventory/gate";
 import { pageGuard } from "../_components/part-b/guard";
 import { PageHead } from "../_components/part-b/page-head";
 import { ProfileForm, type DeptGroup } from "../_components/part-b/profile-form";
@@ -10,8 +11,10 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "O meu perfil · Inventário" };
 
 export default async function ProfilePage() {
-  const { userId, name, role } = await pageGuard("inventory:read");
-  const [meta, mine, session] = await Promise.all([getMeta(), getMyDepartmentIds(userId), getSession()]);
+  const { who, userId, name, email } = await pageGuard("inventory:read");
+  if (who === "viewer") redirect("/inventory/sign-in?next=/inventory/profile");
+  const mayEdit = inventoryCan(who, "inventory:edit");
+  const [meta, mine] = await Promise.all([getMeta(), getMyDepartmentIds(userId)]);
   const groups: DeptGroup[] = [
     { title: "INVICTUS", departments: [] },
     { title: "ICARUS", departments: [] },
@@ -23,10 +26,10 @@ export default async function ProfilePage() {
     // dentro de um projeto o prefixo "INVICTUS - " é redundante
     g.departments.push({ id: d.id, name: code ? d.name.replace(new RegExp(`^${code}\\s*[-–/:]\\s*`, "i"), "") : d.name });
   }
-  const roleLabel = role ? (ROLE_LABELS[role]?.label ?? role) : "—";
+  const roleLabel = ROLE_LABELS[who].label;
   return (
     <>
-      <PageHead eyebrow="Inventário" title="O meu perfil" description="Os departamentos a que pertences definem o que podes editar: o que é de um departamento só os seus membros (e os admins) alteram; o que é da equipa, qualquer pessoa." />
+      <PageHead eyebrow="Inventário" title="O meu perfil" description={mayEdit ? "Os departamentos a que pertences definem o que podes editar: o que é de um departamento só os seus membros (e os admins) alteram; o que é da equipa, qualquer pessoa." : ROLE_LABELS[who].description} />
       <dl className="surface mb-6 grid gap-3 p-4 sm:grid-cols-2">
         <div>
           <dt className="text-xs text-muted-foreground">Nome</dt>
@@ -36,14 +39,14 @@ export default async function ProfilePage() {
           <dt className="text-xs text-muted-foreground">Função</dt>
           <dd className="text-sm font-medium">{roleLabel}</dd>
         </div>
-        {session?.user.email && (
+        {email && (
           <div className="sm:col-span-2">
             <dt className="text-xs text-muted-foreground">Email</dt>
-            <dd className="text-sm font-medium">{session.user.email}</dd>
+            <dd className="text-sm font-medium">{email}</dd>
           </div>
         )}
       </dl>
-      <ProfileForm groups={groups.filter((g) => g.departments.length > 0)} initial={mine} />
+      {mayEdit && <ProfileForm groups={groups.filter((g) => g.departments.length > 0)} initial={mine} />}
     </>
   );
 }

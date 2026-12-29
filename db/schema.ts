@@ -35,7 +35,7 @@ const updatedAt = () =>
 /* Enums                                                               */
 /* ------------------------------------------------------------------ */
 
-export const roleEnum = pgEnum("role", ["owner", "admin", "recruiter", "editor", "viewer", "member", "inventory"]);
+export const roleEnum = pgEnum("role", ["owner", "admin", "recruiter", "editor", "viewer", "member", "inventory", "google"]);
 export const approvalEnum = pgEnum("approval_status", ["PENDING", "APPROVED", "REJECTED"]);
 
 /** Estado de uma candidatura NUM departamento (cada departamento avalia à parte). */
@@ -1131,6 +1131,31 @@ export const invMovement = pgTable(
     reservationId: integer("reservation_id").references(() => invReservation.id, { onDelete: "set null" }),
   },
   (t) => [index("inv_movement_item_idx").on(t.itemId, t.at), index("inv_movement_at_idx").on(t.at)],
+);
+
+/**
+ * Histórico do inventário (só acrescenta): quem fez o quê. Guarda nome, email e tipo de conta como texto e não
+ * depende do artigo nem da conta, por isso fica mesmo que um deles seja apagado. Ver lib/inventory/history.ts.
+ */
+export const invLog = pgTable(
+  "inv_log",
+  {
+    id: invId(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    userName: text("user_name").notNull(),
+    userEmail: text("user_email").notNull(),
+    /** site | inventory | google | guest (nomes escolhidos no antigo QR) */
+    account: text("account").notNull(),
+    /** ex.: item.create, stock.take, loan.borrow */
+    action: text("action").notNull(),
+    /** Para a ligação: item | stock | asset | location | map (vazio = sem página) */
+    entity: text("entity").notNull().default(""),
+    entityId: integer("entity_id"),
+    label: text("label").notNull().default(""),
+    details: text("details").notNull().default(""),
+  },
+  (t) => [index("inv_log_at_idx").on(t.at)],
 );
 
 export type InvMapShape = {

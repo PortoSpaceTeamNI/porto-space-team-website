@@ -2,10 +2,11 @@ import Link from "next/link";
 import { Boxes, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { can } from "@/lib/authz";
-import { getSession } from "@/lib/session";
+import { inventoryOffers } from "@/lib/inventory/gate";
 import { listItems, listLowStock } from "@/lib/inventory/queries";
 import type { InvKind } from "@/db/schema";
+import { requireInventory } from "../_lib/guard";
+import { GateLink } from "../_components/inventory-context";
 import { ItemCard } from "../_components/items/item-card";
 import { ItemFilters } from "../_components/items/item-filters";
 import { KIND_LABELS, KIND_ORDER } from "../_components/labels";
@@ -18,7 +19,7 @@ type SP = { q?: string; kind?: string; category?: string; low?: string; limit?: 
 
 export default async function ItemsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const session = await getSession();
+  const { who } = await requireInventory("inventory:read");
   const kind = KIND_ORDER.includes(sp.kind as InvKind) ? (sp.kind as InvKind) : undefined;
   const category = Number(sp.category) || undefined;
   const limit = Math.min(Math.max(Number(sp.limit) || 40, 40), 400);
@@ -39,11 +40,11 @@ export default async function ItemsPage({ searchParams }: { searchParams: Promis
         title="Itens"
         description="Tudo o que a equipa tem: consumíveis, ferramentas e hardware."
         actions={
-          session && can(session.role, "inventory:write") ? (
+          inventoryOffers(who, "inventory:edit") ? (
             <Button asChild className="h-11 gap-2">
-              <Link href="/inventory/items/new">
+              <GateLink permission="inventory:edit" href="/inventory/items/new">
                 <Plus /> Novo item
-              </Link>
+              </GateLink>
             </Button>
           ) : undefined
         }

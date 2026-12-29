@@ -58,7 +58,7 @@ function AssetList({ rows }: { rows: AssetRow[] }) {
 }
 
 export default async function LocationPage({ params }: { params: Promise<{ id: string }> }) {
-  const { canWrite, isAdmin } = await pageGuard("inventory:read");
+  const { offersEdit, isAdmin } = await pageGuard("inventory:read");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id < 1) notFound();
   const detail = await getLocationDetail(id);
@@ -96,10 +96,10 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
         description={location.description || undefined}
         actions={
           <>
-            {canWrite && (
+            {offersEdit && (
               <AddStockDialog locationId={location.id} locationLabel={fullPath} />
             )}
-            {canWrite && <CreateLocationDialog locations={all} defaultParentId={location.id} label="Sub-sítio" />}
+            {offersEdit && <CreateLocationDialog locations={all} defaultParentId={location.id} label="Sub-sítio" />}
             <Button asChild variant="outline" className="h-11">
               <Link href={`/inventory/print?codes=L${location.id}`}>
                 <Printer /> Etiqueta
@@ -140,7 +140,7 @@ export default async function LocationPage({ params }: { params: Promise<{ id: s
             Aqui ({stock.length + assets.length})
           </h2>
           {stock.length + assets.length === 0 ? (
-            <p className="surface p-4 text-sm text-muted-foreground">Não há nada guardado diretamente aqui{canWrite ? ". Usa «Adicionar stock aqui»." : "."}</p>
+            <p className="surface p-4 text-sm text-muted-foreground">Não há nada guardado diretamente aqui{offersEdit ? ". Usa «Adicionar stock aqui»." : "."}</p>
           ) : (
             <div className="surface divide-y overflow-hidden">
               {stock.length > 0 && <StockList rows={stock} />}

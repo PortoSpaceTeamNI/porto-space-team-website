@@ -11,13 +11,16 @@ import { inventoryAction } from "../_lib/guard";
  * Importar duas vezes o mesmo ficheiro SOMA as quantidades duas vezes.
  */
 export async function importInventoryCsv(input: { csv: string; commit: boolean }) {
-  return inventoryAction("inventory:admin", async ({ actor }) => {
+  return inventoryAction("inventory:admin", async ({ actor, log }) => {
     const v = z.object({ csv: z.string().min(1, "O CSV está vazio.").max(5_000_000), commit: z.boolean() }).parse(input);
-    return { report: await importCsv(actor, v.csv, { commit: v.commit }) };
+    const report = await importCsv(actor, v.csv, { commit: v.commit });
+    const c = report.counts;
+    if (report.committed && c) log({ action: "import.csv", label: `${report.rows.length} linhas`, details: `${c.items} artigos novos · ${c.stocks} lotes novos · ${c.stockUpdates} lotes atualizados · ${c.assets} unidades · ${c.reservations} reservas` });
+    return { report };
   });
 }
 
 /** Todo o inventário como CSV (reimportável). */
 export async function exportInventory() {
-  return inventoryAction("inventory:read", async () => ({ csv: await exportInventoryCsv(), filename: `inventario-${new Date().toISOString().slice(0, 10)}.csv` }), { mutates: false });
+  return inventoryAction("inventory:edit", async () => ({ csv: await exportInventoryCsv(), filename: `inventario-${new Date().toISOString().slice(0, 10)}.csv` }), { mutates: false });
 }

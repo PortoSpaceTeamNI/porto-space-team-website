@@ -18,7 +18,9 @@ export const PERMISSIONS = [
   "users:remove_members", // remover contas com o role Membro (Admin); o resto de /admin/users é só do Superadmin
   "emails:read",
   "inventory:read",
-  "inventory:write",
+  "inventory:write", // tirar, devolver, mover, emprestar e reservar
+  "inventory:edit", // criar, editar, contar, abater e apagar (o dono de cada coisa também conta, ver lib/inventory/ownership.ts)
+  "inventory:history", // ver o histórico com nomes e emails (owner/admin)
   "inventory:admin", // INVENTARIUS: editar/contar/abater tudo, gerir categorias, sítios, plantas e importações
   "partnerships:read",
   "partnerships:write",
@@ -63,11 +65,13 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "emails:read",
     "inventory:read",
   ],
-  editor: ["content:read", "content:write", "projects:read", "projects:write", "competitions:read", "competitions:write", "events:read", "events:write", "history:read", "history:write", "departments:read", "departments:write", "team:read", "team:write", "newsletter:manage", "newsletter:read", "files:manage", "contacts:read", "inventory:read", "inventory:write", "partnerships:read", "partnerships:write"],
+  editor: ["content:read", "content:write", "projects:read", "projects:write", "competitions:read", "competitions:write", "events:read", "events:write", "history:read", "history:write", "departments:read", "departments:write", "team:read", "team:write", "newsletter:manage", "newsletter:read", "files:manage", "contacts:read", "inventory:read", "inventory:write", "inventory:edit", "partnerships:read", "partnerships:write"],
   member: [], // calculado a partir de MEMBER_ACCESS_DEFAULT (e das escolhas do Superadmin), ver abaixo
   viewer: ["applications:read", "contacts:read", "inventory:read", "partnerships:read"],
   // só a área autónoma /inventory; nada do /admin
-  inventory: ["inventory:read", "inventory:write"],
+  inventory: ["inventory:read", "inventory:write", "inventory:edit"],
+  // quem entra em /inventory com o Google (qualquer conta): movimentos, sem editar
+  google: ["inventory:read", "inventory:write"],
 };
 
 /* ------------------------------------------------------------------ */
@@ -81,7 +85,7 @@ export type ModuleKey =
 
 export const MEMBER_MODULES: { key: ModuleKey; label: string; description: string; view: Permission[]; edit: Permission[]; levels?: AccessLevel[] }[] = [
   { key: "dashboard", label: "Dashboard (parcerias)", description: "Empresas, pipeline, tarefas e comunicações.", view: ["partnerships:read"], edit: ["partnerships:write"] },
-  { key: "inventory", label: "Inventário", description: "A área /inventory (ver e registar movimentos).", view: ["inventory:read"], edit: ["inventory:write"] },
+  { key: "inventory", label: "Inventário", description: "A área /inventory (ver e registar movimentos).", view: ["inventory:read"], edit: ["inventory:write", "inventory:edit"] },
   { key: "sponsors", label: "Patrocinadores", description: "Lista de patrocinadores e escalões.", view: ["sponsors:read"], edit: ["sponsors:write"] },
   { key: "projects", label: "Projetos", description: "Páginas de projeto, galerias e equipas.", view: ["projects:read"], edit: ["projects:write"] },
   { key: "competitions", label: "Competições", description: "Competições ativas e arquivadas.", view: ["competitions:read"], edit: ["competitions:write"] },
@@ -156,14 +160,21 @@ export const ROLE_LABELS: Record<Role, { label: string; description: string }> =
     label: "Só inventário",
     description: "Só usa a área de inventário (/inventory). Não entra no painel de administração; pode ter qualquer email.",
   },
+  google: {
+    label: "Google",
+    description: "Entrou no inventário com o Google. Tira, devolve, move, pede emprestado e reserva, mas não edita nem entra no painel.",
+  },
 };
 
 /** Roles oferecidos ao convidar/alterar utilizadores (os restantes são antigos). */
 export const ASSIGNABLE_ROLES: Role[] = ["owner", "admin", "member", "inventory"];
 
-/** Roles que podem entrar no painel /admin (o role `inventory` só vê /inventory). */
+/** Roles que só veem /inventory. */
+export const INVENTORY_ONLY_ROLES: Role[] = ["inventory", "google"];
+
+/** Roles que podem entrar no painel /admin. */
 export function canUseAdminPanel(role: Role | undefined | null): boolean {
-  return !!role && role !== "inventory";
+  return !!role && !INVENTORY_ONLY_ROLES.includes(role);
 }
 
 /** Roles que podem ser convidados com qualquer domínio de email (só o owner convida). */

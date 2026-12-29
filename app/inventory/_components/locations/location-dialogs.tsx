@@ -13,13 +13,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { subtreeIds } from "@/lib/inventory/tree";
+import { useInventory } from "../inventory-context";
 import { locationOptions } from "../part-b/location-options";
 import { Picker } from "../part-b/picker";
 import { useRun } from "../part-b/use-run";
 
 type Loc = { id: number; parentId: number | null; name: string };
 
-/** Criar sítio (inventory:write). `parentId` fixo = sub-sítio de outro. */
+/** Criar sítio (inventory:edit). `parentId` fixo = sub-sítio de outro. */
 export function CreateLocationDialog({ locations, defaultParentId = null, label = "Novo sítio" }: { locations: Loc[]; defaultParentId?: number | null; label?: string }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -27,6 +28,7 @@ export function CreateLocationDialog({ locations, defaultParentId = null, label 
   const [parent, setParent] = useState<string | null>(defaultParentId != null ? String(defaultParentId) : null);
   const { pending, run } = useRun();
   const router = useRouter();
+  const { gate } = useInventory();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -39,7 +41,7 @@ export function CreateLocationDialog({ locations, defaultParentId = null, label 
     }
   }
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(o) => (o ? gate("inventory:edit", () => setOpen(true)) : setOpen(false))}>
       <DialogTrigger asChild>
         <Button className="h-11">
           <Plus /> {label}

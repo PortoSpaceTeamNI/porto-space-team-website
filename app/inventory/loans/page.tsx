@@ -7,14 +7,14 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Empréstimos · Inventário" };
 
 export default async function LoansPage() {
-  const { userId, canWrite } = await pageGuard("inventory:read");
+  const { userId, offersWrite } = await pageGuard("inventory:read");
   const [loans, locations] = await Promise.all([listOpenLoans(), listLocations()]);
   return (
     <>
       <PageHead eyebrow="Inventário" title="Quem tem o quê" description="Ferramentas e hardware emprestados neste momento, por pessoa. Os atrasos aparecem primeiro." />
       <LoansBoard
         me={userId}
-        canWrite={canWrite}
+        canWrite={offersWrite}
         locations={locations.map((l) => ({ id: l.id, parentId: l.parentId, name: l.name }))}
         loans={loans.map((l) => ({ id: l.id, assetId: l.assetId, itemId: l.itemId, itemName: l.itemName, userId: l.userId, userName: l.userName, takenAt: l.takenAt.toISOString(), dueAt: l.dueAt?.toISOString() ?? null, overdue: l.overdue, note: l.note }))}
       />

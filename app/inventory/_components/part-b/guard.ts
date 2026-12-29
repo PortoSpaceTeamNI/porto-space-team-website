@@ -1,7 +1,8 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { can, type Permission } from "@/lib/authz";
-import { ForbiddenError, getSession } from "@/lib/session";
+import type { Permission } from "@/lib/authz";
+import { inventoryOffers } from "@/lib/inventory/gate";
+import { ForbiddenError } from "@/lib/session";
 import { requireInventory } from "../../_lib/guard";
 
 /**
@@ -11,11 +12,11 @@ import { requireInventory } from "../../_lib/guard";
 export async function pageGuard(permission: Permission = "inventory:read") {
   try {
     const ctx = await requireInventory(permission);
-    const session = await getSession();
     return {
       ...ctx,
-      role: session?.role ?? null,
-      canWrite: !!session && can(session.role, "inventory:write"),
+      /** Mostrar os botões de movimento / de edição (ver `gate` em inventory-context). */
+      offersWrite: inventoryOffers(ctx.who, "inventory:write"),
+      offersEdit: inventoryOffers(ctx.who, "inventory:edit"),
       isAdmin: ctx.actor.isAdmin,
     };
   } catch (e) {

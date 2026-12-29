@@ -18,9 +18,9 @@ import { ConfirmDialog } from "../../_components/confirm-dialog";
 export type InvAccessUser = { id: string; name: string; email: string; verified: boolean; role: Role; siteUser: boolean };
 export type InvAccessInvite = { id: string; email: string; expiresAt: string };
 
-export type InvGuestLink = { enabled: boolean; url: string; qr: string; people: number };
+export type InvGuestLink = { enabled: boolean; url: string; qr: string; preview: boolean };
 
-export function InventoryAccess({ users, invites, guest }: { users: InvAccessUser[]; invites: InvAccessInvite[]; guest: InvGuestLink | null }) {
+export function InventoryAccess({ users, invites, guest, google }: { users: InvAccessUser[]; invites: InvAccessInvite[]; guest: InvGuestLink | null; google: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [email, setEmail] = useState("");
@@ -41,7 +41,10 @@ export function InventoryAccess({ users, invites, guest }: { users: InvAccessUse
         <h2 className="text-lg font-semibold">Acesso ao inventário</h2>
         <p className="text-sm text-muted-foreground">
           Contas que só abrem o inventário (<code className="rounded bg-muted px-1">/inventory</code>, ou <code className="rounded bg-muted px-1">/inventarius</code>), no telemóvel ou no computador, sem acesso ao painel. Aceitam qualquer email.
-          Quem já tem conta Membro, Admin ou Superadmin entra no inventário com essa mesma conta.
+          Quem já tem conta Membro, Admin ou Superadmin entra no inventário com essa mesma conta.{" "}
+          {google
+            ? "Também se pode entrar com qualquer conta Google, para tirar, devolver, mover, pedir emprestado e reservar, mas não para editar."
+            : "O botão «Entrar com o Google» ainda não aparece: faltam as credenciais do Google (ver README, Inventário)."}
         </p>
       </div>
 
@@ -64,44 +67,49 @@ export function InventoryAccess({ users, invites, guest }: { users: InvAccessUse
       <Card className="space-y-4 p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="flex items-center gap-2 font-medium"><KeyRound className="size-4 text-primary" /> Link de convidado (sem conta)</h3>
+            <h3 className="flex items-center gap-2 font-medium"><KeyRound className="size-4 text-primary" /> QR da sala (só para ver)</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Quem abrir este link (ou ler o QR) entra no inventário sem criar conta: só escolhe o nome numa lista com todos os membros da equipa, que fica registado nos movimentos.
-              Pode pesquisar, tirar, devolver, mover e emprestar. Não pode editar, contar nem abater, e não vê o painel.
+              Para afixar na sala. Quem o ler entra logo no inventário, sem conta, e só pode ver: não fica nada no histórico e os nomes de quem tem coisas emprestadas ou reservadas não aparecem.
+              Para tirar, pedir emprestado ou editar, o site pede para entrar.
             </p>
           </div>
           <Switch
             checked={!!guest?.enabled}
             disabled={pending}
-            aria-label="Ativar o link de convidado"
-            onCheckedChange={(v) => act(() => setInventoryGuestEnabled({ enabled: v }), v ? "Link de convidado ativo" : "Link de convidado desligado")}
+            aria-label="Ativar o QR da sala"
+            onCheckedChange={(v) => act(() => setInventoryGuestEnabled({ enabled: v }), v ? "QR ativo" : "QR desligado")}
           />
         </div>
         {guest?.enabled ? (
           <div className="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-start">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={guest.qr} alt="QR do link de convidado" className="size-36 rounded-xl border bg-white p-2" />
+            <img src={guest.qr} alt="QR para ver o inventário" className="size-36 rounded-xl border bg-white p-2" />
             <div className="min-w-0 space-y-2">
-              <Input readOnly value={guest.url} onFocus={(e) => e.currentTarget.select()} aria-label="Link de convidado" />
+              <Input readOnly value={guest.url} onFocus={(e) => e.currentTarget.select()} aria-label="Link do QR" />
               <div className="flex flex-wrap gap-2">
                 <Button type="button" size="sm" variant="outline" onClick={() => void navigator.clipboard.writeText(guest.url).then(() => toast.success("Link copiado"))}>
                   <Copy /> Copiar link
                 </Button>
                 <Button asChild size="sm" variant="outline">
-                  <a href={guest.qr} download="inventario-convidado-qr.png"><Download /> Descarregar QR</a>
+                  <a href={guest.qr} download="inventario-qr.png"><Download /> Descarregar QR</a>
                 </Button>
                 <ConfirmDialog
                   destructive
                   title="Gerar um link novo?"
-                  description="O link e o QR atuais deixam de funcionar e quem entrou como convidado é desligado (volta a entrar com o link novo). Vais ter de imprimir o QR novo."
+                  description="O link e o QR atuais deixam de funcionar, também para quem já entrou com eles. Vais ter de imprimir e afixar o QR novo."
                   confirmLabel="Gerar novo link"
                   onConfirm={() => act(() => rotateInventoryGuestKey(), "Link novo gerado")}
                   trigger={<Button type="button" size="sm" variant="outline" disabled={pending}><RefreshCw /> Gerar novo link</Button>}
                 />
               </div>
               <p className="text-xs text-muted-foreground">
-                Quem tiver o link entra: partilha-o só com a equipa (ou imprime o QR na sala). {guest.people > 0 ? `${guest.people} ${guest.people === 1 ? "pessoa já entrou" : "pessoas já entraram"} por aqui.` : "Ainda ninguém entrou por aqui."}
+                Quem tiver o link consegue ver o inventário: não o publiques fora da equipa.
               </p>
+              {guest.preview && (
+                <p className="rounded-xl bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+                  Isto é o preview: este QR abre o site de testes. Para afixar na sala, descarrega-o no site final.
+                </p>
+              )}
             </div>
           </div>
         ) : (
@@ -131,7 +139,7 @@ export function InventoryAccess({ users, invites, guest }: { users: InvAccessUse
 
       <div className="space-y-2">
         <h3 className="text-sm font-medium text-muted-foreground">
-          Quem tem acesso ({users.length}) · {users.filter((u) => u.siteUser).length} da equipa (user do site) · {users.filter((u) => !u.siteUser).length} de fora
+          Quem tem acesso ({users.length}) · {users.filter((u) => u.siteUser).length} da equipa (user do site) · {users.filter((u) => u.role === "inventory").length} de fora · {users.filter((u) => u.role === "google").length} com Google
         </h3>
         {users.length === 0 && <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Ainda ninguém tem acesso.</p>}
         {[...users].sort((x, y) => Number(y.siteUser) - Number(x.siteUser) || x.name.localeCompare(y.name)).map((u) => (
@@ -143,14 +151,14 @@ export function InventoryAccess({ users, invites, guest }: { users: InvAccessUse
             {u.siteUser ? (
               <Badge>User do site · {ROLE_LABELS[u.role].label}</Badge>
             ) : (
-              <Badge variant="outline">De fora · só inventário</Badge>
+              <Badge variant="outline">{u.role === "google" ? "Google · sem edição" : "De fora · só inventário"}</Badge>
             )}
             {!u.verified && <Badge variant="secondary">Email por confirmar</Badge>}
             {!u.siteUser && (
               <ConfirmDialog
                 destructive
                 title={`Remover acesso de ${u.name}?`}
-                description="A conta é apagada e a sessão termina. O histórico de movimentos do inventário mantém-se."
+                description={`A conta é apagada e a sessão termina. O histórico do inventário mantém o nome e o email.${u.role === "google" ? " Pode voltar a entrar com o Google." : ""}`}
                 confirmLabel="Remover"
                 onConfirm={() => act(() => removeInventoryUser({ userId: u.id }), "Acesso removido")}
                 trigger={<Button size="icon-sm" variant="ghost" aria-label="Remover acesso"><Trash2 /></Button>}

@@ -204,6 +204,13 @@
       "when": 1798505418155,
       "tag": "0028_reservation_starts_on",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798546983778,
+      "tag": "0029_inventory_history_google",
+      "breakpoints": true
     }
   ]
 }

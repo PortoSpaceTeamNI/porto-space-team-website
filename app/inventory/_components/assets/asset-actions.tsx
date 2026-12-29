@@ -23,17 +23,17 @@ type Mode = "borrow" | "return" | "edit" | "reserve";
 
 /** Emprestar, devolver, mudar estado e reservar UMA unidade. */
 export function AssetActions({ asset, size = "sm" }: { asset: AssetRow; size?: "sm" | "default" }) {
-  const { actor, can } = useInventory();
+  const { actor, can, offers, gate } = useInventory();
   const [mode, setMode] = useState<Mode | null>(null);
-  const writable = can("inventory:write");
-  const mayEdit = canEdit(actor, { projectId: asset.ownerProjectId, departmentId: asset.ownerDepartmentId });
+  const writable = offers("inventory:write");
+  const mayEdit = offers("inventory:edit") && (!can("inventory:edit") || canEdit(actor, { projectId: asset.ownerProjectId, departmentId: asset.ownerDepartmentId }));
   const h = size === "sm" ? "h-10" : "h-11";
   const mine = asset.loan?.userId === actor.userId;
 
   const b = (m: Mode, label: string, icon: React.ReactNode, allowed: boolean, why: string, disabledByState?: string) => {
     const off = !allowed || !!disabledByState;
     return (
-      <Button key={m} type="button" variant="outline" size="sm" className={`${h} gap-1.5`} disabled={off} title={off ? (disabledByState ?? why) : undefined} onClick={() => setMode(m)}>
+      <Button key={m} type="button" variant="outline" size="sm" className={`${h} gap-1.5`} disabled={off} title={off ? (disabledByState ?? why) : undefined} onClick={() => gate(m === "edit" ? "inventory:edit" : "inventory:write", () => setMode(m))}>
         {off && !allowed ? <Lock /> : icon} {label}
       </Button>
     );
@@ -46,7 +46,7 @@ export function AssetActions({ asset, size = "sm" }: { asset: AssetRow; size?: "
           ? b("return", mine ? "Devolver" : "Devolver (em nome de…)", <Undo2 />, writable, "Sem permissão para alterar o inventário.")
           : b("borrow", "Emprestar", <HandHelping />, writable, "Sem permissão para alterar o inventário.", asset.status !== "available" ? "Só se pode emprestar uma unidade disponível." : undefined)}
         {b("reserve", "Reservar", <Bookmark />, writable, "Sem permissão para alterar o inventário.", asset.status === "retired" ? "Esta unidade foi abatida." : undefined)}
-        {b("edit", "Editar", <Pencil />, writable && mayEdit, "Só o dono (projeto/departamento) ou um admin pode editar.")}
+        {b("edit", "Editar", <Pencil />, mayEdit, "Só o dono (projeto/departamento) ou um admin pode editar.")}
       </div>
       {mode && <AssetSheet key={mode} mode={mode} asset={asset} onClose={() => setMode(null)} />}
     </>

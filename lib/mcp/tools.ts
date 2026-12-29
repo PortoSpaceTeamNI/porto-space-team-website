@@ -6,7 +6,9 @@ import { can, type Permission } from "@/lib/authz";
 import { loadActor } from "@/lib/inventory/context";
 import { InventoryError } from "@/lib/inventory/errors";
 import { getItemDetail, listLowStock, listOpenLoans, searchAll } from "@/lib/inventory/queries";
+import { describe, joinDetails, recordHistory } from "@/lib/inventory/history";
 import { returnStock, takeStock } from "@/lib/inventory/ops-stock";
+import { fmtQty } from "@/lib/inventory/quantity";
 import { ADMIN_TOOLS } from "./admin-tools";
 import type { McpPrincipal } from "./tokens";
 
@@ -27,6 +29,14 @@ export type Tool<S extends z.ZodType = z.ZodType> = {
 
 const defTool = <S extends z.ZodType>(t: Tool<S>) => t as unknown as Tool;
 const num = z.number().int().positive();
+
+/** O que o assistente faz no stock também fica no histórico, em nome do dono do token. */
+async function logStock(p: McpPrincipal, action: "stock.take" | "stock.return", stockId: number, quantity: number, note?: string) {
+  const [[u], d] = await Promise.all([db.select({ email: schema.user.email }).from(schema.user).where(eq(schema.user.id, p.userId)).limit(1), describe.stock(stockId)]);
+  await recordHistory({ id: p.userId, name: p.name, email: u?.email ?? "", role: p.role }, [
+    { action, entity: "stock", entityId: stockId, label: d.label, details: joinDetails(`${fmtQty(quantity)} ${d.unit}`.trim(), d.place, note, "via Claude (MCP)") },
+  ]);
+}
 
 const actorOf = (p: McpPrincipal) => loadActor(p.userId, can(p.role, "inventory:admin"));
 
@@ -84,6 +94,7 @@ export const TOOLS: Tool[] = [
     schema: z.object({ stockId: num, quantity: z.number().positive(), note: z.string().max(300).optional().describe("Para que é (ex.: projeto)") }),
     run: async (p, { stockId, quantity, note }) => {
       const s = await takeStock(await actorOf(p), stockId, quantity, { note: [note, "via Claude (MCP)"].filter(Boolean).join(" · ") });
+      await logStock(p, "stock.take", stockId, quantity, note);
       return { ok: true, remaining: s.quantity };
     },
   }),
@@ -95,6 +106,7 @@ export const TOOLS: Tool[] = [
     schema: z.object({ stockId: num, quantity: z.number().positive(), note: z.string().max(300).optional() }),
     run: async (p, { stockId, quantity, note }) => {
       const s = await returnStock(await actorOf(p), stockId, quantity, { note: [note, "via Claude (MCP)"].filter(Boolean).join(" · ") });
+      await logStock(p, "stock.return", stockId, quantity, note);
       return { ok: true, quantity: s.quantity };
     },
   }),

@@ -3,7 +3,7 @@ import { Lock } from "lucide-react";
 import { db, schema } from "@/db";
 import { eq } from "drizzle-orm";
 import { canEdit } from "@/lib/inventory/ownership";
-import { requireInventory } from "../../../_lib/guard";
+import { editPage } from "../../../_lib/edit-page";
 import { ItemForm } from "../../../_components/items/item-form";
 import { EmptyState, PageHeader } from "../../../_components/states";
 
@@ -14,7 +14,8 @@ export default async function EditItemPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const itemId = Number(id);
   if (!Number.isInteger(itemId)) notFound();
-  const { actor } = await requireInventory("inventory:write");
+  const { actor, blocked } = await editPage(`/inventory/items/${itemId}/edit`);
+  if (blocked) return blocked;
   const [item] = await db.select().from(schema.invItem).where(eq(schema.invItem.id, itemId));
   if (!item) notFound();
   const mayEdit = canEdit(actor, { projectId: item.ownerProjectId, departmentId: item.ownerDepartmentId });

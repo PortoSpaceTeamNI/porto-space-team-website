@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Planta · Inventário" };
 
 export default async function MapPage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
-  const { canWrite, isAdmin } = await pageGuard("inventory:read");
+  const { offersEdit, isAdmin } = await pageGuard("inventory:read");
   const [maps, locations, counts] = await Promise.all([listMaps(), listLocations(), listLocationCounts()]);
   const wanted = Number((await searchParams).m);
   const map = maps.find((m) => m.id === wanted) ?? maps[0];
@@ -76,7 +76,7 @@ export default async function MapPage({ searchParams }: { searchParams: Promise<
         shapes={map.shapes}
         locations={locations.map((l) => ({ id: l.id, parentId: l.parentId, name: l.name }))}
         counts={shapeCounts(map.shapes, locations, counts)}
-        canWrite={canWrite}
+        canWrite={offersEdit}
         isAdmin={isAdmin}
         unlinked={unlinked}
       />

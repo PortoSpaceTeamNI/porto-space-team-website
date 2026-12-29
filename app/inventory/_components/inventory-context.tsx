@@ -1,14 +1,21 @@
 "use client";
 
-import { createContext, useContext, useMemo } from "react";
-import { can as roleCan, type Permission } from "@/lib/authz";
-import type { Role } from "@/db/schema";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import type { Permission } from "@/lib/authz";
+import { inventoryCan, inventoryDenied, inventoryOffers, LOGIN_NEEDED, type InventoryWho } from "@/lib/inventory/gate";
 import type { Actor, DepartmentRef, ProjectRef } from "@/lib/inventory/ownership";
 
 export type PathOption = { id: number; parentId: number | null; name: string; path: string };
 
 export type InventoryContextValue = {
-  user: { id: string; name: string; email: string; role: Role };
+  user: { id: string; name: string; email: string };
+  /** A função da conta, ou "viewer" para quem leu o QR (sem conta, só vê). */
+  who: InventoryWho;
   actor: Actor;
   projects: ProjectRef[];
   departments: DepartmentRef[];
@@ -16,16 +23,81 @@ export type InventoryContextValue = {
   categories: PathOption[];
 };
 
-const Ctx = createContext<InventoryContextValue | null>(null);
+type Ask = () => void;
+const Ctx = createContext<(InventoryContextValue & { ask: Ask }) | null>(null);
+
+/** Página de entrada que volta a onde a pessoa estava. */
+export function useSignInHref() {
+  const pathname = usePathname();
+  const q = useSearchParams().toString();
+  return (extra = "") => `/inventory/sign-in?next=${encodeURIComponent(pathname + (q ? `?${q}` : ""))}${extra}`;
+}
 
 export function InventoryProvider({ value, children }: { value: InventoryContextValue; children: React.ReactNode }) {
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  const [asking, setAsking] = useState(false);
+  const signInHref = useSignInHref();
+  const ask = useCallback(() => setAsking(true), []);
+  const v = useMemo(() => ({ ...value, ask }), [value, ask]);
+  return (
+    <Ctx.Provider value={v}>
+      {children}
+      <Dialog open={asking} onOpenChange={setAsking}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Entra para continuar</DialogTitle>
+            <DialogDescription>{LOGIN_NEEDED} Voltas logo a esta página.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button asChild className="h-11">
+              <Link href={signInHref()}>Entrar</Link>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Ctx.Provider>
+  );
 }
 
 /** Dados partilhados por toda a área /inventory (quem sou, projetos, departamentos, sítios, categorias). */
 export function useInventory() {
   const v = useContext(Ctx);
   if (!v) throw new Error("useInventory fora de <InventoryProvider>");
-  const role = v.user.role;
-  return useMemo(() => ({ ...v, can: (p: Permission) => roleCan(role, p) }), [v, role]);
+  const router = useRouter();
+  const signInHref = useSignInHref();
+  const { who, ask } = v;
+  return {
+    ...v,
+    /** Pode mesmo. */
+    can: (p: Permission) => inventoryCan(who, p),
+    /** Mostra o botão, mesmo que ao tocar seja preciso entrar (usar com `gate`). */
+    offers: (p: Permission) => inventoryOffers(who, p),
+    /** Corre `fn` se puder; senão pede para entrar (QR) ou explica porquê (Google). */
+    gate: (p: Permission, fn: () => void) => {
+      const why = inventoryDenied(who, p);
+      if (!why) return fn();
+      if (who === "viewer") return ask();
+      toast.error(why, who === "google" ? { duration: 8000, action: { label: "Entrar com conta do site", onClick: () => router.push(signInHref("&switch=1")) } } : undefined);
+    },
+  };
+}
+
+/** Ligação para uma página de edição: abre-a, pede para entrar ou explica, conforme quem é. */
+export function GateLink({ permission, href, children, onClick, ...props }: { permission: Permission } & React.ComponentProps<typeof Link>) {
+  const { can, gate } = useInventory();
+  return (
+    <Link
+      href={href}
+      onClick={(e) => {
+        if (!can(permission)) {
+          e.preventDefault();
+          gate(permission, () => {});
+        }
+        onClick?.(e);
+      }}
+      {...props}
+      prefetch={can(permission) ? props.prefetch : false}
+    >
+      {children}
+    </Link>
+  );
 }

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { createMap as createMapOp, deleteMap as deleteMapOp, ensureDefaultMap as ensureDefaultMapOp, updateMap as updateMapOp } from "@/lib/inventory/ops-maps";
+import { getMap } from "@/lib/inventory/queries";
 import { inventoryAction } from "../_lib/guard";
 import { id } from "../_lib/schemas";
 
@@ -27,20 +28,33 @@ const mapSchema = z.object({
 });
 
 export async function createMap(input: z.input<typeof mapSchema>) {
-  return inventoryAction("inventory:admin", async ({ actor }) => ({ mapId: (await createMapOp(actor, mapSchema.parse(input))).id }));
+  return inventoryAction("inventory:admin", async ({ actor, log }) => {
+    const m = await createMapOp(actor, mapSchema.parse(input));
+    log({ action: "map.create", entity: "map", entityId: m.id, label: m.name });
+    return { mapId: m.id };
+  });
 }
 export async function updateMap(input: z.input<typeof mapSchema> & { mapId: number }) {
-  return inventoryAction("inventory:admin", async ({ actor }) => {
+  return inventoryAction("inventory:admin", async ({ actor, log }) => {
     const { mapId, ...rest } = mapSchema.extend({ mapId: id }).parse(input);
-    return { version: (await updateMapOp(actor, mapId, rest)).version };
+    const m = await updateMapOp(actor, mapId, rest);
+    log({ action: "map.update", entity: "map", entityId: mapId, label: m.name });
+    return { version: m.version };
   });
 }
 export async function deleteMap(input: { mapId: number }) {
-  return inventoryAction("inventory:admin", async ({ actor }) => {
-    await deleteMapOp(actor, z.object({ mapId: id }).parse(input).mapId);
+  return inventoryAction("inventory:admin", async ({ actor, log }) => {
+    const { mapId } = z.object({ mapId: id }).parse(input);
+    const label = (await getMap(mapId))?.name ?? "";
+    await deleteMapOp(actor, mapId);
+    log({ action: "map.delete", label });
   });
 }
 /** Cria a planta «Sala PST» de origem, se ainda não existir. */
 export async function ensureDefaultMap() {
-  return inventoryAction("inventory:admin", async () => ensureDefaultMapOp());
+  return inventoryAction("inventory:admin", async ({ log }) => {
+    const r = await ensureDefaultMapOp();
+    if (r.created) log({ action: "map.create", entity: "map", entityId: r.id, label: "Sala PST" });
+    return r;
+  });
 }
