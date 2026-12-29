@@ -9,22 +9,22 @@ export const inventoryCan = (who: InventoryWho, p: Permission): boolean => (who 
 
 /**
  * O botão aparece mesmo sem poder: quem leu o QR é convidado a entrar, e quem entrou com o
- * Google fica a saber que para editar precisa de uma conta do site.
+ * Google fica a saber que para remover precisa de uma conta do site.
  */
 export function inventoryOffers(who: InventoryWho, p: Permission): boolean {
   if (inventoryCan(who, p)) return true;
-  if (who === "viewer") return p === "inventory:write" || p === "inventory:edit";
-  return who === "google" && p === "inventory:edit";
+  if (who === "viewer") return p === "inventory:write" || p === "inventory:edit" || p === "inventory:remove";
+  return who === "google" && p === "inventory:remove";
 }
 
 export const LOGIN_NEEDED = "Para fazer isto tens de entrar: com a conta do site ou com o Google.";
 export const SITE_ACCOUNT_NEEDED =
-  "Para editar tens de entrar com uma conta do site. Com o Google só podes tirar, devolver, mover, pedir emprestado e reservar.";
+  "Para remover tens de entrar com uma conta do site. Com o Google podes adicionar e editar, mas não abater nem apagar.";
 
 /** Porque é que não pode (null = pode). */
 export function inventoryDenied(who: InventoryWho, p: Permission): string | null {
   if (inventoryCan(who, p)) return null;
   if (who === "viewer") return LOGIN_NEEDED;
-  if (who === "google") return SITE_ACCOUNT_NEEDED;
+  if (who === "google" && p === "inventory:remove") return SITE_ACCOUNT_NEEDED;
   return "Sem permissão";
 }

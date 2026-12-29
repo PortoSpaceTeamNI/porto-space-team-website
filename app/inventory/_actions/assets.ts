@@ -4,9 +4,17 @@ import { z } from "zod";
 import { borrowAsset as borrow, createAssets as create, deleteAsset as del, giveBackAsset as giveBackOp, updateAsset as update } from "@/lib/inventory/ops-assets";
 import { changes } from "@/lib/inventory/history-labels";
 import { describe, forWhom, joinDetails, ownerName, placeName } from "@/lib/inventory/history";
+import { InventoryError } from "@/lib/inventory/errors";
+import { inventoryDenied, type InventoryWho } from "@/lib/inventory/gate";
 import { ASSET_STATUS_LABELS } from "../_components/labels";
 import { inventoryAction } from "../_lib/guard";
 import { assetStatus, id, owner, text, uuid } from "../_lib/schemas";
+
+/** Pôr uma unidade como «Abatida» é remover, mesmo que se faça ao criar ou editar. */
+function assertMayRetire(who: InventoryWho) {
+  const why = inventoryDenied(who, "inventory:remove");
+  if (why) throw new InventoryError(why);
+}
 
 export async function createAssets(input: {
   itemId: number;
@@ -18,13 +26,14 @@ export async function createAssets(input: {
   notes?: string;
   owner?: z.input<typeof owner>;
 }) {
-  return inventoryAction("inventory:edit", async ({ actor, log }) => {
+  return inventoryAction("inventory:edit", async ({ who, actor, log }) => {
     const v = z
       .object({
         itemId: id, count: z.number().int().min(1).max(50).optional(), serial: text.optional(), locationId: id.nullable().optional(),
         condition: text.optional(), status: assetStatus.optional(), notes: text.optional(), owner: owner.optional(),
       })
       .parse(input);
+    if (v.status === "retired") assertMayRetire(who);
     const assets = await create(actor, v);
     const [label, place] = await Promise.all([describe.item(v.itemId), placeName(v.locationId)]);
     const one = assets.length === 1 ? assets[0].id : null;
@@ -46,7 +55,7 @@ export async function updateAsset(input: {
   owner?: z.input<typeof owner>;
   version?: number;
 }) {
-  return inventoryAction("inventory:edit", async ({ actor, log }) => {
+  return inventoryAction("inventory:edit", async ({ who, actor, log }) => {
     const { assetId, ...v } = z
       .object({
         assetId: id, serial: text.optional(), locationId: id.nullable().optional(), condition: text.optional(),
@@ -54,6 +63,7 @@ export async function updateAsset(input: {
       })
       .parse(input);
     const { label, row: b } = await describe.asset(assetId);
+    if (v.status === "retired" && b.status !== "retired") assertMayRetire(who);
     const a = await update(actor, assetId, v);
     const [from, to, ownerA, ownerB] = await Promise.all([placeName(b.locationId), placeName(a.locationId), ownerName(b), ownerName(a)]);
     log({
@@ -65,7 +75,7 @@ export async function updateAsset(input: {
 }
 
 export async function deleteAsset(input: { assetId: number }) {
-  return inventoryAction("inventory:edit", async ({ actor, log }) => {
+  return inventoryAction("inventory:remove", async ({ actor, log }) => {
     const { assetId } = z.object({ assetId: id }).parse(input);
     const { label } = await describe.asset(assetId);
     await del(actor, assetId);

@@ -34,14 +34,14 @@ export function StockActions({ stock, reservations, size = "sm" }: { stock: Stoc
   const { actor, can, offers, gate } = useInventory();
   const [mode, setMode] = useState<Mode | null>(null);
   const writable = offers("inventory:write");
-  // quem ainda não pode editar nada (QR, Google) toca e fica a saber porquê
+  // quem ainda não pode (QR; Google no abater) toca e fica a saber porquê
   const mayEdit = offers("inventory:edit") && (!can("inventory:edit") || canEdit(actor, stockOwner(stock)));
   const uncounted = stock.countState === "uncounted";
   const h = size === "sm" ? "h-10" : "h-11";
 
   const btn = (m: Mode, label: string, icon: React.ReactNode, allowed: boolean, why: string) =>
     allowed ? (
-      <Button key={m} type="button" variant="outline" size="sm" className={`${h} gap-1.5`} onClick={() => gate(m === "adjust" || m === "writeoff" ? "inventory:edit" : "inventory:write", () => setMode(m))}>
+      <Button key={m} type="button" variant="outline" size="sm" className={`${h} gap-1.5`} onClick={() => gate(m === "writeoff" ? "inventory:remove" : m === "adjust" ? "inventory:edit" : "inventory:write", () => setMode(m))}>
         {icon} {label}
       </Button>
     ) : (

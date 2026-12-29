@@ -56,12 +56,12 @@
  *    SQL (CTE) com guarda e INSERT em inv_movement (novo `kind`? acrescenta-o a
  *    `invMovementKindEnum` em db/schema.ts e gera a migração).
  * 3. Server action em app/inventory/_actions/<assunto>.ts:
- *    `inventoryAction("inventory:write" | "inventory:edit" | "inventory:admin", async ({ actor, log }) => …)`
+ *    `inventoryAction("inventory:write" | "inventory:edit" | "inventory:remove" | "inventory:admin", async ({ actor, log }) => …)`
  *    com validação zod, e `log({ action, … })` para o histórico (ação nova → history-labels.ts). Leitura nova → queries.ts.
  *
  * ── Permissões (lib/authz.ts) ───────────────────────────────────────────────
- * inventory:read / inventory:write (movimentos) / inventory:edit — o role «inventory» só tem estas (e nada do /admin);
- * o role «google» não tem inventory:edit; inventory:history é só owner/admin; quem lê o QR só tem inventory:read;
+ * inventory:read / inventory:write (movimentos) / inventory:edit (criar e editar) / inventory:remove (abater e apagar) — o role «inventory» só tem estas (e nada do /admin);
+ * o role «google» não tem inventory:remove; inventory:history é só owner/admin; quem lê o QR só tem inventory:read;
  * inventory:admin (owner/admin) — editar/contar/abater tudo, sítios, categorias, plantas, importar.
  * Tirar, devolver, mover e emprestar: qualquer pessoa com write (o registo diz quem).
  */

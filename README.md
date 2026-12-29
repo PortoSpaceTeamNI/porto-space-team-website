@@ -214,12 +214,12 @@ Um departamento tem dois textos: o **curto**, que aparece no site, e o **de cand
 
 **Quem entra e o que pode:**
 
-| Como entra | Ver | Tirar, devolver, mover, emprestar, reservar | Criar, editar, contar, abater, apagar | Histórico |
-|---|---|---|---|---|
-| QR da sala, sem conta | sim, sem nomes de pessoas | pede para entrar | pede para entrar | não |
-| Google, qualquer conta | sim, sem nomes de outras pessoas | sim | não: explica que precisa de uma conta do site | não |
-| Conta "Só inventário", Membro | sim | sim | sim, no que é da equipa ou do seu departamento | não |
-| Admin, Superadmin | sim | sim | sim | sim |
+| Como entra | Ver | Tirar, devolver, mover, emprestar, reservar | Criar, receber, editar, contar | Abater, apagar | Histórico |
+|---|---|---|---|---|---|
+| QR da sala, sem conta | sim, sem nomes de pessoas | pede para entrar | pede para entrar | pede para entrar | não |
+| Google, qualquer conta | sim, sem nomes de outras pessoas | sim | sim, no que é da equipa ou dos departamentos que escolher no perfil | não: explica que precisa de uma conta do site | não |
+| Conta "Só inventário", Membro | sim | sim | sim, no que é da equipa ou do seu departamento | lotes: igual a editar; artigos e unidades: só Admin | não |
+| Admin, Superadmin | sim | sim | sim | sim | sim |
 
 - **QR da sala:** está em Definições → Acesso ao inventário, para descarregar e afixar. O link guarda a chave num cookie, sem criar sessão, e a chave confirma-se em cada pedido: gerar um novo ou desligar corta logo o acesso. O QR do preview abre o preview; o que se afixa descarrega-se no site final.
 - **Google:** o botão só aparece com `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. Cria uma conta com a função `google`, que nunca entra no painel. Um email que já tem conta no site, ou um convite por aceitar, não entra pelo Google: usa a palavra-passe. As regras estão em [`lib/auth.ts`](lib/auth.ts).
@@ -257,7 +257,7 @@ Os detalhes técnicos estão no topo de [`lib/inventory/index.ts`](lib/inventory
 | Admin | `admin` | gere todo o conteúdo, convida contas "Só inventário" e remove contas de Membro |
 | Membro | `member` | o que o Superadmin definir em **Definições → Acesso dos membros** (esconder, ver ou editar cada secção) |
 | Só inventário | `inventory` | só `/inventory`, sem acesso ao painel |
-| Google | `google` | só `/inventory` e sem editar; ganha-se ao entrar com o Google, não se convida nem se atribui |
+| Google | `google` | só `/inventory`, adiciona e edita mas não remove; ganha-se ao entrar com o Google, não se convida nem se atribui |
 
 As funções `recruiter`, `editor` e `viewer` são antigas: funcionam, mas já não se atribuem.
 

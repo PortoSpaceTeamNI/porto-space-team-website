@@ -43,7 +43,7 @@ export function InventoryAccess({ users, invites, guest, google }: { users: InvA
           Contas que só abrem o inventário (<code className="rounded bg-muted px-1">/inventory</code>, ou <code className="rounded bg-muted px-1">/inventarius</code>), no telemóvel ou no computador, sem acesso ao painel. Aceitam qualquer email.
           Quem já tem conta Membro, Admin ou Superadmin entra no inventário com essa mesma conta.{" "}
           {google
-            ? "Também se pode entrar com qualquer conta Google, para tirar, devolver, mover, pedir emprestado e reservar, mas não para editar."
+            ? "Também se pode entrar com qualquer conta Google, para adicionar, editar, tirar, mover, pedir emprestado e reservar, mas não para remover."
             : "O botão «Entrar com o Google» ainda não aparece: faltam as credenciais do Google (ver README, Inventário)."}
         </p>
       </div>
@@ -151,7 +151,7 @@ export function InventoryAccess({ users, invites, guest, google }: { users: InvA
             {u.siteUser ? (
               <Badge>User do site · {ROLE_LABELS[u.role].label}</Badge>
             ) : (
-              <Badge variant="outline">{u.role === "google" ? "Google · sem edição" : "De fora · só inventário"}</Badge>
+              <Badge variant="outline">{u.role === "google" ? "Google · não remove" : "De fora · só inventário"}</Badge>
             )}
             {!u.verified && <Badge variant="secondary">Email por confirmar</Badge>}
             {!u.siteUser && (

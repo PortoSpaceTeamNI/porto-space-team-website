@@ -54,6 +54,7 @@ export function AssetActions({ asset, size = "sm" }: { asset: AssetRow; size?: "
 }
 
 function AssetSheet({ mode, asset, onClose }: { mode: Mode; asset: AssetRow; onClose: () => void }) {
+  const { can } = useInventory();
   const { run, pending, dialog } = useRun();
   const [purpose, setPurpose] = useState(mode === "edit" ? encodePurpose({ projectId: asset.ownerProjectId, departmentId: asset.ownerDepartmentId }) : "");
   const [note, setNote] = useState("");
@@ -130,7 +131,7 @@ function AssetSheet({ mode, asset, onClose }: { mode: Mode; asset: AssetRow; onC
           <>
             {asset.status !== "on_loan" ? (
               <FormRow label="Estado" htmlFor="status">
-                <NativeSelect id="status" value={status} onChange={(e) => setStatus(e.target.value as InvAssetStatus)} options={EDITABLE_ASSET_STATUSES.map((s) => ({ value: s, label: ASSET_STATUS_LABELS[s] }))} />
+                <NativeSelect id="status" value={status} onChange={(e) => setStatus(e.target.value as InvAssetStatus)} options={EDITABLE_ASSET_STATUSES.filter((s) => s !== "retired" || asset.status === s || can("inventory:remove")).map((s) => ({ value: s, label: ASSET_STATUS_LABELS[s] }))} />
               </FormRow>
             ) : (
               <p className="text-sm text-muted-foreground">Está emprestada: devolve-a primeiro para mudar o estado.</p>

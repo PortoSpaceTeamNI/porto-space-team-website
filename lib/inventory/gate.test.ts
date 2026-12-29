@@ -6,24 +6,27 @@ import { ACTION_LABELS, changes, HISTORY_GROUPS, historyHref } from "./history-l
 describe("quem pode o quê no inventário", () => {
   test("QR: só vê; os botões aparecem e pedem para entrar", () => {
     expect(inventoryCan("viewer", "inventory:read")).toBe(true);
-    for (const p of ["inventory:write", "inventory:edit", "inventory:admin", "inventory:history"] as const) expect(inventoryCan("viewer", p)).toBe(false);
+    for (const p of ["inventory:write", "inventory:edit", "inventory:remove", "inventory:admin", "inventory:history"] as const) expect(inventoryCan("viewer", p)).toBe(false);
     expect(inventoryOffers("viewer", "inventory:write")).toBe(true);
     expect(inventoryOffers("viewer", "inventory:edit")).toBe(true);
+    expect(inventoryOffers("viewer", "inventory:remove")).toBe(true);
     expect(inventoryOffers("viewer", "inventory:admin")).toBe(false);
     expect(inventoryDenied("viewer", "inventory:write")).toBe(LOGIN_NEEDED);
   });
-  test("Google: movimentos sim, editar não (com a explicação), histórico e painel não", () => {
-    expect(ROLE_PERMISSIONS.google).toEqual(["inventory:read", "inventory:write"]);
+  test("Google: movimentos e editar sim, remover não (com a explicação), histórico e painel não", () => {
+    expect(ROLE_PERMISSIONS.google).toEqual(["inventory:read", "inventory:write", "inventory:edit"]);
     expect(inventoryDenied("google", "inventory:write")).toBe(null);
-    expect(inventoryDenied("google", "inventory:edit")).toBe(SITE_ACCOUNT_NEEDED);
-    expect(inventoryOffers("google", "inventory:edit")).toBe(true);
+    expect(inventoryDenied("google", "inventory:edit")).toBe(null);
+    expect(inventoryDenied("google", "inventory:remove")).toBe(SITE_ACCOUNT_NEEDED);
+    expect(inventoryOffers("google", "inventory:remove")).toBe(true);
+    expect(inventoryCan("google", "inventory:admin")).toBe(false);
     expect(inventoryCan("google", "inventory:history")).toBe(false);
     expect(canUseAdminPanel("google")).toBe(false);
   });
-  test("histórico só para Admin e Superadmin; as contas do site continuam a editar", () => {
+  test("histórico só para Admin e Superadmin; as contas do site continuam a editar e a remover", () => {
     const roles = Object.keys(ROLE_PERMISSIONS) as (keyof typeof ROLE_PERMISSIONS)[];
     expect(roles.filter((r) => inventoryCan(r, "inventory:history")).sort()).toEqual(["admin", "owner"]);
-    for (const r of ["owner", "admin", "editor", "member", "inventory"] as const) expect(inventoryCan(r, "inventory:edit")).toBe(true);
+    for (const r of ["owner", "admin", "editor", "member", "inventory"] as const) for (const p of ["inventory:edit", "inventory:remove"] as const) expect(inventoryCan(r, p)).toBe(true);
   });
 });
 

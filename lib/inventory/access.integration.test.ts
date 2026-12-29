@@ -16,7 +16,7 @@ d("acessos ao inventário e histórico", () => {
   let assets: typeof import("@/app/inventory/_actions/assets");
   let catalog: typeof import("@/app/inventory/_actions/catalog");
   let resv: typeof import("@/app/inventory/_actions/reservations");
-  let profile: typeof import("@/app/inventory/_actions/profile");
+  let importer: typeof import("@/app/inventory/_actions/import");
   let queries: typeof import("./queries");
   let history: typeof import("./history");
   let dbm: typeof import("@/db");
@@ -25,6 +25,7 @@ d("acessos ao inventário e histórico", () => {
   const email = `historico-${Date.now()}@example.invalid`;
   let userId = "";
   let itemId = 0;
+  const extra: number[] = [];
   let toolId = 0;
   let locId = 0;
   let stockId = 0;
@@ -41,9 +42,9 @@ d("acessos ao inventário e histórico", () => {
     mock.module("next/headers", () => ({ cookies: async () => ({ get: () => (access?.kind === "viewer" ? { value: key } : undefined) }), headers: async () => new Headers() }));
     mock.module("next/cache", () => ({ revalidatePath() {}, revalidateTag() {}, updateTag() {}, unstable_cache: (fn: unknown) => fn }));
     const key = (await (await import("./guest")).getGuestAccess())?.key;
-    [stock, assets, catalog, resv, profile] = await Promise.all([
+    [stock, assets, catalog, resv, importer] = await Promise.all([
       import("@/app/inventory/_actions/stock"), import("@/app/inventory/_actions/assets"), import("@/app/inventory/_actions/catalog"),
-      import("@/app/inventory/_actions/reservations"), import("@/app/inventory/_actions/profile"),
+      import("@/app/inventory/_actions/reservations"), import("@/app/inventory/_actions/import"),
     ]);
     [queries, history] = await Promise.all([import("./queries"), import("./history")]);
     userId = tag;
@@ -54,7 +55,7 @@ d("acessos ao inventário e histórico", () => {
   afterAll(async () => {
     if (!enabled) return;
     const { eq } = orm;
-    for (const id of [itemId, toolId]) if (id) await dbm.db.delete(dbm.schema.invItem).where(eq(dbm.schema.invItem.id, id));
+    for (const id of [itemId, toolId, ...extra]) if (id) await dbm.db.delete(dbm.schema.invItem).where(eq(dbm.schema.invItem.id, id));
     if (locId) await dbm.db.delete(dbm.schema.invLocation).where(eq(dbm.schema.invLocation.id, locId));
     await dbm.db.delete(dbm.schema.invLog).where(eq(dbm.schema.invLog.userEmail, email));
     await dbm.db.delete(dbm.schema.user).where(eq(dbm.schema.user.id, userId));
@@ -81,31 +82,34 @@ d("acessos ao inventário e histórico", () => {
     expect(log[5].account).toBe("site");
   }, 60_000);
 
-  test("com o Google: tira, empresta e reserva; editar dá a mensagem", async () => {
+  test("com o Google: tira, reserva, adiciona e edita; remover dá a mensagem", async () => {
     as("google");
     ok(await stock.take({ stockId, quantity: 2, note: "ensaio" }));
     ok(await stock.giveBack({ stockId, quantity: 1 }));
     ok(await assets.borrowAsset({ assetId }));
     const r = ok(await resv.reserve({ stockId, quantity: 3, note: "voo" }));
     ok(await resv.release({ reservationId: r.id }));
+    ok(await catalog.updateItem({ itemId, name: `${tag} parafuso M4`, kind: "consumable" }));
+    ok(await stock.receive({ itemId, locationId: locId, quantity: 5 }));
+    ok(await stock.adjust({ stockId, counted: 12 }));
+    const mine = ok(await catalog.createItem({ name: `${tag} do google`, kind: "tool" })).itemId;
+    extra.push(mine);
+    const unit = ok(await assets.createAssets({ itemId: mine, locationId: locId })).assetIds[0];
+    ok(await assets.updateAsset({ assetId: unit, serial: "x" }));
     const { SITE_ACCOUNT_NEEDED } = await import("./gate");
     for (const f of [
-      () => catalog.createItem({ name: `${tag} não`, kind: "tool" }),
-      () => catalog.updateItem({ itemId, name: `${tag} não`, kind: "consumable" }),
-      () => catalog.deleteItem({ itemId }),
-      () => catalog.createLocation({ name: `${tag} não` }),
-      () => stock.receive({ itemId, locationId: locId, quantity: 1 }),
-      () => stock.adjust({ stockId, counted: 1 }),
       () => stock.writeOff({ stockId, quantity: 1, note: "x" }),
       () => stock.removeStock({ stockId }),
-      () => assets.updateAsset({ assetId, serial: "x" }),
-      () => assets.deleteAsset({ assetId }),
-      () => profile.setMyDepartments({ departmentIds: [] }),
+      () => assets.updateAsset({ assetId: unit, status: "retired" }),
+      () => assets.createAssets({ itemId: mine, status: "retired" }),
+      () => assets.deleteAsset({ assetId: unit }),
     ])
       expect(await f()).toMatchObject({ ok: false, error: SITE_ACCOUNT_NEEDED });
+    for (const f of [() => catalog.deleteItem({ itemId }), () => catalog.deleteLocation({ locationId: locId }), () => importer.exportInventory()])
+      expect(await f()).toMatchObject({ ok: false, error: "Sem permissão" });
     const log = (await actions()).slice(6);
-    expect(log.map((x) => x.action)).toEqual(["stock.take", "stock.return", "loan.borrow", "reservation.create", "reservation.release"]);
-    expect(log.map((x) => x.account)).toEqual(Array(5).fill("google"));
+    expect(log.map((x) => x.action)).toEqual(["stock.take", "stock.return", "loan.borrow", "reservation.create", "reservation.release", "item.update", "stock.receive", "stock.adjust", "item.create", "asset.create", "asset.update"]);
+    expect(log.map((x) => x.account)).toEqual(Array(11).fill("google"));
     expect(log[0].details).toBe(`2 pcs · ${tag} armário · ensaio`);
   }, 60_000);
 

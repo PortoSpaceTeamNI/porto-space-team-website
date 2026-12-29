@@ -86,6 +86,7 @@ export function AddAssetsButton({ itemId }: { itemId: number }) {
 }
 
 function AddAssetsSheet({ itemId, onClose }: { itemId: number; onClose: () => void }) {
+  const { can } = useInventory();
   const { run, pending, dialog } = useRun();
   const [count, setCount] = useState("1");
   const [serial, setSerial] = useState("");
@@ -123,7 +124,7 @@ function AddAssetsSheet({ itemId, onClose }: { itemId: number; onClose: () => vo
           <LocationSelect id="aloc" value={loc} onChange={setLoc} allowNone placeholder="Sem sítio" />
         </FormRow>
         <FormRow label="Estado" htmlFor="ast">
-          <NativeSelect id="ast" value={status} onChange={(e) => setStatus(e.target.value as InvAssetStatus)} options={EDITABLE_ASSET_STATUSES.map((s) => ({ value: s, label: ASSET_STATUS_LABELS[s] }))} />
+          <NativeSelect id="ast" value={status} onChange={(e) => setStatus(e.target.value as InvAssetStatus)} options={EDITABLE_ASSET_STATUSES.filter((s) => s !== "retired" || can("inventory:remove")).map((s) => ({ value: s, label: ASSET_STATUS_LABELS[s] }))} />
         </FormRow>
         <FormRow label="Condição (opcional)" htmlFor="acond">
           <Input id="acond" value={condition} onChange={(e) => setCondition(e.target.value)} className="h-11" maxLength={200} />

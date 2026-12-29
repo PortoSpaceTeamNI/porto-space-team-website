@@ -4,6 +4,8 @@ import { InventoryError } from "@/lib/inventory/errors";
 import { inventoryAction } from "../_lib/guard";
 import { IMAGE_TYPES, uploadPublic } from "@/lib/storage";
 
+/** Sem SVG: qualquer conta Google pode enviar fotos. */
+const PHOTO_TYPES = IMAGE_TYPES.filter((t) => t !== "image/svg+xml");
 const MAX_PHOTO = 4 * 1024 * 1024;
 
 /**
@@ -16,7 +18,7 @@ export async function uploadItemPhoto(formData: FormData) {
     async () => {
       const file = formData.get("file");
       if (!(file instanceof File) || file.size === 0) throw new InventoryError("Ficheiro inválido.");
-      if (!file.type.startsWith("image/") || !IMAGE_TYPES.includes(file.type)) throw new InventoryError("Formato não suportado (usa JPG, PNG, WebP ou AVIF).");
+      if (!PHOTO_TYPES.includes(file.type)) throw new InventoryError("Formato não suportado (usa JPG, PNG, WebP ou AVIF).");
       if (file.size > MAX_PHOTO) throw new InventoryError("A imagem é demasiado grande (máx. 4 MB).");
       try {
         const { url } = await uploadPublic(file, "inventory");

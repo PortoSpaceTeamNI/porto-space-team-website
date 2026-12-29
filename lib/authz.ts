@@ -19,7 +19,8 @@ export const PERMISSIONS = [
   "emails:read",
   "inventory:read",
   "inventory:write", // tirar, devolver, mover, emprestar e reservar
-  "inventory:edit", // criar, editar, contar, abater e apagar (o dono de cada coisa também conta, ver lib/inventory/ownership.ts)
+  "inventory:edit", // criar, editar, contar e receber (o dono de cada coisa também conta, ver lib/inventory/ownership.ts)
+  "inventory:remove", // abater e apagar (idem); as contas Google não têm
   "inventory:history", // ver o histórico com nomes e emails (owner/admin)
   "inventory:admin", // INVENTARIUS: editar/contar/abater tudo, gerir categorias, sítios, plantas e importações
   "partnerships:read",
@@ -65,13 +66,13 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "emails:read",
     "inventory:read",
   ],
-  editor: ["content:read", "content:write", "projects:read", "projects:write", "competitions:read", "competitions:write", "events:read", "events:write", "history:read", "history:write", "departments:read", "departments:write", "team:read", "team:write", "newsletter:manage", "newsletter:read", "files:manage", "contacts:read", "inventory:read", "inventory:write", "inventory:edit", "partnerships:read", "partnerships:write"],
+  editor: ["content:read", "content:write", "projects:read", "projects:write", "competitions:read", "competitions:write", "events:read", "events:write", "history:read", "history:write", "departments:read", "departments:write", "team:read", "team:write", "newsletter:manage", "newsletter:read", "files:manage", "contacts:read", "inventory:read", "inventory:write", "inventory:edit", "inventory:remove", "partnerships:read", "partnerships:write"],
   member: [], // calculado a partir de MEMBER_ACCESS_DEFAULT (e das escolhas do Superadmin), ver abaixo
   viewer: ["applications:read", "contacts:read", "inventory:read", "partnerships:read"],
   // só a área autónoma /inventory; nada do /admin
-  inventory: ["inventory:read", "inventory:write", "inventory:edit"],
-  // quem entra em /inventory com o Google (qualquer conta): movimentos, sem editar
-  google: ["inventory:read", "inventory:write"],
+  inventory: ["inventory:read", "inventory:write", "inventory:edit", "inventory:remove"],
+  // quem entra em /inventory com o Google (qualquer conta): adiciona e edita, mas não remove
+  google: ["inventory:read", "inventory:write", "inventory:edit"],
 };
 
 /* ------------------------------------------------------------------ */
@@ -85,7 +86,7 @@ export type ModuleKey =
 
 export const MEMBER_MODULES: { key: ModuleKey; label: string; description: string; view: Permission[]; edit: Permission[]; levels?: AccessLevel[] }[] = [
   { key: "dashboard", label: "Dashboard (parcerias)", description: "Empresas, pipeline, tarefas e comunicações.", view: ["partnerships:read"], edit: ["partnerships:write"] },
-  { key: "inventory", label: "Inventário", description: "A área /inventory (ver e registar movimentos).", view: ["inventory:read"], edit: ["inventory:write", "inventory:edit"] },
+  { key: "inventory", label: "Inventário", description: "A área /inventory (ver e registar movimentos).", view: ["inventory:read"], edit: ["inventory:write", "inventory:edit", "inventory:remove"] },
   { key: "sponsors", label: "Patrocinadores", description: "Lista de patrocinadores e escalões.", view: ["sponsors:read"], edit: ["sponsors:write"] },
   { key: "projects", label: "Projetos", description: "Páginas de projeto, galerias e equipas.", view: ["projects:read"], edit: ["projects:write"] },
   { key: "competitions", label: "Competições", description: "Competições ativas e arquivadas.", view: ["competitions:read"], edit: ["competitions:write"] },
@@ -162,7 +163,7 @@ export const ROLE_LABELS: Record<Role, { label: string; description: string }> =
   },
   google: {
     label: "Google",
-    description: "Entrou no inventário com o Google. Tira, devolve, move, pede emprestado e reserva, mas não edita nem entra no painel.",
+    description: "Entrou no inventário com o Google. Adiciona, edita, tira, devolve, move, pede emprestado e reserva, mas não abate, não apaga nem entra no painel.",
   },
 };
 

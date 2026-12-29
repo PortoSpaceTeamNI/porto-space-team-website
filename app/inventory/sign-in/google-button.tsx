@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
-/** Entrar com qualquer conta Google: regista o nome e o email, sem poder editar. */
+/** Entrar com qualquer conta Google: regista o nome e o email, sem poder remover. */
 export function GoogleButton({ next }: { next: string }) {
   const [loading, setLoading] = useState(false);
 
@@ -31,7 +31,7 @@ export function GoogleButton({ next }: { next: string }) {
         {loading ? <Loader2 className="animate-spin" /> : <GoogleMark />} Entrar com o Google
       </Button>
       <p className="text-center text-xs text-muted-foreground">
-        Dá para tirar, devolver, mover, pedir emprestado e reservar. O teu nome e email ficam no histórico do inventário, visível para os admins.
+        Dá para adicionar, editar, tirar e reservar, mas não para remover. O teu nome e email ficam no histórico do inventário, visível para os admins.
       </p>
     </div>
   );

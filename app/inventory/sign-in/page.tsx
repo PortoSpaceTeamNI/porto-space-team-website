@@ -48,7 +48,7 @@ export default async function InventorySignInPage({ searchParams }: { searchPara
         <div className="space-y-1">
           <h2 className="text-lg font-semibold">Entrar no inventário</h2>
           <p className="text-sm text-muted-foreground">
-            {switching ? "Para editar, usa a tua conta do site ou a que te convidaram a criar para o inventário." : "Usa a conta da equipa ou a que te convidaram a criar para o inventário."}
+            {switching ? "Para remover, usa a tua conta do site ou a que te convidaram a criar para o inventário." : "Usa a conta da equipa ou a que te convidaram a criar para o inventário."}
           </p>
         </div>
         {error && (

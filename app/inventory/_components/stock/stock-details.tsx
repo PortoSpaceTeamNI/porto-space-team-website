@@ -38,7 +38,7 @@ export function StockDetailsActions({ stock, canEditStock }: { stock: StockRow; 
         <Button variant="outline" className="h-11 gap-2" onClick={() => gate("inventory:edit", () => setOpen(true))}>
           <Pencil /> Editar lote
         </Button>
-        <Button variant="destructive" className="h-11 gap-2" onClick={() => gate("inventory:edit", () => setDel(true))}>
+        <Button variant="destructive" className="h-11 gap-2" onClick={() => gate("inventory:remove", () => setDel(true))}>
           <Trash2 /> Apagar lote
         </Button>
       </div>

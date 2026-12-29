@@ -9,7 +9,7 @@ import { COUNT_STATE_LABELS } from "../_components/labels";
 import { inventoryAction } from "../_lib/guard";
 import { countState, day, id, owner, purpose, qty, text } from "../_lib/schemas";
 
-/** Com inventory:write tira-se, devolve-se e move-se; receber precisa de inventory:edit, e contar/abater/editar também de ser dono (ou admin). */
+/** Com inventory:write tira-se, devolve-se e move-se; receber precisa de inventory:edit, contar/editar também de ser dono (ou admin), e abater/apagar de inventory:remove. */
 
 const amount = (n: number, unit: string) => `${fmtQty(n)} ${unit}`.trim();
 
@@ -77,7 +77,7 @@ export async function adjust(input: { stockId: number; counted: number; countSta
 }
 
 export async function writeOff(input: { stockId: number; quantity: number; note?: string; overrideReserved?: boolean }) {
-  return inventoryAction("inventory:edit", async ({ actor, log }) => {
+  return inventoryAction("inventory:remove", async ({ actor, log }) => {
     const v = z.object({ stockId: id, quantity: qty, note: text.optional(), overrideReserved: z.boolean().optional() }).parse(input);
     const d = await describe.stock(v.stockId);
     const s = await writeOffStock(actor, v.stockId, v.quantity, v.note ?? "", v.overrideReserved);
@@ -97,7 +97,7 @@ export async function updateStock(input: { stockId: number; lot?: string; expire
 }
 
 export async function removeStock(input: { stockId: number }) {
-  return inventoryAction("inventory:edit", async ({ actor, log }) => {
+  return inventoryAction("inventory:remove", async ({ actor, log }) => {
     const { stockId } = z.object({ stockId: id }).parse(input);
     const d = await describe.stock(stockId);
     await deleteStock(actor, stockId);

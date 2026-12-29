@@ -20,7 +20,7 @@ export async function importInventoryCsv(input: { csv: string; commit: boolean }
   });
 }
 
-/** Todo o inventário como CSV (reimportável). */
+/** Todo o inventário como CSV (reimportável). Está na página de importar, só para admins. */
 export async function exportInventory() {
-  return inventoryAction("inventory:edit", async () => ({ csv: await exportInventoryCsv(), filename: `inventario-${new Date().toISOString().slice(0, 10)}.csv` }), { mutates: false });
+  return inventoryAction("inventory:admin", async () => ({ csv: await exportInventoryCsv(), filename: `inventario-${new Date().toISOString().slice(0, 10)}.csv` }), { mutates: false });
 }
