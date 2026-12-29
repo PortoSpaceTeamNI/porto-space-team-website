@@ -217,7 +217,7 @@ Um departamento tem dois textos: o **curto**, que aparece no site, e o **de cand
 | Como entra | Ver | Tirar, devolver, mover, emprestar, reservar | Criar, receber, editar, contar | Abater, apagar | Histórico |
 |---|---|---|---|---|---|
 | QR da sala, sem conta | sim, sem nomes de pessoas | pede para entrar | pede para entrar | pede para entrar | não |
-| Google, qualquer conta | sim, sem nomes de outras pessoas | sim | sim, no que é da equipa ou dos departamentos que escolher no perfil | não: explica que precisa de uma conta do site | não |
+| Google, qualquer conta | sim, com o primeiro e o último nome de cada pessoa | sim | sim, no que é da equipa ou dos departamentos que escolher no perfil | não: explica que precisa de uma conta do site | não |
 | Conta "Só inventário", Membro | sim | sim | sim, no que é da equipa ou do seu departamento | lotes: igual a editar; artigos e unidades: só Admin | não |
 | Admin, Superadmin | sim | sim | sim | sim | sim |
 

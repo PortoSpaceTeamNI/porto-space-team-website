@@ -3,7 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import type { Role } from "@/db/schema";
 import { getSession } from "@/lib/session";
-import type { InventoryWho } from "./gate";
+import { firstAndLast, type InventoryWho } from "./gate";
 import { guestKeyValid, VIEW_COOKIE } from "./guest";
 
 /**
@@ -27,8 +27,8 @@ export const whoOf = (a: InventoryAccess): InventoryWho => (a.kind === "viewer" 
 type Person = { userId: string | null; userName: string | null };
 
 /**
- * Esconde quem tem o quê a quem não é da equipa (QR e contas Google, que são abertas a qualquer pessoa);
- * cada um continua a ver-se a si próprio. Fora de um pedido (testes, scripts) não esconde nada.
+ * Quem não é da equipa não vê os nomes completos: pelo QR (sem conta) não vê nome nenhum, e uma conta
+ * Google (aberta a qualquer pessoa) vê o primeiro e o último nome. Fora de um pedido (testes, scripts) não esconde nada.
  */
 export async function peopleMask(): Promise<<T extends Person>(row: T) => T> {
   let access: InventoryAccess | null = null;
@@ -39,6 +39,6 @@ export async function peopleMask(): Promise<<T extends Person>(row: T) => T> {
     if (typeof e === "object" && e && "digest" in e) throw e;
   }
   if (!access || (access.kind === "account" && access.role !== "google")) return (row) => row;
-  const me = access.kind === "account" ? access.user.id : null;
-  return (row) => (row.userId && row.userId === me ? row : { ...row, userId: null, userName: row.userId || row.userName ? "Alguém" : null });
+  if (access.kind === "account") return (row) => ({ ...row, userName: row.userName && firstAndLast(row.userName) });
+  return (row) => ({ ...row, userId: null, userName: row.userId || row.userName ? "Alguém" : null });
 }

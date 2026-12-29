@@ -23,6 +23,7 @@ d("acessos ao inventário e histórico", () => {
   let orm: typeof import("drizzle-orm");
   const tag = `TESTE-ACESSOS-${Date.now()}`;
   const email = `historico-${Date.now()}@example.invalid`;
+  const fullName = `${tag} Maria Silva`;
   let userId = "";
   let itemId = 0;
   const extra: number[] = [];
@@ -48,7 +49,7 @@ d("acessos ao inventário e histórico", () => {
     ]);
     [queries, history] = await Promise.all([import("./queries"), import("./history")]);
     userId = tag;
-    await dbm.db.insert(dbm.schema.user).values({ id: userId, name: tag, email, emailVerified: true, role: "google", approvalStatus: "APPROVED" });
+    await dbm.db.insert(dbm.schema.user).values({ id: userId, name: fullName, email, emailVerified: true, role: "google", approvalStatus: "APPROVED" });
     as = (role) => void (access = { kind: "account", user: { id: userId, name: tag, email }, role });
   });
 
@@ -124,10 +125,10 @@ d("acessos ao inventário e histórico", () => {
     const loan = (await queries.listOpenLoans()).find((l) => l.assetId === assetId)!;
     expect([loan.userId, loan.userName]).toEqual([null, "Alguém"]);
     expect(JSON.stringify(await queries.getAssetDetail(null, assetId)).includes(userId + '"')).toBe(false);
-    as("google"); // a própria pessoa continua a ver-se
-    expect((await queries.listOpenLoans()).find((l) => l.assetId === assetId)!.userName).toBe(tag);
+    as("google"); // com o Google vê-se o primeiro e o último nome
+    expect((await queries.listOpenLoans()).find((l) => l.assetId === assetId)!.userName).toBe(`${tag} Silva`);
     as("member"); // e a equipa vê toda a gente
-    expect((await queries.listOpenLoans()).find((l) => l.assetId === assetId)!.userName).toBe(tag);
+    expect((await queries.listOpenLoans()).find((l) => l.assetId === assetId)!.userName).toBe(fullName);
     access = null;
     expect(await stock.take({ stockId, quantity: 1 })).toMatchObject({ ok: false });
   }, 60_000);

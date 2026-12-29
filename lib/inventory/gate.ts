@@ -17,6 +17,12 @@ export function inventoryOffers(who: InventoryWho, p: Permission): boolean {
   return who === "google" && p === "inventory:remove";
 }
 
+/** "Ana Maria Costa Silva" → "Ana Silva": o que as contas Google veem das outras pessoas. */
+export function firstAndLast(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return parts.length > 2 ? `${parts[0]} ${parts[parts.length - 1]}` : parts.join(" ");
+}
+
 export const LOGIN_NEEDED = "Para fazer isto tens de entrar: com a conta do site ou com o Google.";
 export const SITE_ACCOUNT_NEEDED =
   "Para remover tens de entrar com uma conta do site. Com o Google podes adicionar e editar, mas não abater nem apagar.";

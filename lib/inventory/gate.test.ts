@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ROLE_PERMISSIONS, canUseAdminPanel } from "@/lib/authz";
-import { inventoryCan, inventoryDenied, inventoryOffers, LOGIN_NEEDED, SITE_ACCOUNT_NEEDED } from "./gate";
+import { firstAndLast, inventoryCan, inventoryDenied, inventoryOffers, LOGIN_NEEDED, SITE_ACCOUNT_NEEDED } from "./gate";
 import { ACTION_LABELS, changes, HISTORY_GROUPS, historyHref } from "./history-labels";
 
 describe("quem pode o quê no inventário", () => {
@@ -28,6 +28,12 @@ describe("quem pode o quê no inventário", () => {
     expect(roles.filter((r) => inventoryCan(r, "inventory:history")).sort()).toEqual(["admin", "owner"]);
     for (const r of ["owner", "admin", "editor", "member", "inventory"] as const) for (const p of ["inventory:edit", "inventory:remove"] as const) expect(inventoryCan(r, p)).toBe(true);
   });
+});
+
+test("contas Google veem o primeiro e o último nome", () => {
+  expect(firstAndLast(" Ana Maria  Costa Silva ")).toBe("Ana Silva");
+  expect(firstAndLast("Ana Silva")).toBe("Ana Silva");
+  expect(firstAndLast("Ana")).toBe("Ana");
 });
 
 describe("textos do histórico", () => {
