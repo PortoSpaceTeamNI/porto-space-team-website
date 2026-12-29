@@ -30,7 +30,7 @@
  *   ops-reservations.ts  reservar, libertar
  *   ops-catalog.ts   artigos, sítios, categorias
  *   ops-maps.ts      plantas · ops-import.ts importação · ops-profile.ts departamentos da pessoa
- *   ops-print.ts     fila de etiquetas · queries.ts leituras para a UI
+ *   ops-print.ts     fila de etiquetas · print-agent.ts  ligação ao PC da sala (tools/print-agent) · queries.ts leituras para a UI
  *
  * ── Concorrência e auditoria ────────────────────────────────────────────────
  * O driver HTTP do Neon não tem transações interativas. Cada mutação de

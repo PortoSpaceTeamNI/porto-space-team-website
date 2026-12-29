@@ -4,12 +4,9 @@ import { formatCode } from "./codes";
 import { InventoryError } from "./errors";
 
 /**
- * Renderização de etiquetas como SVG (função pura): a UI mostra/imprime no
- * navegador (Ctrl+P, ou o diálogo de impressão do sistema). A impressão física
- * direta na Brother PT-E550W (USB, protocolo P-touch raster) NÃO corre no Vercel
- * e não foi portada; fica para um agente de impressão local opcional que lê a
- * fila `inv_print_job`. Só QR (a biblioteca `qrcode` já está no projeto);
- * Code128/DataMatrix ficam de fora por não haver forma simples sem dependências.
+ * Etiquetas como SVG (função pura), para ver no ecrã e imprimir pelo navegador.
+ * As da máquina da sala são desenhadas pelo programa do PC (`tools/print-agent`), à
+ * resolução dela; aqui a pré-visualização é aproximada. Só QR (biblioteca `qrcode`).
  *
  * Unidades do SVG: milímetros (viewBox = mm, `width`/`height` em mm), para
  * imprimir à escala em fita de 12 ou 24 mm.
@@ -45,6 +42,12 @@ function clip(s: string, max: number): string {
   const t = s.trim();
   return t.length <= max ? t : t.slice(0, Math.max(max - 1, 1)).trimEnd() + "…";
 }
+
+/**
+ * As etiquetas são coladas nas coisas e duram anos: o QR aponta sempre para o site
+ * de produção, mesmo quando são criadas num preview.
+ */
+export const LABEL_BASE_URL = "https://portospaceteam.pt";
 
 /** URL que o QR de um código abre: `<base>/inventory/<código>`. */
 export function labelUrl(baseUrl: string, kind: CodeKind, id: number): string {
@@ -82,9 +85,9 @@ export function renderLabelSvg(input: LabelInput): RenderedLabel {
 
   const title = clip(input.title, 24);
   const caption = clip(input.caption ?? "", 40);
-  // largura estimada do texto (fonte sem serifas ~0,56 em, monoespaçada ~0,6 em)
+  // largura estimada do texto, com folga: se faltar, a etiqueta sai cortada
   const titleW = title.length * tape.code * 0.62;
-  const capW = caption.length * tape.caption * 0.5;
+  const capW = [...caption].reduce((w, c) => w + (/[MWmw@%]/.test(c) ? 0.95 : /\p{Lu}/u.test(c) ? 0.74 : 0.6), 0) * tape.caption;
   const textW = Math.max(titleW, capW);
   const hasCaption = caption !== "";
   const titleY = hasCaption ? band / 2 - tape.caption * 0.1 : band / 2 + tape.code * 0.35;

@@ -205,10 +205,13 @@ Um departamento tem dois textos: o **curto**, que aparece no site, e o **de cand
 - **Artigos** com stock por local; **unidades** individuais com código próprio, que se emprestam.
 - **Movimentos:** receber, tirar, devolver, mover, contar, abater e emprestar. Cada um regista quem o fez.
 - **Códigos e QR:** etiquetas imprimíveis e leitura pela câmara. O prefixo diz o tipo: `L` local, `I` artigo, `S` stock, `A` unidade.
+- **Impressão de etiquetas:** na máquina da sala (Brother PT-E550W), a partir de qualquer telemóvel, ou pelo navegador. Ver abaixo.
 - **Reservas, plantas da sala, importação e exportação CSV.**
 - **Pesquisa** em português e inglês, com sinónimos.
 
 **Quem entra:** contas do site com acesso ao inventário, contas "Só inventário" e **convidados**. Um convidado abre um link ou QR secreto e escolhe o seu nome na lista da Equipa. O link gere-se em Definições → Acesso ao inventário; gerar um novo anula o anterior e fecha as sessões abertas.
+
+**Imprimir na máquina da sala.** O site corre na Vercel e não chega à máquina por USB. Por isso, o PC da sala corre um programa pequeno, [`tools/print-agent`](tools/print-agent/README.md), que pergunta ao site de 10 em 10 segundos se há etiquetas na fila (`inv_print_job`), imprime-as e diz como correu. A chave dele cria-se em Definições → Impressora de etiquetas. Sem chave, a página Etiquetas só mostra a impressão pelo navegador. O QR das etiquetas aponta sempre para `portospaceteam.pt`, mesmo no preview.
 
 Os detalhes técnicos estão no topo de [`lib/inventory/index.ts`](lib/inventory/index.ts).
 

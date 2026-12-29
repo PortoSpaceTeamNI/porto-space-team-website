@@ -7,7 +7,9 @@ import QRCode from "qrcode";
 import { count, like } from "drizzle-orm";
 import { GUEST_DOMAIN, getGuestAccess } from "@/lib/inventory/guest";
 import { InventoryAccess } from "./inventory-access";
+import { LabelPrinter } from "./label-printer";
 import { McpAccess } from "./mcp-access";
+import { getPrinterState, getPrintKeyInfo } from "@/lib/inventory/print-agent";
 import { siteUrl } from "@/lib/env";
 import { mcpEnabled } from "@/lib/mcp/tokens";
 import { getHomePhotos } from "@/lib/data";
@@ -18,6 +20,8 @@ import { HomeForm } from "./home-form";
 import { StatsForm } from "./stats-form";
 
 export const dynamic = "force-dynamic";
+
+const PRINTER_DOCS = "https://github.com/PortoSpaceTeamNI/porto-space-team-website/blob/HEAD/tools/print-agent/README.md";
 
 export default async function SettingsPage() {
   const session = await requirePage("content:write");
@@ -59,6 +63,7 @@ export default async function SettingsPage() {
       : canInv
         ? { enabled: false, url: "", qr: "", people: 0 }
         : null;
+  const [printKey, printer] = canInv ? await Promise.all([getPrintKeyInfo(), getPrinterState()]) : [null, null];
   return (
     <>
       <PageHeader title="Definições do site" description="Números e fotos da página inicial, acessos e integrações. Os textos, o logótipo e os contactos estão nos separadores acima." />
@@ -82,6 +87,7 @@ export default async function SettingsPage() {
           guest={guest}
         />
       )}
+      {canInv && <LabelPrinter info={{ url: siteUrl(), docs: PRINTER_DOCS, key: printKey, state: printer }} />}
     </>
   );
 }

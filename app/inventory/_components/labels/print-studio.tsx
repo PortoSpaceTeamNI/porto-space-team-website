@@ -1,12 +1,11 @@
 "use client";
 
-import { Download, Minus, Plus, Printer, Trash2 } from "lucide-react";
+import { Download, Loader2, Minus, Plus, Printer, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { itemUnits, type SlimAsset, type SlimStock } from "../../_actions/browse";
-import { renderCustomLabel, renderLabel } from "../../_actions/labels";
+import { printInRoom, renderCustomLabel, renderLabel, type PrinterStatus } from "../../_actions/labels";
 import { scanCode } from "../../_actions/search";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +15,8 @@ import { downloadText, qtyText } from "../part-b/format";
 import { ItemSearch } from "../part-b/item-search";
 import { locationOptions } from "../part-b/location-options";
 import { Picker } from "../part-b/picker";
+import { useRun } from "../part-b/use-run";
+import { RoomPrinter } from "./room-printer";
 
 type Tape = 12 | 24;
 type Spec = { t: "code"; kind: CodeKind; id: number; caption: string } | { t: "custom"; title: string; caption: string; qrText: string };
@@ -33,8 +34,10 @@ async function render(spec: Spec, tape: Tape): Promise<{ svg: string; w: number;
 const specKey = (s: Spec) => (s.t === "code" ? `${s.kind}${s.id}` : `x:${s.title}|${s.caption}|${s.qrText}`);
 const specName = (s: Spec) => (s.t === "code" ? `${s.kind}${s.id}${s.caption ? ` · ${s.caption}` : ""}` : `${s.title}${s.caption ? ` · ${s.caption}` : ""}`);
 
-/** Escolher o que imprimir e imprimir pelo navegador (@page em mm). */
-export function PrintStudio({ locations, initial }: { locations: { id: number; parentId: number | null; name: string }[]; initial: { kind: CodeKind; id: number; caption: string }[] }) {
+/** Escolher o que imprimir e mandar para a máquina da sala, ou imprimir pelo navegador (@page em mm). `room` null = sala não configurada. */
+export function PrintStudio({ locations, initial, room, canWrite }: { locations: { id: number; parentId: number | null; name: string }[]; initial: { kind: CodeKind; id: number; caption: string }[]; room: PrinterStatus | null; canWrite: boolean }) {
+  const [sent, setSent] = useState(0);
+  const { run, pending } = useRun();
   const [tape, setTape] = useState<Tape>(12);
   const [layout, setLayout] = useState<Layout>("tape");
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -93,6 +96,19 @@ export function PrintStudio({ locations, initial }: { locations: { id: number; p
     setUnitsOf({ name, stock: r.stock, assets: r.assets });
   }
 
+  async function sendToRoom() {
+    const r = await run(() =>
+      printInRoom({
+        labels: entries.map(({ spec, copies }) => (spec.t === "code" ? { code: `${spec.kind}${spec.id}`, caption: spec.caption, copies } : { title: spec.title, caption: spec.caption, qrText: spec.qrText, copies })),
+      }),
+    );
+    if (!r.ok) return;
+    toast.success(r.count === 1 ? "Etiqueta enviada para a máquina da sala." : `${r.count} etiquetas enviadas para a máquina da sala.`);
+    setEntries([]);
+    setSent((n) => n + 1);
+  }
+
+  const inRoom = !!room && canWrite;
   const pages = entries.flatMap((e) => Array.from({ length: e.copies }, (_, i) => ({ ...e, n: i })));
   const sizes = [...new Set(entries.map((e) => `${e.w}x${e.h}`))];
   const pageCss =
@@ -102,20 +118,11 @@ export function PrintStudio({ locations, initial }: { locations: { id: number; p
 
   return (
     <div className="space-y-5">
-      <Alert>
-        <Printer />
-        <AlertTitle>Imprime a partir do navegador</AlertTitle>
-        <AlertDescription>
-          Escolhe o que imprimir, carrega em «Imprimir» e seleciona a impressora no diálogo (a Brother de fita, ou «Guardar como PDF»). A impressão direta por USB para a Brother
-          não está disponível na versão web; o pedido fica guardado numa fila para um futuro agente de impressão local.
-        </AlertDescription>
-      </Alert>
-
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="surface space-y-4 p-4" aria-label="Escolher etiquetas">
           <h2 className="text-sm font-semibold">1. Escolher</h2>
           <Tabs defaultValue="items">
-            <TabsList className="h-auto w-full flex-wrap">
+            <TabsList className="h-auto! w-full flex-wrap">
               <TabsTrigger value="items" className="min-h-11 flex-1">Artigos</TabsTrigger>
               <TabsTrigger value="locations" className="min-h-11 flex-1">Sítios</TabsTrigger>
               <TabsTrigger value="units" className="min-h-11 flex-1">Lotes/unidades</TabsTrigger>
@@ -196,7 +203,7 @@ export function PrintStudio({ locations, initial }: { locations: { id: number; p
         </section>
 
         <section className="surface space-y-4 p-4" aria-label="Opções de impressão">
-          <h2 className="text-sm font-semibold">2. Formato</h2>
+          <h2 className="text-sm font-semibold">{inRoom ? "2. Formato (só para imprimir neste computador)" : "2. Formato"}</h2>
           <div className="space-y-1.5">
             <Label>Fita</Label>
             <div className="flex gap-2" role="radiogroup" aria-label="Largura da fita">
@@ -227,17 +234,27 @@ export function PrintStudio({ locations, initial }: { locations: { id: number; p
       <section className="space-y-3" aria-label="Etiquetas">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">3. Etiquetas ({pages.length})</h2>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {entries.length > 0 && (
               <Button type="button" variant="ghost" className="h-11" onClick={() => setEntries([])}>
                 <Trash2 /> Limpar
               </Button>
             )}
-            <Button type="button" className="h-11" disabled={pages.length === 0} onClick={() => window.print()}>
-              <Printer /> Imprimir
+            <Button type="button" variant={inRoom ? "outline" : "default"} className="h-11" disabled={pages.length === 0} onClick={() => window.print()}>
+              <Printer /> {inRoom ? "Neste computador" : "Imprimir"}
             </Button>
+            {inRoom && (
+              <Button type="button" className="h-11" disabled={pages.length === 0 || pending} onClick={sendToRoom}>
+                {pending ? <Loader2 className="animate-spin" /> : <Printer />} Imprimir na sala
+              </Button>
+            )}
           </div>
         </div>
+        <p className="text-xs text-muted-foreground">
+          {inRoom
+            ? "«Imprimir na sala» usa a fita que estiver na máquina (12 ou 24 mm) e o aspeto pode variar um pouco. «Neste computador» abre a janela de impressão do navegador."
+            : "Abre a janela de impressão do navegador: escolhe a impressora de etiquetas ligada a este computador, ou «Guardar como PDF»."}
+        </p>
         {entries.length === 0 ? (
           <p className="surface p-6 text-center text-sm text-muted-foreground">Ainda não escolheste nada. Junta artigos, sítios, lotes ou texto livre.</p>
         ) : (
@@ -269,6 +286,8 @@ export function PrintStudio({ locations, initial }: { locations: { id: number; p
           </ul>
         )}
       </section>
+
+      {room && <RoomPrinter initial={room} canWrite={canWrite} refreshKey={sent} />}
 
       {/* Só aparece ao imprimir; o resto da página é escondido. */}
       <style>{`
